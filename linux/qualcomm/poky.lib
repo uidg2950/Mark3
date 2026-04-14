@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# *****************************************************************************
+# *
+# *  (c) 2019-2020 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Script: poky.lib
+# *
+# *****************************************************************************
+fix_gpu_sdk()
+{
+    local workspace=${1?workspace is required}
+    local imx_gpu_sdk_append
+
+    imx_gpu_sdk_append="${workspace}/sources/meta-fsl-bsp-release/imx/meta-sdk/recipes-graphics/imx-gpu-sdk/imx-gpu-sdk_%.bbappend"
+    cat <<EOF > "${imx_gpu_sdk_append}"
+do_compile_prepend () {
+    export https_proxy="cntlm:3128"
+}
+EOF
+}
+
+skip_dir_files()
+{
+    local bbappends=( "$@" )
+
+    # Fix this pattern
+    # file /etc/systemd conflicts between attempted installs of package1 and package2
+    for bbappend in "${bbappends[@]}"; do
+        echo "[skip_dir_files] patching ${bbappend}"
+        basedir=$(dirname "${bbappend}")
+        mkdir -pv "${basedir}"
+        echo 'DIRFILES = "1"' | tee -a "${bbappend}"
+    done
+}
+
+patch_machine_file(){
+    yocto_machine_file=${1?yocto_machine_file is required}
+    local kernel_version=${2?kernel_version is required}
+
+    if [[ "${kernel_version}" =~ 4.14 ]]; then
+        cat <<EOF >> "${yocto_machine_file}"
+# START: APPEND EAP CHANGES
+# Include the EAP machine configuration file in the machine config file
+require \${WORKSPACE}/sources/meta-qti-eap/conf/machine/include/external-ap.inc
+# Add CV2X feature flags and override to the machine:
+MACHINEOVERRIDES =. "cv2x:"
+# Set target to 64-bit ARM, used to decide which binaries to copy
+TARGET = "eap-imx64"
+
+# Force using u-boot-imx (needed due to some glitch in layer priorities)
+PREFERRED_PROVIDER_virtual/bootloader = "u-boot-imx"
+
+# Mask the systemd bbappend file
+BBMASK += "meta-qti-eap/recipes-core/systemd/systemd_%.bbappend"
+# END: APPEND EAP CHANGES
+EOF
+    elif [[ "${kernel_version}" =~ 5.4 ]]; then
+cat <<EOF >> "${yocto_machine_file}"
+# START: APPEND EAP CHANGES
+# Include the EAP machine configuration file in the machine config file
+require \${WORKSPACE}/sources/meta-qti-eap/conf/machine/include/external-ap.inc
+# Add CV2X feature flags and override to the machine:
+MACHINEOVERRIDES =. "cv2x:"
+# Set target to 64-bit ARM, used to decide which binaries to copy
+TARGET = "eap-imx64"
+
+# Force using u-boot-imx (needed due to some glitch in layer priorities)
+PREFERRED_PROVIDER_virtual/bootloader = "u-boot-imx"
+
+# Mask the systemd bbappend file
+BBMASK += "meta-qti-eap/recipes-core/systemd/systemd_%.bbappend"
+# END: APPEND EAP CHANGES
+EOF
+    else
+        echo "No kernel version could be categorized"
+    fi
+}
+
+
+patch_bb_layers()
+{
+    local bblayers_conf=${1?bblayers_conf is required}
+    local kernel_version=${2?kernel_version is required}
+
+    if [[ "${kernel_version}" =~ 4.14 ]]; then
+        cat <<EOF >> "${bblayers_conf}"
+# START: APPEND EAP CHANGES
+BBLAYERS += "\${BSPDIR}/sources/meta-qti-eap"
+BBLAYERS += "\${BSPDIR}/sources/meta-qti-eap-prop"
+BBLAYERS += "\${BSPDIR}/sources/meta-openembedded/meta-python"
+BBLAYERS += "\${BSPDIR}/sources/meta-openembedded/meta-networking"
+export WORKSPACE := "\${COREBASE}/../.."
+# END: APPEND EAP CHANGES
+EOF
+    elif [[ "${kernel_version}" =~ 5.4 ]]; then
+        cat <<EOF >> "${bblayers_conf}"
+# START: APPEND EAP CHANGES
+BBLAYERS += "\${BSPDIR}/sources/meta-qti-eap"
+BBLAYERS += "\${BSPDIR}/sources/meta-qti-eap-prop"
+export WORKSPACE := "\${COREBASE}/../.."
+# END: APPEND EAP CHANGES
+EOF
+    else
+        echo "No kernel version could be categorized"
+    fi
+}
+
+enable_buildhistory() {
+    local local_conf=${1}
+
+    [[ -z "${local_conf}" ]] && local_conf=$(find . -name local.conf -print -quit)
+
+    if [[ -f "${local_conf}" ]]; then
+        echo 'INHERIT += "buildhistory"'  | tee -a "${local_conf}"
+        echo 'BUILDHISTORY_COMMIT = "1"' | tee -a "${local_conf}"
+    else
+        echo "Local Conf for '${local_conf}' could not be found"
+    fi
+}

@@ -1,0 +1,690 @@
+#!/bin/bash
+# ******************************************************************************
+# *
+# *  (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: klocwork.lib
+# *
+# *  Description:
+# *
+# *****************************************************************************
+
+export NO_PROXY="--noproxy zu.mx.conti.de"
+check_license() {
+    echo "/PROJ/oip/LinuxTools/Test_Real_Time/base/cots/flexlm.10.8.5.0/i386_linux2/lmstat -a -c 30114@ls_rb_klocwork_ww_1.conti.de"
+    /PROJ/oip/LinuxTools/Test_Real_Time/base/cots/flexlm.10.8.5.0/i386_linux2/lmstat -a -c 30114@ls_rb_klocwork_ww_1.conti.de | grep 'Users of kw.*12:'
+}
+
+kw_init() {
+    local klocwork_server=${1}
+    local klocwork_project=${2}
+    local kw_conf=$(grep ${klocwork_server/:*/} ${HOME}/.klocwork/ltoken | grep ${klocwork_server/*:/})
+    IFS=';' read -ra kw_conf <<<"${kw_conf}"
+
+    # only use username inside the parenthesis
+    export KW_USER=$(echo ${kw_conf[2]} | awk -F'[]()[]' '{print $2}')
+    export KW_LTOKEN=${kw_conf[3]}
+    export KW_API_SERVER="https://${klocwork_server}/review/api"
+    export KW_PROJECT=${klocwork_project}
+
+    # Show result environment variables
+    export | grep KW_
+
+    # check connectivity with server
+    local message="action=builds&project=${KW_PROJECT}&user=${KW_USER}&ltoken=${KW_LTOKEN}"
+    # TODO: check for header and verify https status
+}
+
+get_kw_server_version() {
+    local data
+    local message="action=version&user=${KW_USER}&ltoken=${KW_LTOKEN}"
+
+    local tries=0
+    local max_tries=2
+
+    while [ ${tries} -lt ${max_tries} ] && [ -z "${data}" ]; do
+        data=$(curl -s --data "${message}" "${KW_API_SERVER}" -k)
+        # Remove 'default module from list'
+
+        # If the server fails to respond wait 5 second to recover
+        [ -z "${data}" ] && sleep 5
+        tries=$((tries + 1))
+    done
+    echo "${data}"
+}
+
+verify_klocwork_version() {
+    local klocwork_server_version=${1}
+
+    local verdict # Holds the final result, anything different from empty is an error
+
+    case "${klocwork_server_version}" in
+    "") verdict="Empty version" ;;
+    "Unable to obtain a license") verdict="Unable to obtain a license" ;;
+    *) verdict="" ;;
+    esac
+
+    # If the version is correct
+    [[ -z "${verdict}" ]] && verify_klocwork_plugins "${klocwork_server_version}"
+
+    echo "${verdict}"
+}
+
+verify_klocwork_plugins() {
+    local klocwork_server_version=${1? klocwork_server_version is required}
+
+    local delete_me
+    local local_version
+    local plugins_config
+    local version_pattern
+
+    local resources=(    # Files to delete in case there's a mismatch
+        "${HOME}/.klocwork/.preferences"
+        "${HOME}/.klocwork/plugins"
+        "${HOME}/.klocwork/synced"
+    )
+
+    plugins_config="${HOME}/.klocwork/plugins/META-INF/plugins.xml"
+    version_pattern="${klocwork_server_version//_/ } .*"
+
+    # In case of a mismatch we need to delete the old plugins
+    if [[ -r "${plugins_config}" ]]; then
+        # Version comes with an underscore to math the mount points
+        local_version=$(sed -n 's@.*name="misra.checkers.\(.*\)" last_modified.*@\1@p' "${plugins_config}")
+
+        # Compare versions normalizing separators. Match only till major
+        [[ ! "${local_version//./ }" =~ ${version_pattern} ]] && delete_me="x"
+    else
+        delete_me="x"
+    fi
+
+    # This does not fix the issue entirely as we don have a semaphore to lock the resources
+    # However reduces the changes to mix versions significantly.
+    [[ -n "${delete_me}" ]] && rm -rf "${resources[@]}"
+}
+
+kw_modules() {
+    # TODO: check for env variables count == 4 or presence of each one
+    local data
+    local message="action=modules&project=${KW_PROJECT}&user=${KW_USER}&ltoken=${KW_LTOKEN}"
+
+    local tries=0
+    local max_tries=5
+
+    while [ ${tries} -lt ${max_tries} ] && [ -z "${data}" ]; do
+        data=$(curl -s --data "${message}" "${KW_API_SERVER}" -k)
+
+        # Check for error messages
+        [[ ${data} == *"Unable to obtain a license"* ]] && break
+
+        # Remove 'default module from list'
+        data=$(echo "${data}" | cut -d '"' -f4 | tr '\n' ' ')
+        data=${data//\*default\*/}
+
+        # If the server fails to respond wait 5 second to recover
+        [ -z "${data}" ] && sleep 5
+        tries=$((tries + 1))
+    done
+
+    echo ${data}
+}
+
+kw_update_build() {
+    local build_name=${1?build_name is required}
+    local keepit=${2?keepit is required}
+
+    local ret_code=0
+    local message="action=update_build&name=${build_name}&keepit=${keepit}&project=${KW_PROJECT}&user=${KW_USER}&ltoken=${KW_LTOKEN}"
+
+    echo "Updating build ${build_name} with keepit:${keepit}"
+
+    curl -s --data "${message}" "${KW_API_SERVER}" -k
+    ret_code=$((ret_code + $?))
+
+    # Verify the changes were done
+    curl -s -k --data "action=builds&project=${KW_PROJECT}&user=${KW_USER}&ltoken=${KW_LTOKEN}" "${KW_API_SERVER}" | grep ${build_name}
+    ret_code=$((ret_code + $?))
+
+    return ${ret_code}
+}
+
+kw_delete_build() {
+    local build_name=${1?build_name is required}
+    local dry_run=${2}
+
+    local ret_code=0
+    local message="action=delete_build&name=${build_name}&project=${KW_PROJECT}&user=${KW_USER}&ltoken=${KW_LTOKEN}"
+
+    echo "${dry_run:+[DRY RUN] } curl -s --data "${message}" ${KW_API_SERVER}"
+    if [ -z "${dry_run}" ]; then
+        curl -k -s --data "${message}" "${KW_API_SERVER}"
+        ret_code=$((ret_code + $?))
+    fi
+
+    return ${ret_code}
+}
+
+kw_delete_max_builds() {
+    local max_builds=${1:-30} # Set 30 builds as maximum
+    local dry_run=${2}
+
+    local builds
+    local message
+    local ret_code=0
+
+    # Get the list of builds
+    message="action=builds&project=${KW_PROJECT}&user=${KW_USER}&ltoken=${KW_LTOKEN}"
+    builds=($(curl -k -s --data "${message}" "${KW_API_SERVER}"))
+    ret_code=$((ret_code + $?))
+
+    # Check if we are on the limit
+    echo "Total builds identified: ${#builds[@]}, maximum allowed: ${max_builds}"
+    if [ ${#builds[@]} -gt ${max_builds} ]; then
+        # Create an array with the digested json input
+
+        # Assume this format
+        #  id :39, name : OTP-MDM9X28-2.20.0.0-INTER746 , date :1497571259958, keepit :true
+        # Remove the curly braces, quotes and keys
+        IFS_BK=${IFS}
+        IFS=$'\n' sorted_builds=($(for build in "${builds[@]}"; do echo ${build} | sed 's/["{}]//g' | sed -E 's/,?\w+:/ /g'; done | sort -k3 -r))
+        IFS=${IFS_BK}
+
+        # Get the list of builds to be deleted
+        for ((i = ${max_builds}; i < ${#builds[@]}; i++)); do
+            build_name=$(echo ${sorted_builds[${i}]} | cut -d' ' -f2)
+
+            # Send the delete commands or remove the check
+            echo "kw_delete_build ${build_name} ${dry_run}"
+            kw_delete_build "${build_name}" "${dry_run}"
+            ret_code=$((ret_code + $?))
+        done
+    else
+        echo "No need to delete builds"
+    fi
+
+    return ${ret_code}
+}
+
+get_kw_exclude_patterns() {
+    local kw_exclude_file=${1}  # Path for the exclusion  pattern file
+
+    local exclude_patterns
+
+    if [[ -s "${kw_exclude_file}" ]]; then
+        # Append the contents of kw_exclude_file with a newline
+        # Remove the comments and generate a chain of strings
+        while read pattern; do
+            exclude_patterns="${pattern},${exclude_patterns}"
+        done < <(cat "${kw_exclude_file}" <(echo "") | sed -e '/^[ \t]*#/d' -e '/^$/d')
+        # Remove last comma
+        exclude_patterns=${exclude_patterns::-1}
+    else
+        # If no exclude patter file is defined, at least exclude the **/conftest*
+        exclude_patterns='**/conftest*'
+    fi
+
+    # Prepend the build flag
+    exclude_patterns="--ignore-files ${exclude_patterns}"
+
+    echo "${exclude_patterns}"
+}
+
+get_kw_exclude_patterns_modem() {
+    # Values were got from looking into modem_proc/nad directory and getting all the 'include' files
+    local klocwork_project=$1
+
+    #FIXME: this can be automatically calculated by:
+    # 1) getting all the source directories:
+    #   directories=($(find modem_proc -maxdepth 2 -mindepth 2 -type d))
+    # 2) get the include files from nad:
+    #   includes=($(find modem_proc/nad -type f -exec grep '#include' {} \; | sort | awk '{print $2}' | tr '"<>' ' ' | uniq))
+    # 3) search for files generated at 2) ang get their directories:
+    #   for my in ${includes[@]}; do find -type f -name ${my}; done
+    # 4) filter out the locations found at 3) and remove them from 1)
+    if [ "${klocwork_project}" == "modem_proc_9x15" ]; then
+        IGNORE="**/modem_proc/1x/**"
+        #        IGNORE="${IGNORE},**/modem_proc/api/**"
+        IGNORE="${IGNORE},**/modem_proc/apr/**"
+        IGNORE="${IGNORE},**/modem_proc/avs/**"
+        #        IGNORE="${IGNORE},**/modem_proc/build/**"
+        #        IGNORE="${IGNORE},**/modem_proc/core/**"
+        IGNORE="${IGNORE},**/modem_proc/datamodem/**"
+        IGNORE="${IGNORE},**/modem_proc/fw/**"
+        IGNORE="${IGNORE},**/modem_proc/geran/**"
+        IGNORE="${IGNORE},**/modem_proc/gps/**"
+        IGNORE="${IGNORE},**/modem_proc/hdr/**"
+        IGNORE="${IGNORE},**/modem_proc/ims/**"
+        IGNORE="${IGNORE},**/modem_proc/lte/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg/**"
+        #        IGNORE="${IGNORE},**/modem_proc/mcs/**"
+        #        IGNORE="${IGNORE},**/modem_proc/mmcp/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower/**"
+        #        IGNORE="${IGNORE},**/modem_proc/nad/**"
+        IGNORE="${IGNORE},**/modem_proc/qchat/**"
+        IGNORE="${IGNORE},**/modem_proc/rfa/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_interface/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe1320/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe1510/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_rtr8600/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_wfr2600/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_wgr7640/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_wtr1605/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_wtr2605/**"
+        IGNORE="${IGNORE},**/modem_proc/rffactory/**"
+        IGNORE="${IGNORE},**/modem_proc/rfnv/**"
+        IGNORE="${IGNORE},**/modem_proc/sec/**"
+        IGNORE="${IGNORE},**/modem_proc/tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/tools/**"
+        #        IGNORE="${IGNORE},**/modem_proc/uim/**"
+        IGNORE="${IGNORE},**/modem_proc/utils/**"
+        IGNORE="${IGNORE},**/modem_proc/wcdma/**"
+    elif [ "${klocwork_project}" == "modem_proc_9x28" ]; then
+        IGNORE="**/modem_proc/1x/**"
+        IGNORE="${IGNORE},**/modem_proc/apr/**"
+        IGNORE="${IGNORE},**/modem_proc/audio_avs/**"
+        IGNORE="${IGNORE},**/modem_proc/avs/**"
+        IGNORE="${IGNORE},**/modem_proc/config/**"
+        IGNORE="${IGNORE},**/modem_proc/datamodem/**"
+        IGNORE="${IGNORE},**/modem_proc/fw/**"
+        IGNORE="${IGNORE},**/modem_proc/geran/**"
+        IGNORE="${IGNORE},**/modem_proc/gps/**"
+        IGNORE="${IGNORE},**/modem_proc/hdr/**"
+        IGNORE="${IGNORE},**/modem_proc/ims/**"
+        IGNORE="${IGNORE},**/modem_proc/lte/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower/**"
+        IGNORE="${IGNORE},**/modem_proc/perf/**"
+        IGNORE="${IGNORE},**/modem_proc/platform/**"
+        IGNORE="${IGNORE},**/modem_proc/qchat/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_asm/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_interface/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_pa/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_papm/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qasm/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qcoupler/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe1040/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe2320/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe2340/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe2520/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe2550/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe3320/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe4320/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfe4373fc/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qpa/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qpa4351/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qtherm/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qtuner/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qxsw/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_rffe/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_tptuner/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_wtr2965/**"
+        IGNORE="${IGNORE},**/modem_proc/rffactory/**"
+        IGNORE="${IGNORE},**/modem_proc/rflm/**"
+        IGNORE="${IGNORE},**/modem_proc/rfmodem_jolokia/**"
+        IGNORE="${IGNORE},**/modem_proc/rftarget_jolokia/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_cdma/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_gnss/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_gsm/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_lte/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_wcdma/**"
+        IGNORE="${IGNORE},**/modem_proc/sec/**"
+        IGNORE="${IGNORE},**/modem_proc/tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/tools/**"
+        IGNORE="${IGNORE},**/modem_proc/utils/**"
+        IGNORE="${IGNORE},**/modem_proc/wcdma/**"
+        # These lines should be commented, but it seems the server cannot handle the build
+        # So lets try in in an incremental way
+        #        IGNORE="${IGNORE},**/modem_proc/build/**"
+        #        IGNORE="${IGNORE},**/modem_proc/core/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/**"
+        IGNORE="${IGNORE},**/modem_proc/mmcp/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/**"
+        IGNORE="${IGNORE},**/modem_proc/rfa/**"
+        IGNORE="${IGNORE},**/modem_proc/rfc_jolokia/**"
+        IGNORE="${IGNORE},**/modem_proc/rfnv/**"
+        IGNORE="${IGNORE},**/modem_proc/stubs/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/**"
+    elif [ "${klocwork_project}" == "modem_proc_9x50" ]; then
+        IGNORE="**/modem_proc/1x/**"
+        IGNORE="${IGNORE},**/modem_proc/apr/**"
+        IGNORE="${IGNORE},**/modem_proc/audio_avs/**"
+        IGNORE="${IGNORE},**/modem_proc/avs/**"
+        IGNORE="${IGNORE},**/modem_proc/build/**"
+        IGNORE="${IGNORE},**/modem_proc/config/**"
+        IGNORE="${IGNORE},**/modem_proc/core/bsp/**"
+        IGNORE="${IGNORE},**/modem_proc/core/buses/**"
+        IGNORE="${IGNORE},**/modem_proc/core/dal/**"
+        IGNORE="${IGNORE},**/modem_proc/core/debugtools/**"
+        IGNORE="${IGNORE},**/modem_proc/core/debugtrace/**"
+        IGNORE="${IGNORE},**/modem_proc/core/hwengines/**"
+        IGNORE="${IGNORE},**/modem_proc/core/kernel/**"
+        IGNORE="${IGNORE},**/modem_proc/core/memory/**"
+        IGNORE="${IGNORE},**/modem_proc/core/mproc/**"
+        IGNORE="${IGNORE},**/modem_proc/core/power/**"
+        IGNORE="${IGNORE},**/modem_proc/core/products/**"
+        IGNORE="${IGNORE},**/modem_proc/core/securemsm/**"
+        IGNORE="${IGNORE},**/modem_proc/core/services/**"
+        IGNORE="${IGNORE},**/modem_proc/core/storage/**"
+        IGNORE="${IGNORE},**/modem_proc/core/systemdrivers/**"
+        IGNORE="${IGNORE},**/modem_proc/core/wiredconnectivity/**"
+        IGNORE="${IGNORE},**/modem_proc/dataims/**"
+        IGNORE="${IGNORE},**/modem_proc/dataipa/**"
+        IGNORE="${IGNORE},**/modem_proc/datamodem/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_common/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_geran/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_lte/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_psamp/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_wcdma/**"
+        IGNORE="${IGNORE},**/modem_proc/geran/**"
+        IGNORE="${IGNORE},**/modem_proc/gps/**"
+        IGNORE="${IGNORE},**/modem_proc/hdr/**"
+        IGNORE="${IGNORE},**/modem_proc/lte/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_diag/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_dynrec/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_nv/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_proc/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_qmi/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_segment/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_sel/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/mcfg_utils/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/cfcm/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/cxm/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/genlog/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/hwio/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/iratman/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/limitsmgr/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/mcsprofile/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/qrarb/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/slpc/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/stm/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/stm2/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/tcxomgr/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/wci2/**"
+        IGNORE="${IGNORE},**/modem_proc/mmcp/ecall/**"
+        IGNORE="${IGNORE},**/modem_proc/mmcp/mmode/**"
+        IGNORE="${IGNORE},**/modem_proc/mmcp/nas/**"
+        IGNORE="${IGNORE},**/modem_proc/mmcp/policyman/**"
+        IGNORE="${IGNORE},**/modem_proc/mmcp/wms/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower_cmn/**"
+        # IGNORE="${IGNORE},**/modem_proc/nad/cust_mdm_qmi_svc/**"
+        # IGNORE="${IGNORE},**/modem_proc/nad/mlpm/**"
+        # IGNORE="${IGNORE},**/modem_proc/nad/src/**"
+        IGNORE="${IGNORE},**/modem_proc/perf/**"
+        IGNORE="${IGNORE},**/modem_proc/platform/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/at/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/atp/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/auth/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/blm/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/cat/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/cfcm/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/coex/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/common/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/csvt/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/data_common/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/dfs/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/dhms/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/dms/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/dpm/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/dsd/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/fds/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/hmon/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/imsa/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/imss/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/ipa/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/loc/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/lowi/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/lte/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/mfs/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/nas/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/otdt/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/ott/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/pbm/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/pdc/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/qchat/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/qdssc/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/qos/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/rfrpe/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/rfsa/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/rmtfs/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sap/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sar/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/servreg_loc/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/servreg_notif/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sim_internal/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/slim/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/slimbus/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_common/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_amd/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_cmc/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_db/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_iod/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_iod_autocal/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_ped/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_qmd/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_rmd/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_sensor_thresh/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sam_smd/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_smgr_api/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_sync_proxy/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/sns_time_api/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/ssctl/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/ssreq/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/test/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/time/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/tmd/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/ts/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/uim/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/uimhttp/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/uimrmt/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/voice/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/voice_nas_service_common/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/wda/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/wds/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/wds_ext/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/wlps/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/wls/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/wms/**"
+        IGNORE="${IGNORE},**/modem_proc/rfa/rf/**"
+        IGNORE="${IGNORE},**/modem_proc/rfa/rfc/**"
+        IGNORE="${IGNORE},**/modem_proc/rfc_atlas/target/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_fem/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_interface/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_papm/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qat/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qfem/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_qlna/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_tptuner/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_trx/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_wmss_wtr5975v2/**"
+        IGNORE="${IGNORE},**/modem_proc/rfdevice_wtr5975/**"
+        IGNORE="${IGNORE},**/modem_proc/rffactory/**"
+        IGNORE="${IGNORE},**/modem_proc/rflm/**"
+        IGNORE="${IGNORE},**/modem_proc/rfmodem_atlas/**"
+        #        IGNORE="${IGNORE},**/modem_proc/rfnv/**"
+        IGNORE="${IGNORE},**/modem_proc/rftarget_atlas/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_cdma/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_gnss/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_gsm/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_lte/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/rftech_wcdma/**"
+        #        IGNORE="${IGNORE},**/modem_proc/scripts/**"
+        IGNORE="${IGNORE},**/modem_proc/sec/**"
+        IGNORE="${IGNORE},**/modem_proc/sectools/**"
+        IGNORE="${IGNORE},**/modem_proc/tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/tools/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/common/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/estk/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/gba/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/gstk/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/lpa/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/mmgsdi/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/nvruim/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/obdapp/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/pbm/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/simlock/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/uimdiag/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/uimdrv/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/uimqmi/**"
+        IGNORE="${IGNORE},**/modem_proc/utils/**"
+        IGNORE="${IGNORE},**/modem_proc/wcdma/**"
+    elif [ "${klocwork_project}" == "modem_proc_sa415m" ]; then
+        IGNORE="**/modem_proc/build/**"
+        IGNORE="${IGNORE},**/modem_proc/1x/**"
+        IGNORE="${IGNORE},**/modem_proc/apr/**"
+        IGNORE="${IGNORE},**/modem_proc/audio_avs/**"
+        IGNORE="${IGNORE},**/modem_proc/avs/**"
+        IGNORE="${IGNORE},**/modem_proc/config/**"
+        #        IGNORE="${IGNORE},**/modem_proc/core/**"   # At least we need to upload one module
+        IGNORE="${IGNORE},**/modem_proc/dataims/**"
+        IGNORE="${IGNORE},**/modem_proc/dataipa/**"
+        IGNORE="${IGNORE},**/modem_proc/datamodem/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_build/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_c2k/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_common/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_geran/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_lte/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_psamp/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_wcdma/**"
+        IGNORE="${IGNORE},**/modem_proc/geran/**"
+        IGNORE="${IGNORE},**/modem_proc/gps/**"
+        IGNORE="${IGNORE},**/modem_proc/hdr/**"
+        IGNORE="${IGNORE},**/modem_proc/lte/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/**"
+        IGNORE="${IGNORE},**/modem_proc/mcs/**"
+        IGNORE="${IGNORE},**/modem_proc/mmcp/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower_cmn/**"
+        IGNORE="${IGNORE},**/modem_proc/perf/**"
+        IGNORE="${IGNORE},**/modem_proc/platform/**"
+        IGNORE="${IGNORE},**/modem_proc/qmimsgs/**"
+        IGNORE="${IGNORE},**/modem_proc/rf/**"
+        IGNORE="${IGNORE},**/modem_proc/scripts/**"
+        IGNORE="${IGNORE},**/modem_proc/sectools/**"
+        IGNORE="${IGNORE},**/modem_proc/ssc/**"
+        IGNORE="${IGNORE},**/modem_proc/ssgccs/**"
+        IGNORE="${IGNORE},**/modem_proc/tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/tools/**"
+        IGNORE="${IGNORE},**/modem_proc/uim/**"
+        IGNORE="${IGNORE},**/modem_proc/utils/**"
+        IGNORE="${IGNORE},**/modem_proc/wcdma/**"
+    elif [ "${klocwork_project}" == "modem_proc_sa515m" ]; then
+        IGNORE="**/modem_proc/build/**"
+        IGNORE="${IGNORE},**/modem_proc/1x/**"
+        IGNORE="${IGNORE},**/modem_proc/apr/**"
+        IGNORE="${IGNORE},**/modem_proc/audio_avs/**"
+        IGNORE="${IGNORE},**/modem_proc/avs/**"
+        IGNORE="${IGNORE},**/modem_proc/config/**"
+        #        IGNORE="${IGNORE},**/modem_proc/core/**"
+        IGNORE="${IGNORE},**/modem_proc/dataims/**"
+        IGNORE="${IGNORE},**/modem_proc/dataipa/**"
+        IGNORE="${IGNORE},**/modem_proc/datamodem/**"
+        IGNORE="${IGNORE},**/modem_proc/enl1/**"
+        IGNORE="${IGNORE},**/modem_proc/enl2/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_build/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_c2k/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_common/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_dphy/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_geran/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_lte/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_nr/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_psamp/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/fw_wcdma/**"
+        IGNORE="${IGNORE},**/modem_proc/geran/**"
+        IGNORE="${IGNORE},**/modem_proc/gps/**"
+        IGNORE="${IGNORE},**/modem_proc/hdr/**"
+        IGNORE="${IGNORE},**/modem_proc/lte/**"
+        IGNORE="${IGNORE},**/modem_proc/mcfg/**"
+        #        IGNORE="${IGNORE},**/modem_proc/mcfg_fwk/**"
+        #        IGNORE="${IGNORE},**/modem_proc/mcs/**"
+        #        IGNORE="${IGNORE},**/modem_proc/mmcp/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower/**"
+        IGNORE="${IGNORE},**/modem_proc/mpower_cmn/**"
+        IGNORE="${IGNORE},**/modem_proc/msf/**"
+        #        IGNORE="${IGNORE},**/modem_proc/nad/**"
+        IGNORE="${IGNORE},**/modem_proc/nr5g/**"
+        IGNORE="${IGNORE},**/modem_proc/perf/**"
+        IGNORE="${IGNORE},**/modem_proc/platform/**"
+        #        IGNORE="${IGNORE},**/modem_proc/qmimsgs/**"
+        #        IGNORE="${IGNORE},**/modem_proc/rf/**"
+        #        IGNORE="${IGNORE},**/modem_proc/scripts/**"
+        IGNORE="${IGNORE},**/modem_proc/sectools/**"
+        IGNORE="${IGNORE},**/modem_proc/ssc/**"
+        IGNORE="${IGNORE},**/modem_proc/ssgccs/**"
+        IGNORE="${IGNORE},**/modem_proc/stability/**"
+        IGNORE="${IGNORE},**/modem_proc/tdscdma/**"
+        IGNORE="${IGNORE},**/modem_proc/tools/**"
+        #        IGNORE="${IGNORE},**/modem_proc/uim/**"
+        IGNORE="${IGNORE},**/modem_proc/utils/**"
+        IGNORE="${IGNORE},**/modem_proc/wcdma/**"
+    fi
+
+    echo "${IGNORE}"
+}
+
+get_kw_version() {
+    local server_version=${1} # Expects a JSON entry from the server:
+    # {"majorVersion":"21.4","minorVersion":"0"}
+
+    # Default version
+    local klocwork_version="v21_4"
+
+    if [[ -n "${server_version}" ]]; then
+        klocwork_version="$(echo "${server_version}" | cut -d, -f1 | cut -d: -f2 | tr . _)"
+
+        # Nasty workaround coming:
+        # [PMTJSD-20638] I'm not sure if it will solve your issue, but it shall be much more performant
+        [[ "${klocwork_version}" =~ 21_4 ]] && klocwork_version="21_4"
+    fi
+
+    # Remove extra-quotes if any
+    echo "v${klocwork_version//\"/}"
+}
+
+kw_sanity_check() {
+    let ret_code=0
+
+    [ -z "$(which kwinject)" ] && {
+        echo "kwinject tool is not available"
+        ret_code=1
+    }
+    [ -z "$(which kwcheck)" ] && {
+        echo "kwcheck tool is not available"
+        ret_code=1
+    }
+    [ -z "$(which python)" ] && {
+        echo "python tool is not available"
+        ret_code=1
+    }
+
+    return ${ret_code}
+}
+
+emenda_parse_error_check() {
+    local klocwork_version=${1:-v21_4}
+    local ekw_check_parse_logs="/PROJ/oip/LinuxTools/SCC/Klocwork/${klocwork_version}/Emenda_Parse_Error_Check/ekw_check_parse_logs.py"
+    local ret_code=0
+
+    if [[ -f "${ekw_check_parse_logs}" ]]; then
+        echo "> python ${ekw_check_parse_logs} kwtables"
+        python "${ekw_check_parse_logs}" kwtables
+        ret_code=$?
+    else
+        ret_code=1
+        echo "ERROR: ${ekw_check_parse_logs} is not available"
+    fi
+
+    return ${ret_code}
+}

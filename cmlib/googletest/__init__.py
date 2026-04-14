@@ -1,0 +1,24 @@
+#!/usr/bin/python
+"""
+# *****************************************************************************
+# *
+# * (c) 2019-2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# * Any reproduction of this material without written consent from
+# * Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# * Filename: googletest/__init__.py
+# *
+# * Description: Module helpers for Google Test
+# *
+# *****************************************************************************
+"""
+# These values were set to the lowest reported at: 11/5/19 in the IMX8 project
+GOOGLE_SUCCESS_RATE = {
+    'Success Rate': 50,
+    'Memory Analysis': 50,
+    'Line Coverage': 1,
+    'Function Coverage': 1,
+    'Branch Coverage': 1,
+}

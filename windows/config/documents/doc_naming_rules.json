@@ -1,0 +1,30 @@
+{
+    "//":[
+        "(c) 2018 Continental Automotive Systems, Inc., all rights reserved",
+        "This JavaScript Object Notation defines the rules (folders/docs naming filters) to inspect a sharepoint"
+    ],
+    "dir_ignore":[
+        "Tools",
+        "User_Guides_External_Draft",
+        "User_Manuals_Internal"
+    ],
+    "dir_include":[
+        "User_Guides_External_Release"
+    ],
+    "domain":[
+        "hal_bsp",
+        "application_framework",
+        "glossary"
+    ],
+    "external_files":[
+        "some.sh"
+    ],
+    "file_extension":[
+        "txt",
+        "docx",
+        "pdf"
+    ],
+    "project_prefix":[
+        "TP"
+    ]
+}

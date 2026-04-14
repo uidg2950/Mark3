@@ -1,0 +1,79 @@
+# Windows image file caches
+Thumbs.db
+ehthumbs.db
+
+# Folder config file
+Desktop.ini
+
+# Recycle Bin used on file shares
+$RECYCLE.BIN/
+
+# Windows Installer files
+*.cab
+*.msi
+*.msm
+*.msp
+
+# =========================
+# Operating System Files
+# =========================
+
+# OSX
+# =========================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Icon must ends with two \r.
+Icon
+
+
+# Thumbnails
+._*
+
+# Files that might appear on external disk
+.Spotlight-V100
+.Trashes
+
+#python chache
+**/__pycache__
+**/__pycache__/**
+.idea/
+
+#Temporary files created by vim
+*~
+
+#Log files
+*.log
+ci_report.txt
+
+
+# Properties autogen
+*.properties
+
+# Manifest maintenance
+modifiedlocalconfig.xml
+/otp-framework-manifest/
+/otp-hal-manifest/
+/otp-host-manifest/
+/otp-manifest/
+/otp-toolchain-manifest/
+
+# Environments
+venv/
+
+# Release areas
+release-*.git
+*.csv
+*.png
+files_changed.txt
+
+# Coverage
+.coverage
+junit/
+htmlcov/
+test-reports/
+
+# Smokes
+dummy.*

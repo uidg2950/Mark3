@@ -1,0 +1,82 @@
+# ******************************************************************************
+# *
+# *  (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename:  parsing/elektrobit
+# *
+# *  Description: Parser rules for Jenkins Plugin
+# *
+# ******************************************************************************
+
+# WARNING
+warning /(?i)error: 403:you do not have the permission to see the specified issue./
+warning /(?i)error: 404:issue does not exist/
+warning /(?i)ignoring \"JiraLink:/
+warning /(?i)^debug:  error 404/
+warning /(?i)warning:/
+warning /bad substitution/
+warning /(?i)error [1-9]?[0-9]+ (ignored)/
+warning /(?i)is incompatible with/
+
+# ERROR
+error /(?i)Error while building Tresos/
+error /(?i)RET_TRESOS=1/
+error /(?i)fetching remote repo/
+error /(?i)project null not found/
+error /(?i)does not match format/
+error /(?i)Unable to download m4 image/
+error /(?i)(^|\s|\[)rejected(\s+|\]|$)/
+error /(?i): line \d+:/
+error /(?i)\baborted\b/
+error /(?i)ambiguous redirect/
+error /(?i)bad array subscript/
+error /(?i)binary operator expected/
+error /(?i)cannot create directory/
+error /(?i)cannot execute binary file/
+error /(?i)cannot open shared object file/
+error /(?i)command not found/
+error /(?i)connection refused/
+error /(?i)could not connect to/
+error /(?i)could not generate \w+ report/
+error /(?i)cp: cannot stat/
+error /(?i)directory not empty/
+error /(?i)error [1-9]?[0-9]+$/
+error /(?i)error in file io/
+error /(?i)error occurred during build/
+error /(?i)error while loading shared libraries/
+error /(?i)error: cannot fetch/
+error /(?i)errors:/
+error /(?i)exception:/
+error /(?i)exiting with failure status due to previous errors/
+error /(?i)failed to/
+error /(?i)fatal:/
+error /(?i)file read error:/
+error /(?i)illegal number of parameters/
+error /(?i)indexerror: list index out of range/
+error /(?i)installing package.*needs/
+error /(?i)is required/
+error /(?i)load of build analysis ended with errors/
+error /(?i)mv: cannot stat/
+error /(?i)no keytool application found/
+error /(?i)no rule to make target/
+error /(?i)no space left on device/
+error /(?i)permission denied/
+error /(?i)recipe for target.*failed/
+error /(?i)ret_code=[1-9][0-9]*$/
+error /(?i)returned [1-9][0-9]* exit status/
+error /(?i)rsync error:/
+error /(?i)rsync:.*file exists/
+error /(?i)sed: can't read/
+error /(?i)unable to access license server/
+error /(?i)unable to acquire lock/
+error /(?i)unable to recognise the format of the input file/
+error /(?i)undefined reference to/
+error /(?i)undefined symbol/
+error /(?i)unhandled exception/
+error /(?i)unknown command/
+error /(?i)valueerror/
+error /(?i)waiting for unfinished jobs/

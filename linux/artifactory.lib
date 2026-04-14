@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# ******************************************************************************
+# *
+# *  (c) 2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: artifactory.lib
+# *
+# *  Description: Handles operations with Artifactory
+# *
+# *****************************************************************************
+
+# Globals
+ARTIFACTORY_SERVER='https://us.artifactory.automotive.cloud/artifactory'
+ARTIFACTORY_USER='uidg4627'
+CREDENTIALS_FILE="$HOME/.credentials/artifactory"
+
+# Functions
+read_artifactory_credentials(){
+    local token     # API Key
+
+    if [[ -r "${CREDENTIALS_FILE}" ]]; then
+        token=$(grep "${ARTIFACTORY_USER}" "${CREDENTIALS_FILE}")
+    else
+        return 1
+    fi
+
+    # This toke follows the format:  ${USER}:${API_TOKEN}
+    echo "${token}"
+}
+
+upload_artifacts(){
+    local workspace=${1?workspace is required}
+    local release_id=${2?release_id is required}
+    local baseline=${3?baseline is required}
+    local files=${4?files is required}
+    local dry_run=${5}
+
+    local repository='vni_otp_generic_l'
+    local artifactory_url="${ARTIFACTORY_SERVER}/${repository}/${release_id}/${baseline}"
+
+    # Control flow
+    local ret_code          # Overall return code for the function
+    local curl_ret_code     # Internal return code for the retry strategy
+    local max_retries       # Number of curl retries
+    local retry_number      # Counter for the retries
+
+    # Settings
+    ret_code=0
+    max_retries=3
+
+    # Action
+    token=$(read_artifactory_credentials)
+
+    if [[ -z "${token}" ]]; then
+        echo "Unable to retrieve authentication token"
+        return 13
+    fi
+
+    pushd "${workspace}"
+        files=(${files})
+        for file in "${files[@]}"; do
+            if [[ -e "${file}" && -s "${file}" ]]; then
+                echo "${dry_run:+[DRY RUN] } curl -s -X PUT ${artifactory_url}/${file} -T ${workspace}/${file}"
+
+                if [[ -z "${dry_run}" ]]; then
+                    retry_number=0
+                    curl_ret_code=1
+                    while [[ "${curl_ret_code}" -gt 0 && "${retry_number}" -le "${max_retries}" ]]; do
+                        curl -s -u "${token}" -X PUT "${artifactory_url}/${file}" -T "${workspace}/${file}"
+                        curl_ret_code=$?
+                        retry_number=$((retry_number + 1))
+                    done
+
+                    # Report the last execution
+                    ret_code=$((ret_code + curl_ret_code))
+                fi
+            fi
+        done
+    popd
+
+    return "${ret_code}"
+}

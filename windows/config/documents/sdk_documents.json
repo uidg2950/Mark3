@@ -1,0 +1,34 @@
+{
+    "//":[
+        "(c) 2019 - 2020 Continental Automotive Systems, Inc., all rights reserved",
+        "This JavaScript Object Notation defines the rules (folders/docs) to inspect
+         at telematics sharepoint for sdk external documentation"
+    ],
+    "dir_include":[
+        "Requirements/HW/Continental%20NADs/TP_LTE_5G_SA515M_NAD_Specification_v1.5.pdf",
+        "User_Guides_External_Release/Reference_Support/TP_102G-00001_Glossary.docx",
+        "User_Guides_External_Release/Reference_Support/TP_F103U-00034_User_Guide_5G_NAD_Module.docx",
+        "User_Guides_External_Release/Reference_Support/TP_F103U-00046_User_Guide_Physical_Configuratiion_Audit.docx",
+        "User_Guides_External_Release/HAL_BSP/TP_F100U-00048_User_Guide_gPTP_Feature_User_Guide.docx",
+        "External%20User%20Guides/Fermi/Release/HAL_BSP/TP_F100U-00045_User_Guide_Device_Tree_Configuration.docx",
+        "External%20User%20Guides/Fermi/Release/HAL_BSP/TP_F100W-00014_Writers_Guide_Time_Manager_Plugin.docx",
+        "External%20User%20Guides/Fermi/Release/HAL_BSP/TP_F100W-00015_Writers_Guide_Update_Agent.docx",
+        "External%20User%20Guides/Fermi/Release/HAL_BSP/TP_F101W-00020_Writers_Guide_Download_Client.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00009_User_Guide_Common_Service.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00023_User_Guide_Common_Library.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00024_User_Guide_Connection_Manager.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00025_User_Guide_Application_Permissions_Manager.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00026_User_Guide_Persistence.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00028_User_Guide_Software_Loading_Manager.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00030_User_Guide_Security.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00036_User_Guide_NADIF_5G_NAD.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00037_User_Guide_Time_Manager_5G_NAD.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00039_User_Guide_5G_NAD_Tier1_Power_Management.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00040_User_Guide_Update_Package_Generation.docx",
+        "External%20User%20Guides/Fermi/Release/Framework/TP_F101U-00047_User_Guide_Thermal_Management_5G_NAD.docx",
+        "External%20User%20Guides/Fermi/Draft/Framework/TP_F101U-00035_User_Guide_SDK.docx"
+    ],
+    "file_extension":[
+        "pdf"
+    ]
+}

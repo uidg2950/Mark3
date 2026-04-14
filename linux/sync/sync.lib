@@ -1,0 +1,532 @@
+#!/usr/bin/env bash
+# *****************************************************************************
+# *
+# *  (c) 2020-2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Script: sync.lib
+# *  Description: Global map to sync repositories from Qcomm & NXP deliveries
+# *
+# *****************************************************************************
+declare -A repo_map
+repo_map["9x15"]="codeaurora/caf-alsa-intf:qcom-opensource/mm-audio \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-libhardware:hardware/libhardware \
+                codeaurora/caf-reboot-daemon:reboot-daemon \
+                codeaurora/caf-system-core:system/core \
+                codeaurora/caf-wlan:wlan \
+                opensource/hostap:external/hostap \
+                opensource/linux-3.x:kernel"
+
+repo_map["9x07"]="codeaurora/caf-alsa-intf:qcom-opensource/mm-audio \
+                codeaurora/caf-data-ipa-cfg-mgr:data-ipa-cfg-mgr \
+                codeaurora/caf-data-oss:data-oss \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-init-mss:mdm-ss-mgr/init_mss \
+                codeaurora/caf-libhardware:hardware/libhardware \
+                codeaurora/caf-lk:bootable/bootloader/lk \
+                codeaurora/caf-location:qcom-opensource/location \
+                codeaurora/caf-qcacld-2.0:wlan/qcacld-2.0 \
+                codeaurora/caf-reboot-daemon:mdm-ss-mgr/reboot-daemon \
+                codeaurora/caf-sigma-dut:wlan/utils/sigma-dut \
+                codeaurora/caf-system-core:system/core \
+                opensource/hostap:external/wpa_supplicant_8 \
+                opensource/linux-3.18:kernel/msm-3.18 \
+                opensource/linux-mdm9x28:kernel/msm-3.18 \
+                opensource/mtd-utils:filesystems/mtd-utils \
+                opensource/safe-iop:external/safe-iop \
+                codeaurora/caf-shortcut-fe:shortcut-fe"
+
+repo_map["9x50"]="codeaurora/caf-alsa-intf:qcom-opensource/mm-audio \
+                codeaurora/caf-data-ipa-cfg-mgr:data-ipa-cfg-mgr \
+                codeaurora/caf-data-oss:data-oss \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-libhardware:hardware/libhardware \
+                codeaurora/caf-lk:bootable/bootloader/lk \
+                codeaurora/caf-location:qcom-opensource/location \
+                codeaurora/caf-neutrino-eth-pcie:qcom-opensource/ethernet/neutrino-pcie/driver \
+                codeaurora/caf-qcacld-2.0:wlan/qcacld-2.0 \
+                codeaurora/caf-reboot-daemon:mdm-ss-mgr/reboot-daemon \
+                codeaurora/caf-system-core:system/core \
+                opensource/hostap:external/wpa_supplicant_8 \
+                opensource/linux-3.18:kernel/msm-3.18 \
+                opensource/linux-mdm9x50:kernel/msm-3.18 \
+                opensource/mtd-utils:filesystems/mtd-utils"
+
+repo_map["SDX24"]="codeaurora/manifest:.repo/manifests \
+                codeaurora/caf-alsa-intf:qcom-opensource/mm-audio \
+                codeaurora/caf-audio-kernel:kernel/msm-4.9/techpack/audio \
+                codeaurora/caf-audio:hardware/qcom/audio \
+                codeaurora/caf-data-ipa-cfg-mgr:data-ipa-cfg-mgr \
+                codeaurora/caf-data-kernel:data-kernel \
+                codeaurora/caf-data-oss:data-oss \
+                codeaurora/caf-edk2:bootable/bootloader/edk2 \
+                codeaurora/caf-le-framework:frameworks \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-init-mss:mdm-ss-mgr/init_mss \
+                codeaurora/caf-libhardware:hardware/libhardware \
+                codeaurora/caf-location:qcom-opensource/location \
+                codeaurora/caf-open-avb:external/open-avb \
+                codeaurora/caf-reboot-daemon:mdm-ss-mgr/reboot-daemon \
+                codeaurora/caf-system-core:system/core \
+                codeaurora/caf-wlan-fw-api:wlan/fw-api \
+                codeaurora/caf-wlan-qca-wifi-host-cmn:wlan/qca-wifi-host-cmn \
+                codeaurora/caf-wlan-qcacld-3.0:wlan/qcacld-3.0 \
+                codeaurora/caf-wlan-tools:disregard/vendor/opensource/wlan/tools \
+                codeaurora/caf-wlan-utils-sigma-dut:wlan/utils/sigma-dut \
+                opensource/hostap:external/wpa_supplicant_8 \
+                opensource/linux-4.9:kernel/msm-4.9 \
+                opensource/mtd-utils:filesystems/mtd-utils"
+
+repo_map["sa415m"]="codeaurora/manifest:.repo/manifests \
+                codeaurora/caf-alsa-intf:qcom-opensource/mm-audio \
+                codeaurora/caf-audio:hardware/qcom/audio \
+                codeaurora/caf-audio-kernel:vendor/qcom/opensource/audio-kernel \
+                codeaurora/caf-data-ipa-cfg-mgr:data-ipa-cfg-mgr \
+                codeaurora/caf-data-kernel:data-kernel \
+                codeaurora/caf-data-oss:data-oss \
+                codeaurora/caf-edk2:bootable/bootloader/edk2 \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-init-mss:mdm-ss-mgr/init_mss \
+                codeaurora/caf-le-framework:frameworks \
+                codeaurora/caf-libhardware:hardware/libhardware \
+                codeaurora/caf-location:qcom-opensource/location \
+                codeaurora/caf-open-avb:external/open-avb \
+                codeaurora/caf-qti-conf:poky/build/conf \
+                codeaurora/caf-reboot-daemon:mdm-ss-mgr/reboot-daemon \
+                codeaurora/caf-ril:telux/services/ril \
+                codeaurora/caf-shortcut-fe:shortcut-fe \
+                codeaurora/caf-snaptel-sdk:telux/public \
+                codeaurora/caf-system-core:system/core \
+                codeaurora/caf-wlan-device:device/qcom/wlan \
+                codeaurora/caf-wlan-fw-api:wlan/fw-api \
+                codeaurora/caf-wlan-qca-wifi-host-cmn:wlan/qca-wifi-host-cmn \
+                codeaurora/caf-wlan-qcacld-3.0:wlan/qcacld-3.0 \
+                codeaurora/caf-wlan-tools:disregard/vendor/opensource/wlan/tools \
+                codeaurora/caf-wlan-utils-sigma-dut:wlan/utils/sigma-dut \
+                opensource/hostap:external/wpa_supplicant_8 \
+                opensource/linux-4.9:kernel/msm-4.9 \
+                opensource/mtd-utils:filesystems/mtd-utils \
+                opensource/safe-iop:external/safe-iop"
+
+repo_map["fsl"]="codeaurora/manifest:.repo/manifests \
+                codeaurora/caf-data-oss:vendor/qcom/opensource/dataservices \
+                codeaurora/caf-eap-kernel:sources/eap-qti-kernel \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-location:vendor/qcom/opensource/location \
+                codeaurora/caf-ril:telux/services/ril \
+                codeaurora/caf-snaptel-sdk:telux/public \
+                codeaurora/caf-telematics-apps:telematics/apps/open-source"
+
+repo_map["SDX55"]="codeaurora/manifest:.repo/manifests \
+                codeaurora/caf-audio-kernel:vendor/qcom/opensource/audio-kernel \
+                codeaurora/caf-data-ipa-cfg-mgr:data-ipa-cfg-mgr \
+                codeaurora/caf-data-kernel:data-kernel \
+                codeaurora/caf-data-oss:data-oss \
+                codeaurora/caf-edk2:bootable/bootloader/edk2 \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-init-mss:mdm-ss-mgr/init_mss \
+                codeaurora/caf-libhardware:hardware/libhardware \
+                codeaurora/caf-location:qcom-opensource/location \
+                codeaurora/caf-reboot-daemon:mdm-ss-mgr/reboot-daemon \
+                codeaurora/caf-system-core:system/core \
+                codeaurora/caf-wlan-fw-api:wlan/fw-api \
+                codeaurora/caf-wlan-qca-wifi-host-cmn:wlan/qca-wifi-host-cmn \
+                codeaurora/caf-wlan-qcacld-3.0:wlan/qcacld-3.0 \
+                codeaurora/caf-wlan-tools:disregard/vendor/opensource/wlan/tools \
+                codeaurora/caf-wlan-utils-sigma-dut:wlan/utils/sigma-dut \
+                opensource/hostap:external/wpa_supplicant_8 \
+                opensource/linux-4.14:kernel/msm-4.14 \
+                opensource/mtd-utils:filesystems/mtd-utils"
+
+repo_map["sa515m"]="codeaurora/manifest:.repo/manifests \
+                codeaurora/caf-audio-kernel:vendor/qcom/opensource/audio-kernel \
+                codeaurora/caf-audio:hardware/qcom/audio \
+                codeaurora/caf-data-ipa-cfg-mgr:data-ipa-cfg-mgr \
+                codeaurora/caf-data-kernel:data-kernel \
+                codeaurora/caf-data-oss:data-oss \
+                codeaurora/caf-edk2:bootable/bootloader/edk2 \
+                codeaurora/caf-gps:hardware/qcom/gps \
+                codeaurora/caf-init-mss:mdm-ss-mgr/init_mss \
+                codeaurora/caf-le-framework:frameworks \
+                codeaurora/caf-libhardware:hardware/libhardware \
+                codeaurora/caf-location:qcom-opensource/location \
+                codeaurora/caf-open-avb:external/open-avb \
+                codeaurora/caf-reboot-daemon:mdm-ss-mgr/reboot-daemon \
+                codeaurora/caf-ril:telux/services/ril \
+                codeaurora/caf-sensors:hardware/qcom/sensors \
+                codeaurora/caf-shortcut-fe:shortcut-fe \
+                codeaurora/caf-snaptel-sdk:telux/public \
+                codeaurora/caf-system-core:system/core \
+                codeaurora/caf-wlan-device:device/qcom/wlan \
+                codeaurora/caf-wlan-fw-api:wlan/fw-api \
+                codeaurora/caf-wlan-qca-wifi-host-cmn:wlan/qca-wifi-host-cmn \
+                codeaurora/caf-wlan-qcacld-3.0:wlan/qcacld-3.0 \
+                codeaurora/caf-wlan-utils-sigma-dut:wlan/utils/sigma-dut \
+                opensource/hostap:external/wpa_supplicant_8 \
+                opensource/linux-4.14:kernel/msm-4.14 \
+                opensource/mtd-utils:filesystems/mtd-utils \
+                opensource/safe-iop:external/safe-iop"
+
+# Poky maps follow a different structure of pairs [remote_repository:package_name]
+repo_map["sa415m_poky"]="codeaurora/caf-tinycompress:tinycompress \
+                       opensource/tinyalsa:tinyalsa"
+
+repo_map["sa515m_poky"]="codeaurora/caf-tinycompress:tinycompress \
+                       opensource/tinyalsa:tinyalsa \
+                       opensource/wireless_tools:wireless-tools"
+
+# Skipping linux-4.x sync, not longer supported
+repo_map["imx8_poky"]="opensource/linux-5.x:linux-imx \
+                     codeaurora/caf-uboot-imx:u-boot-imx \
+                     nxp/imx-atf:imx-atf \
+                     nxp/imx-mkimage:imx-boot \
+                     nxp/imx-optee-client:optee-client \
+                     nxp/imx-optee-test:optee-test \
+                     nxp/imx-optee-os:optee-os \
+                     nxp/imx-firmware-imx:firmware-imx \
+                     nxp/imx-m4-demos:imx-m4-demos \
+                     nxp/imx-sc-firmware:imx-sc-firmware \
+                     nxp/imx-seco:imx-seco"
+
+# Used on linux/sync/nxp.sh to keep on sync conti repos with external counterparts
+# <PUSH_ENABLED>@<EXTERNAL_URL1>@<CONTI_URL1> <PUSH_ENABLED>@<EXTERNAL_URL2>@<CONTI_URL2>
+repo_map["IMX8_detached"]="false@http://git.toradex.com/cgit/linux-toradex.git@buic-scm:p1/package/opensource/linux-4.14 \
+                true@https://git.yoctoproject.org/git/pseudo@buic-scm:opensource/pseudo \
+                false@https://source.codeaurora.org/external/imx/imx-atf@buic-scm:p1/package/nxp/imx-atf \
+                true@https://source.codeaurora.org/external/imx/imx-manifest.git@buic-scm:opensource/imx-manifest.git \
+                false@https://source.codeaurora.org/external/imx/linux-imx@buic-scm:p1/package/opensource/linux-4.14 \
+                false@https://source.codeaurora.org/external/imx/imx-mkimage@buic-scm:p1/package/nxp/imx-mkimage \
+                false@https://source.codeaurora.org/external/imx/imx-optee-client@buic-scm:p1/package/nxp/imx-optee-client \
+                false@https://source.codeaurora.org/external/imx/imx-optee-os@buic-scm:p1/package/nxp/imx-optee-os \
+                false@https://source.codeaurora.org/external/imx/imx-optee-test@buic-scm:p1/package/nxp/imx-optee-test \
+                true@https://source.codeaurora.org/external/imx/uboot-imx@buic-scm:p1/package/codeaurora/caf-uboot-imx"
+
+# If we call repo_map directly the IDE won't know where it was declared
+get_associative_list(){
+    local chipset=$1
+    local poky=$2
+
+    echo "${repo_map[${chipset}${poky:+_poky}]}"
+}
+
+# We need to explicitly declare as an associative array
+declare -A repo_map_upstreams
+repo_map_upstreams["sa415m"]="codeaurora/caf-open-avb:quic/automotive/platform/external/Open-AVB:external/open-avb"
+
+get_associative_list_for_upstreams(){
+    local chipset=${1? chipset is required}
+    local poky=$2
+
+    echo "${repo_map_upstreams[${chipset}${poky:+_poky}]}"
+}
+
+sync_repo_map_packages(){
+    local apps_proc_dir=${1?apps_proc_dir is required}
+    local metadir_basename=${2?metadir_basename is required}
+    local init_script=${3?init_script is required}
+    local provider_buildid=${4?provider_buildid is required}
+    local chipset=${5?chipset is required}
+    local poky=${6}
+    local bblayers_conf="conf/bblayers.conf"
+
+    # Repository locations
+    local package               # holds teh base name for the package
+    local package_version       # holds the version as a provider_buildid
+    local conti_repo            # Name in the buic-scm repository
+
+    # Bitbake
+    local options               # Options given to bitbake
+    local workdir
+    local srcrev
+    local git_dir
+    local package_info_file     # Holds head package environment variables
+
+    if [[ ! -f "${apps_proc_dir}/${metadir_basename}/${init_script}" ]]; then
+        echo "Build system has not been bootstrapped at 'poky'"
+        return
+    fi
+
+    export LC_ALL=en_US.UTF-8
+    export LANG=en_US.UTF-8
+    export LANGUAGE=en_US.UTF-8
+
+    pushd "${apps_proc_dir}"
+
+        # Init scripts for imx need a -b option to source from existing workspace
+        [[ "${init_script}" =~ (fsl|imx) ]] && options="-b" || options=
+
+        source ./${metadir_basename}/${init_script} ${options} ${metadir_basename}/build
+
+        # Skip demo-experience as mouse connected to the board nor the touch screen are supported
+        [[ -f "${bblayers_conf}" ]] && sed -i "/meta-nxp-demo-experience/ d" "${bblayers_conf}"
+
+        # Get the list of projects to be synced
+        for repo_pair in $(get_associative_list "${chipset}" "${poky}"); do
+
+            echo ">> syncing ${repo_pair}"
+
+            conti_repo=$(echo "${repo_pair}" | cut -d':' -f1)
+            package=$(echo "${repo_pair}" | cut -d':' -f2)
+            package_version="${provider_buildid}"
+
+            package_info_file=$(mktemp "/tmp/package_info_${package}.XXXXXXX")
+            bitbake -e "${package}" > "${package_info_file}"
+
+            workdir=$(sed -nr 's@^WORKDIR="(.*)"@\1@p' "${package_info_file}")
+            srcrev=$(sed -nr 's@^SRCREV="(.*)"@\1@p' "${package_info_file}")
+            git_dir="${workdir}/git"
+
+            echo "srcrev=${srcrev}"
+            echo "workdir=${workdir}"
+            echo "git_dir=${git_dir}"
+            echo "package_info_file=${package_info_file}"
+
+            # This case source code is not fetched from git repo but from a packed version.
+            # Best thing we can do is to upload the unpacked version from ${B} as
+            # refs/tags/${BP} or refs/tags/${provider_buildid} in the worst case
+            if [[ ! -d "${git_dir}" ]] && [[ "${srcrev}" == 'INVALID' ]]; then
+                echo "This is not a git/ repository: ${git_dir} [${srcrev}]"
+
+                git_dir=$(sed -nr 's@^B="(.*)"@\1@p' "${package_info_file}")
+                package_version=$(sed -nr 's@^BP="(.*)"@\1@p' "${package_info_file}")
+                [[ -z "${package_version}" ]] && package_version="${provider_buildid}"
+
+                if [[ -d "${git_dir}" ]]; then
+                    echo "> create_repository ${git_dir} ${package_version} ${provider_buildid}"
+                    create_repository "${git_dir}" "${package_version}" "${provider_buildid}"
+                    srcrev="" # Needed by sync_repo to push the created local TAG
+                else
+                    echo "INFO: Unable to sync ${conti_repo} due to missing repo for ${package}"
+                fi
+            fi
+
+            if [[ -n "${workdir}" ]]; then
+                echo "> sync_repo ${git_dir} ${conti_repo} ${package_version} ${srcrev}"
+                sync_repo "${git_dir}" "${conti_repo}" "${package_version}" "${srcrev}"
+            else
+                echo "WARNING: ${package} git directory cannot be found"
+            fi
+
+            rm -f "${package_info_file}"
+        done
+    popd
+}
+
+create_repository(){
+    local git_dir=${1?git_dir is required}
+    local package_version=${2?package_version is required}
+    local provider_buildid=${3}
+
+    pushd "${git_dir}"
+        [[ -d .git ]] && rm -rf .git
+        git init
+        git add -A
+        git commit -m "${package_version} release from ${provider_buildid}"
+        git tag -a "${package_version}" -m "${package_version} release from ${provider_buildid}"
+    popd
+}
+
+push_meta_recipes(){
+    local apps_proc_dir=${1?apps_proc_dir is required}
+    local metadir_basename=${2?metadir_basename is required}
+    local provider_buildid=${3?provider_buildid is required}
+    local package_provider=${4:-codeaurora}
+
+    if [[ -d "${apps_proc_dir}/${metadir_basename}" ]]; then
+        pushd "${apps_proc_dir}" >/dev/null
+        # We exclude poky/.git as it's an opensource repo which does not contain an EAP_BUILDID id
+        meta_directories=($(find ${metadir_basename}/meta* -type d -name .git -exec dirname {} \+))
+
+        echo "Recipes found:"
+        for meta_directory in "${meta_directories[@]}"; do
+            echo -e "$(basename ${meta_directory}): \t ${meta_directory}"
+        done
+
+        for meta_directory in "${meta_directories[@]}"; do
+            pushd "${meta_directory}" >/dev/null
+            remotes=($(git config --local --get-regexp remote.*.url | cut -d' ' -f2))
+            for remote in "${remotes[@]}"; do
+
+                if [[ ! "${remote}" =~ ${package_provider} ]]; then
+                    echo "Skipping non-related provider for ${package_provider} in ${remote}"
+                    continue
+                fi
+
+                conti_repo="${package_provider}/$(basename "${remote}")"
+
+                echo "> sync_repo $(pwd) ${conti_repo} ${provider_buildid}"
+                sync_repo "$(pwd)" "${conti_repo}" "${provider_buildid}"
+
+            done
+            popd >/dev/null #meta_directory
+        done
+        popd >/dev/null #apps_proc_dir
+    else
+        echo "Build system has not been bootstrapped at 'poky'"
+    fi
+}
+
+sync_repo() {
+    local src_dir=${1?src_dir is required}
+    local destination=${2?destination is required}
+    local provider_buildid=${3?provider_buildid is required}
+    local srcrev=${4}   # Adding srcrev changes the mechanism so the tag is not looked
+
+    # Sanity checks
+    [[ "${srcrev}" == 'INVALID' ]] && srcrev=''
+
+    # Declare local scope
+    local package
+    local suffix    # If pushing a branch add this value to the original name
+
+    # Update destinations with full url
+    destination="buic-scm:p1/package/${destination}"
+
+    if [[ -d "${src_dir}" ]]; then
+        # If working on <REPO>/git structure, $package from basename will always be 'git', fix that
+        package=$(echo "${src_dir}" | sed -e 's@\(git\)*$@@g' | xargs basename)
+
+        echo "-------------------------------------------------"
+        echo "               ${package}:${destination}"
+        echo "-------------------------------------------------"
+        pushd "${src_dir}"
+            last_commit=$(git rev-parse HEAD)
+            echo "Remotes"
+            echo
+            git remote -vv
+            echo
+            echo "Last commit"
+            echo
+            # --pretty=short used to hide detailed <full commit message> information
+            echo "> git log -1 HEAD --pretty=short"
+            git log -1 HEAD --pretty=short 2>/dev/null
+            # Check if the remote exists
+            echo "> git ls-remote ${destination} --exit-code"
+            if git ls-remote "${destination}" --exit-code; then
+                if [[ -z "${srcrev}" ]]; then
+                    # If srcrev is present the repo is fetched by poky rather than .git/repo
+                    # or we're trying to push a forced upstream like in codeaurora update
+
+                    suffix="_cas"
+                    # Check if the tag exist locally,
+                    echo "> git rev-parse --quiet ${provider_buildid}^{tag}"
+                    if git rev-parse --quiet "${provider_buildid}^{tag}" &>/dev/null; then
+                        push_tag "${provider_buildid}" "${destination}"
+                    else
+                        echo "INFO: local tag ${provider_buildid} does not exist, pushing only branch instead"
+                    fi
+
+                    echo "> push_branch ${provider_buildid} ${destination} ${last_commit} ${suffix}"
+                    push_branch "${provider_buildid}" "${destination}" "${last_commit}" "${suffix}"
+                else
+                    echo "> push_branch ${provider_buildid} ${destination} ${srcrev}"
+                    push_branch "${provider_buildid}" "${destination}" "${srcrev}"
+                fi
+            else
+                echo "ERROR: remote repository ${destination} does not exist"
+            fi
+        popd
+    else
+        echo "ERROR: ${PWD}/${src_dir} does not exist"
+    fi
+}
+
+push_branch(){
+    local provider_buildid=${1?provider_buildid is required}
+    local destination=${2?destination is required}
+    local revision=${3?revision is required}
+    local suffix=${4}       # If present do not check for reference presence
+
+    # Local execution variables
+    local ret_code              # Holds the overall return code
+    local target_branch         # Specifies the name of the branch in the destination
+    local remote_upstream       # Holds the source for the current repository
+
+    echo
+    echo "Push new branch"
+    echo
+    ret_code=0
+    target_branch="${provider_buildid}${suffix}"
+
+    # If suffix is not provided push directly the original branch
+    if [[ -z "${suffix}" ]] || [[ $(git ls-remote --heads "${destination}" "${target_branch}" | wc -l) -eq 0 ]]; then
+        # When UPSTREAM is provided we simply push the latest and greatest value as
+        # reference so this function can be used as a simply 'update' mechanism
+        if [[ "${revision}" == 'UPSTREAM' ]]; then
+            remote_upstream=$(git remote)
+            revision=$(git rev-parse "${remote_upstream}/${provider_buildid}")
+            if [[ -z "${revision}" ]]; then
+                echo "Unable to calculate upstream"
+                return 128
+            fi
+            echo "Updating revision from 'UPSTREAM' -> ${revision}"
+        fi
+
+        echo "> git push ${destination} ${revision}:refs/heads/${target_branch}"
+        git push "${destination}" "${revision}:refs/heads/${target_branch}"
+        ret_code=$((ret_code + $?))
+    else
+        echo "Branch ${target_branch} already exists on ${destination}"
+    fi
+
+    return ${ret_code}
+}
+
+push_tag(){
+    local provider_buildid=${1?provider_buildid is required}
+    local destination=${2?destination is required}
+
+    echo
+    echo "Push new tag"
+    echo
+    local ret_code=0
+
+    if [[ $(git ls-remote --tags "${destination}" "${provider_buildid}" | wc -l) -eq 0 ]]; then
+        echo "> git push ${destination} refs/tags/${provider_buildid}:refs/tags/${provider_buildid}"
+        git push "${destination}" "refs/tags/${provider_buildid}:refs/tags/${provider_buildid}"
+        ret_code=$((ret_code + $?))
+    else
+        echo "Tag '${provider_buildid}' already exists on ${destination}"
+    fi
+
+    return ${ret_code}
+}
+
+set_store()
+{
+    local credential=$1
+
+    cp -f "${credential}" ~/.git-credentials
+
+    if [ "$(git config --get credential.helper 2>/dev/null)" != "store" ]; then
+        echo "git config --remove-section credential"
+        git config --remove-section credential &>/dev/null
+
+        echo "git config credential.helper 'store'"
+        git config credential.helper 'store'
+    fi
+}
+
+calculate_base_directory(){
+    local workspace=${1:-${PWD}}
+
+    # We use to stick to apps_proc as the single point of reference when looking for the base
+    # directory, however everything changed when the EAP builds were introduced to the equation.
+    # Not two sets of builds co-exists for the EAP, one for iMX6 and one for the iMX8 we rely on
+    # the latter.
+    base_directory=(
+        $(find "${workspace}" -maxdepth 2 -type d \( -name "imx8_sources" -o -name "apps_proc" \))
+    )
+
+    # Even if multiple token_value are declared, we always take the first one.
+    # Previous sorting already defines the priority as:
+    # ./imx8_sources
+    # ./SA415M_apps_fsl/apps_proc
+    base_directory="${base_directory[0]}"
+
+    echo "${base_directory}"
+}

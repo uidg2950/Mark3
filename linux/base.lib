@@ -1,0 +1,1856 @@
+#!/bin/bash
+# *****************************************************************************
+# *
+# *  (c) 2016-2025 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: base.lib
+# *
+# *  Description:   Library to store all common functions for OTP baselines
+# *
+# *****************************************************************************
+commit_release(){
+    local workspace=$1
+    local release_dir=$2
+    local baseline_name=$3
+    local previous_baseline=$4
+    local cas_target_hw=$5
+
+    generate_change_log "${workspace}" "${previous_baseline}"
+
+    pushd "${release_dir}" &>/dev/null
+
+        files=(change-log.txt change-summary.txt)
+        for file in "${files[@]}"; do
+            file_copy=${workspace}/${file}
+            [ -f "${file_copy}" ] && cp -vf "${file_copy}" "${release_dir}/docs"
+        done
+
+        echo "> git add -A"
+        git add -A
+
+        echo "> git commit -F"
+        git commit -F - << COMMIT_MSG
+${baseline_name} baseline
+
+CAS_TARGET_HW=${cas_target_hw}
+PREVIOUS_BASELINE=${previous_baseline}
+COMMIT_MSG
+
+    popd &>/dev/null
+}
+
+commit_manifest(){
+
+    local workspace=${1?workspace is required}
+    local manifests_dir=${2?manifests_dir is required}
+    local release_dir=${3?release_dir is required}
+    local baseline_name=${4?baseline_name is required}
+    local previous_baseline=${5?previous_baseline is required}
+    local manifest_branch=${6?manifest_branch is required}
+    local push_results=${7:-false}
+
+    let ret_code=0
+
+    pushd "${manifests_dir}"
+
+        echo "Delete lock files"
+        find -L .git -name '*.lock' -exec rm -v {} \;
+
+        echo "> checkout to a neutral reference"
+        git reset --hard &>/dev/null
+        ret_code=$((ret_code+$?))
+
+        git checkout --quiet origin/master &>/dev/null
+
+        # Delete previous and pruned branches
+        local branches=($(git branch | grep -v '^\*' | grep -v default))
+        for branch in "${branches[@]}"; do
+            git branch -D "${branch}"
+        done
+        git remote update --prune
+
+        if [[ "${push_results}" != "true" ]]; then
+            previous_baseline=${manifest_branch}_daily
+        fi
+        echo "> Set the new branch '${previous_baseline}' to work on"
+
+        # If the branch does not exits set a neutral point before pushing
+        remote_branch="origin/${previous_baseline}"
+        git rev-parse --verify --quiet "${remote_branch}"
+        if [[ $? -gt 0 ]]; then
+            echo "branch '${remote_branch}' does not exist, basing on last development branch '${manifest_branch}'"
+            remote_branch="origin/${manifest_branch}"
+
+            # Check the new base exists
+            git rev-parse --verify --quiet "${remote_branch}"
+            if [[ $? -gt 0 ]]; then
+                echo "branch '${remote_branch}' does not exist neither, creating it from neutral location"
+                git push origin "HEAD:refs/heads/${manifest_branch}"
+            fi
+        fi
+
+        echo "git checkout -b ${previous_baseline} ${remote_branch}"
+        git checkout -b "${previous_baseline}" "${remote_branch}"
+        ret_code=$?
+
+        # By using 'default' we port the changes from development to the new base
+        restore_manifest_artifacts default
+
+        # look for a manifest.xml file and stop at fist match
+        manifest_file=$(find "${workspace}/.build" -name manifest-main.xml)
+        [ -z "${manifest_file}" ] && manifest_file=$(find "${release_dir}" -name manifest.xml -print -quit)
+        if [ -n "${manifest_file}" ]; then
+            cp -v "${manifest_file}" "${manifests_dir}/default.xml"
+        else
+            ret_code=$?
+            echo "ERROR: manifest file does not exist ${manifest_file}"
+        fi
+
+        # Copy env-plf-config
+        platform_config=$(find "${workspace}/.build" -name env-plf-config)
+        if [ -n "${platform_config}" ]; then
+            cp -v "${platform_config}" "${manifests_dir}"
+        fi
+
+        [ -e default.xml ] && sed '/^\s*$/d' default.xml -i
+        [ -e package-list ] && sed '/^\s*$/d' package-list -i
+
+        git add -A
+        echo "git commit -m ${baseline_name} baseline --no-verify"
+        git commit -m "${baseline_name} baseline" --no-verify
+    popd
+
+    return ${ret_code}
+}
+
+commit_hal_fw_manifest(){
+    local workspace=${1?workspace is required}
+    local project=${2?project is required}                  # Used to verify branch integrity
+    local manifest_dir=${3?manifest_dir is required}
+    local release_remote=${4?release_remote is required}    # This is required in case we need to re-calculate baselines
+    local previous_baseline=${5?previous_baseline is required}
+    local fetch_branch=${6?fetch_branch is required}
+    local push_results=${7?push_results is required}
+    local build_number=${8?build_number is required}
+    local baseline_name=${9?baseline_name is required}
+    local variant=${10}                                      # Used to generate new fetch_branch values for upcoming releases
+
+
+    # In order to support multiple formats like: platform-hal/manifest or manifest/platform-hal
+    # execute a regEX lookup to save the result under the first group
+    [[ ${manifest_dir} =~ platform-([[:alnum:]]*) ]];
+    local target=$(basename "${BASH_REMATCH[1]}" | tr '[:upper:]' '[:lower:]')
+    local path=$(realpath "${manifest_dir}" --relative-to="${workspace}")
+    local manifest="${manifest_dir}/default-${target}.xml"
+    local platform_manifest="${workspace}/.build/manifest-${target}.xml"
+    local main_manifest="${workspace}/.build/manifest-main.xml"
+    local remote_branch="origin/${fetch_branch}"
+    local baseline=""
+    local upstream=""
+    local remote=""
+    local commit_msg
+    local old_fetch_branch
+    local version_string
+
+    local ret_code=0
+
+    # Sanity checks
+    if [[ "${fetch_branch}" == "master" ]]; then
+        # We need to calculate the fetch branch based on repo info
+        old_fetch_branch="${fetch_branch}"
+        echo "> repo info ${path}"
+        repo info "${path}"
+
+        fetch_branch=$(repo info "${path}" | grep 'Current revision' | sed 's/.*: //g')
+        fetch_branch="${fetch_branch/refs\/heads\/}"           # Sanitize to remove references
+        echo "Overwriting fetch_branch: ${old_fetch_branch} --> ${fetch_branch}"
+
+        if [[ -z "${fetch_branch}" ]]; then
+            echo "Unable to calculate fetch_branch for ${path}"
+            return 1
+        fi
+
+        # If a variant is defined, attach it to the re-calculated fetch branch so we don't
+        # collide in the future with the base branch
+        if [[ -n "${variant}" ]]; then
+            old_fetch_branch="${fetch_branch}"
+            fetch_branch=$(get_variant_branch "${fetch_branch}" "${variant}")
+            echo "Overwriting fetch_branch: ${old_fetch_branch} --> ${fetch_branch}"
+        fi
+
+        # Previous baseline has to be re-calculated based on this
+        local old_previous_baseline="${previous_baseline}"
+        echo "> get_hal_fw_previous_baseline '${fetch_branch}' '${release_remote}'"
+        previous_baseline=$(get_hal_fw_previous_baseline "${fetch_branch}" "${release_remote}")
+        echo "Overwriting previous_baseline: ${old_previous_baseline} --> ${previous_baseline}"
+    fi
+
+    # Validate fetch branch matches with the project
+    pattern="^${project}"   # For now we ask to start with the same project
+    if [[ ! "${fetch_branch}" =~ ${pattern} ]]; then
+        echo "ERROR: fetch_branch [${fetch_branch}] does not match its project [${project}]"
+        return 1
+    fi
+
+    pushd "${manifest_dir}"
+        # Set HEAD to a neutral location and delete previous branches
+        echo "> Update remote references"
+        git remote update --prune
+
+        echo "> Reset to a neutral location"
+        echo "> git checkout --quiet origin/master"
+        git checkout --quiet origin/master >/dev/null
+        branches=($(git branch | grep -E -v "(^\*|default)"))
+        [[ -n "${branches[0]}" ]] && git branch -D "${branches[@]}"
+
+        if [[ "${push_results}" == "true" ]]; then
+            # The format should go something like 23.0.0
+            #                                     ~~        [ Field 0 ]
+            local field=0
+            if [[ "${previous_baseline}" == "master" ]]; then
+                # Base case uses 0, otherwise increase the previous_value by 1
+                version_string="0"
+            else
+
+                # Remove the '.y' suffix from fetch branch and then remove that result from
+                # previous_baseliene, e.g.:
+                # fetch_branch: otp-framework-extap-3.y --> otp-framework-extap-3
+                # previous_baseline: otp-framework-extap-3.22.0.0 --> 22.0.0
+                version_string="${previous_baseline#${fetch_branch%.y}.}"
+
+                # Split by '-' and return the last token in case fetch_branch did not help
+                if [[ "${version_string}" == "${previous_baseline}" ]]; then
+                    version_string=$(echo "${version_string//-/ }" | awk '{print $NF}')
+
+                    # The format should go something like 3.23.0.0
+                    #                                       ~~      [ Field 1 ]
+                    field=1
+                fi
+
+                # This is very very very limited to increase only the most significat number in
+                # versioning, which is causing us problems in stability lines which do not have a
+                # 'variant' added to it. The idea is to use increase_sub_manifest_version
+                # function to make it a bit more dynamic based in the numner of changes added to
+                # the manifest.
+                version_string=$(increase_sub_manifest_version "${version_string}" "${field}")
+            fi
+
+            baseline=$(tailor_hal_fw_baseline_name "${fetch_branch}" "${version_string}" "${previous_baseline}")
+            upstream="${baseline}"
+            commit_msg="${baseline}"
+
+            if [[ "${previous_baseline}" == "master" ]]; then
+                # No baseline exist so checkout to the first one as previous
+                previous_baseline="${baseline}"
+                upstream="${baseline}"
+            elif [[ $(git ls-remote --heads origin "${previous_baseline}" | wc -l) -eq 1 ]]; then
+                # Before doing a checkout (first try) we want to verify if the branch exists on the remote
+                # If it does not, do the checkout to the current commit so we don't get: fatal: Cannot update paths and switch to branch
+                remote="origin/${previous_baseline}"
+            fi
+
+            echo "> git checkout -b ${previous_baseline} ${remote:-HEAD}"
+            git checkout -b "${previous_baseline}" "${remote:-HEAD}"
+
+            # If 'remote' does not exists neither does 'platform_manifest'. Create it so repo won't fail
+            echo "> Check if '${platform_manifest}' exits"
+            if [[ ! -f "${platform_manifest}" ]]; then
+                echo "It doesn't!!! we need to create a dummy"
+                touch "${platform_manifest}"
+            fi
+
+            echo "> Check if '${baseline}' already exists on the remote..."
+            if [[ $(git ls-remote --heads | grep -c "${baseline}") -eq 1 ]]; then
+                echo "> It does, we have to move the base to 'origin/${baseline}'"
+                # Here's the funny part, if it already exists we have two choices
+                #   1) Rebase and push to the same branch
+                #   2) Re-calculate the framework version to be used
+                # For now we'll stick to 1) since our manifests point to a commit has and use the name for the upstream
+                commit_msg="${baseline} update"
+
+                echo "git checkout -b ${baseline} origin/${baseline}"
+                git checkout -b "${baseline}" "origin/${baseline}"
+            fi
+
+            if [[ -z "${remote}" ]]; then
+                echo -n "> New line detected restoring artifacts from last known base: "
+                remote_branch="origin/${old_fetch_branch}"
+                echo "${remote_branch}"
+            elif [[ -n "${variant}" ]]; then
+                # If this is a variant we need to restore the values from its base
+                echo -n "> Variant line detected restoring artifacts from last known base: "
+                remote_branch="origin/$(remove_variant_branch "${fetch_branch}" "${variant}-daily")"
+                echo "remote_branch=${remote_branch}"
+            else
+                : # We can proceed with the current value of remote_branch as we're in out own base
+            fi
+
+            # Update the contents to the latest ones from remote_branch
+            restore_manifest_artifacts "${remote_branch}"
+
+            echo "Copying ${target} manifest"
+            cp -v "${platform_manifest}" "${manifest}"
+
+            echo "git add -A"
+            git add -A
+        else
+            # push_results == false
+            baseline="${fetch_branch}_${build_number}"
+            fetch_branch=$(get_daily_branch "${fetch_branch}")
+            upstream="${fetch_branch}"
+            commit_msg="${baseline}"
+
+            # Before doing a checkout (first try) we want to verify if the branch exists on the remote
+            # If it does not, do the checkout to the current commit so we don't get: fatal: Cannot update paths and switch to branch
+            echo "> Check for remote branch presence"
+            echo "> git ls-remote --heads origin ${fetch_branch}"
+            [[ $(git ls-remote --heads origin "${fetch_branch}" | wc -l) -eq 1 ]] && remote="origin/${fetch_branch}"
+
+            echo "> git checkout -b ${fetch_branch} ${remote:-HEAD}"
+            git checkout -b "${fetch_branch}" "${remote:-HEAD}"
+
+            if [[ -z "${remote}" ]]; then
+                echo -n "> New line detected restoring artifacts from last known base: "
+                remote_branch="origin/${old_fetch_branch}"
+                echo "${remote_branch}"
+            elif [[ -n "${variant}" ]]; then
+                # If this is a variant we need to restore the values from its base
+                echo -n "> Variant line detected restoring artifacts from last known base: "
+                remote_branch="origin/$(remove_variant_branch "${fetch_branch}" "${variant}-daily")"
+                echo "remote_branch=${remote_branch}"
+            else
+                : # We can proceed with the current value of remote_branch as we're in out own base
+            fi
+
+            # Update the contents to the latest ones from remote_branch
+            restore_manifest_artifacts "${remote_branch}"
+
+            echo "Copying ${target} manifest"
+            cp -v "${platform_manifest}" "${manifest}"
+
+            echo "git add -A"
+            git add -A
+        fi
+
+        # Check if changes are present
+        if ! git diff-index --quiet HEAD --; then
+            echo "git commit -m ${commit_msg} --no-verify"
+            git commit --no-verify -F - << COMMIT_MSG
+${commit_msg} baseline
+
+STARTED_BY: ${baseline_name}"
+PREVIOUS_BASELINE:${previous_baseline}
+COMMIT_MSG
+        else
+            baseline="${previous_baseline}"
+            upstream="${baseline}"
+            echo "Nothing new to commit from ${previous_baseline}"
+        fi
+
+        # Replaces reference in manifest-main.xml
+        local commit=$(git rev-parse HEAD)
+        local replace_string="path=\"${path}\" revision=\"${commit}\" upstream=\"${upstream}\""
+
+        echo "Replacing upstream in manifest"
+        echo "path=${path}"
+        echo "revision=${commit}"
+        echo "upstream=${upstream}"
+        sed -i 's:path="'${path}'" rev.*="[a-z0-9]*" ups.*=".*":'"${replace_string}"':' ${main_manifest}
+    popd
+
+    return ${ret_code}
+}
+
+restore_manifest_artifacts(){
+    local remote_branch=${1?remote_branch is required}
+
+    local artifacts=('package-list' 'env-plf-config')
+
+    for artifact in "${artifacts[@]}"; do
+        echo "> Restore ${artifact}"
+        if git show "${remote_branch}:${artifact}" &>/dev/null; then
+            echo ">> git show ${remote_branch}:${artifact}"
+            git show "${remote_branch}:${artifact}" > "${artifact}"
+        fi
+    done
+}
+
+verify_manifest(){
+
+    local workspace=${1?workspace is required}
+    local manifests_dir=${2?manifests_dir is required}
+    local previous_baseline=${3?previous_baseline is required}
+    local manifest_branch=${4?manifest_branch is required}
+    local push_results=${5:-false}
+
+    local ret_code=0
+
+    if [ "${push_results}" != "true" ]; then
+        previous_baseline=${manifest_branch}_daily
+    fi
+
+    pushd "${manifests_dir}"
+        check_files=("default.xml")
+        committed_files=($(git ls-tree --name-only HEAD))
+
+        # Compares looking for the committed files expected
+        for check in "${check_files[@]}"; do
+            presence=0
+            for committed in "${committed_files[@]}"; do
+                if [[ "$committed" =~ ^${check}$ ]]; then
+                    presence=1
+                fi
+            done
+            if [ "${presence}" -ne 1 ]; then
+                ret_code=1
+                echo "ERROR: ${check} wasn't committed"
+            fi
+        done
+
+        # Calculate references
+        current_local=$(git log HEAD -n1 --pretty=format:"%H")
+        previous_local=$(git log HEAD^ -n1 --pretty=format:"%H")
+
+        # If the branch does not exits set a neutral point
+        remote_branch="origin/${previous_baseline}"
+        git rev-parse --verify --quiet "${remote_branch}"
+        if [ $? -gt 0 ]; then
+            echo "branch '${remote_branch} does not exist, basing on last development branch '${manifest_branch}'"
+            remote_branch="origin/${manifest_branch}"
+        fi
+        previous_remote=$(git log "${remote_branch}" -n1 --pretty=format:"%H")
+        if [ "${current_local}" == "${previous_remote}" ]; then
+            echo "The manifest hasn't changed"
+            ret_code=1
+        elif [ "${previous_local}" != "${previous_remote}" ]; then
+            echo "ERROR: The commit wasn't made in the base branch of ${previous_baseline}"
+            ret_code=1
+        fi
+    popd
+
+    return ${ret_code}
+}
+
+verify_release(){
+    # Positional arguments
+    local workspace=${1?workspace is required}
+    local release_dir=${2?release_dir is required}
+    local project=${3?project is required}
+    local cas_target_hw=${4?cas_target_hw is required}
+
+    # Variables
+    local ret_code=0
+    local page_size="2K"
+
+    pushd "${release_dir}"
+    check_files_pattern=("change-log" "change-summary" "mbn" "img" "ubifs")
+
+    ##These values were retrieved from each release with rpm enabled
+    if [[ "${project}" == "generic-1.y" ]] || [[  "${project}" == "generic-ipth-1.y" ]] || [[ "${project}" == "generic-1.30.2.y" ]]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=5 ["img"]=1 ["ubifs"]=7)
+    elif [ "${project}" == "generic-1.13.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=5 ["img"]=1 ["ubifs"]=8)
+    elif [ "${project}" == "mdm9x28-2.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=15 ["img"]=2 ["ubifs"]=3)
+    elif [ "${project}" == "mdm9x28-le-2-4-2.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=15 ["img"]=2 ["ubifs"]=3)
+    elif [ "${project}" == "mdm9x28-nadif-2.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=15 ["img"]=2 ["ubifs"]=3)
+    elif [ "${project}" == "mdm9x40-2.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=11 ["img"]=2 ["ubifs"]=3)
+    elif [ "${project}" == "mdm9x50-2.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=11 ["img"]=2 ["ubifs"]=4)
+    elif [ "${project}" == "imx8-3.y" ]; then
+        declare -A correct_count=(["change-log"]=0 ["change-summary"]=0 ["mbn"]=0 ["img"]=0 ["ubifs"]=0)
+    elif [ "${project}" == "sa415m-2.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=0 ["img"]=0 ["ubifs"]=0)
+    elif [ "${project}" == "sa415m-3.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=0 ["img"]=0 ["ubifs"]=0)
+    # FIXME: Adjust values to non=zero once the numbers are known
+    elif [ "${project}" == "sa515m-3.y" ]; then
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=0 ["img"]=0 ["ubifs"]=0)
+    else
+        echo "NOTE: falling in default configuration verification"
+        check_files_pattern=("change-log" "change-summary")
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1)
+    fi
+
+    for check in "${check_files_pattern[@]}"; do
+        pattern_count=$(git ls-tree --name-only HEAD docs/ images/devel/ images/devel/${page_size}/ | grep -c ${check})
+        if [ "${correct_count[${check}]}" -gt "${pattern_count}" ]; then
+            git ls-tree  --name-only HEAD images/devel/${page_size}/ docs/ | grep "${check}"
+            echo "ERROR: Some ${check} are missing - (expected) ${correct_count[${check}]} != ${pattern_count} (count)"
+            ret_code=1
+        else
+            echo "Image count [${check}] ${correct_count[${check}]} <= ${pattern_count}"
+        fi
+    done
+
+    # Check the output of bld_version_number
+    # we use 50 bytes to only cover the section we need, default -1 will return
+    # more than 4000 characters
+    echo "Check for bld_version_number used in the system.ubifs images"
+    find "${release_dir}" -name system.ubifs -exec tail --bytes=50 {} \+
+    echo ""
+
+    popd
+    return ${ret_code}
+}
+
+push_hal_fw_manifest(){
+
+    local workspace=${1?workspace is required}
+    local manifest_dir=${2?manifest_dir is required}
+    local release_remote=${3?release_remote is required}    # This is required in case we need to re-calculate baselines
+    local previous_baseline=${4?previous_baseline is required}
+    local fetch_branch=${5?fetch_branch is required}
+    local push_results=${6?push_results is required}
+    local baseline_name=${7?baseline_name is required}
+    local variant=${8}              # Used to generate new fetch_branch values for upcoming releases
+
+    # In order to support multiple formats like: platform-hal/manifest or manifest/platform-hal
+    # execute a regEX lookup to save the result under the first group
+    [[ ${manifest_dir} =~ platform-([[:alnum:]]*) ]];
+    local target=$(basename "${BASH_REMATCH[1]}" | tr '[:upper:]' '[:lower:]')
+    local path=$(realpath "${manifest_dir}" --relative-to="${workspace}")
+    local manifest="${manifest_dir}/default-${target}.xml"
+    local old_fetch_branch
+    local version_string
+
+    local ret_code=0
+
+    # Sanity checks
+    if [[ "${fetch_branch}" == "master" ]]; then
+        # Future Integrator: All of these is duplicated code from commit_hal_fw_manifest
+        # Find a way to export the previous calculus between environments, perhaps $(eval) is a good idea :D
+
+        local fetch_branches=()
+        # We need to calculate the fetch branch based on repo info
+        # At this time we already made a commit repo is pointing somewhere else
+        old_fetch_branch="${fetch_branch}"
+        echo "> repo info ${path}"
+        repo info "${path}"
+        fetch_branches=($(repo info "${path}" | grep 'Local Branches' | sed  -rn 's@.*: [0-9]* \[(.*)\]@\1@p' | tr  ',' ' '))
+        if [[ -z "${fetch_branches[@]}" ]]; then
+            echo "ERROR: unable to search identify a new fetch branch"
+            return 1
+        fi
+        [[ "${#fetch_branches[@]}" -gt 1 ]] && echo "WARNING: multiple matches fetch branch found"
+        fetch_branch="${fetch_branches[-1]}"
+        fetch_branch="${fetch_branch/refs\/heads\/}"           # Sanitize to remove references
+
+        # Check if a fetch branch is available
+        if [[ "${old_fetch_branch}" == "${fetch_branch}" ]]; then
+            :
+        fi
+        # Local Branches: 1 [otp-framework-daily-1.y] --> otp-framework-daily-1.y
+        # Local Branches: 2 [master, otp-framework-daily-1.y] --> otp-framework-daily-1.y
+        echo "Overwriting fetch_branch: ${old_fetch_branch} --> ${fetch_branch}"
+
+        # Previous baseline has to be re-calculated based on this
+        old_previous_baseline="${previous_baseline}"
+        previous_baseline=$(get_hal_fw_previous_baseline "${fetch_branch}" "${release_remote}")
+        echo "Overwriting previous_baseline: ${old_previous_baseline} --> ${previous_baseline}"
+    fi
+
+    pushd "${manifest_dir}"
+        local previous_commit=$(git rev-parse "origin/${previous_baseline}")
+        local current_commit=$(git rev-parse HEAD)
+
+        if [[ "${push_results}" == "true" ]]; then
+            if [[ "${previous_commit}" != "${current_commit}" ]]; then
+                # The format should go something like 23.0.0
+                #                                     ~~        [ Field 0 ]
+                local field=0
+                if [[ "${previous_baseline}" == "master" ]]; then
+                    # Base case uses 0, otherwise increase the previous_value by 1
+                    version_string="0"
+                else
+                    # Remove the '.y' suffix from fetch branch and then remove that result from
+                    # previous_baseliene, e.g.:
+                    # fetch_branch: otp-framework-extap-3.y --> otp-framework-extap-3
+                    # previous_baseline: otp-framework-extap-3.22.0.0 --> 22.0.0
+                    version_string="${previous_baseline#${fetch_branch%.y}.}"
+
+                    # Split by '-' and return the last token in case fetch_branch did not help
+                    if [[ "${version_string}" == "${previous_baseline}" ]]; then
+                        version_string=$(echo "${version_string//-/ }" | awk '{print $NF}')
+                        # The format should go something like 3.23.0.0
+                        #                                       ~~      [ Field 1 ]
+                        field=1
+                    fi
+
+                    # This is very very very limited to increase only the most significat number in
+                    # versioning, which is causing us problems in stability lines which do not have a
+                    # 'variant' added to it. The idea is to use increase_sub_manifest_version
+                    # function to make it a bit more dynamic based in the numner of changes added to
+                    # the manifest.
+                    version_string=$(increase_sub_manifest_version "${version_string}" "${field}")
+                fi
+
+                # We depend on the fetch branch to push to the new one
+                # What if we get the value from the commit message which was already saved?
+                # Merge fetch branch + version_string
+                new_baseline=$(tailor_hal_fw_baseline_name "${fetch_branch}" "${version_string}" "${previous_baseline}")
+
+                # this means there where not changes in ${new_baseline}, probably to a fixed
+                # fetch_branch which does not take the new calculated ${version_string}.
+                if [[ "${previous_baseline}" == "${new_baseline}" ]]; then
+                    new_baseline=$(increase_sub_manifest_version "${previous_baseline}" "${field}")
+                fi
+
+                # push commit
+                echo "> git push origin HEAD:refs/heads/${new_baseline}"
+                git push origin "HEAD:refs/heads/${new_baseline}"
+                ret_code=$((ret_code+$?))
+            else
+                echo "Nothing to commit for ${target}; current_commit=${current_commit}"
+            fi
+        else
+            echo "Daily build on the way!"
+            fetch_branch=$(get_daily_branch "${fetch_branch}")
+
+            # push commit
+            echo "git push origin HEAD:refs/heads/${fetch_branch}"
+            git push origin "HEAD:refs/heads/${fetch_branch}"
+            ret_code=$((ret_code+$?))
+
+            # push tags
+            echo "> git fetch --tags"
+            git fetch --tags
+
+            echo "> git tag '${baseline_name}'"
+            git tag "${baseline_name}"
+
+            echo "> git push origin ${baseline_name}"
+            git push origin "${baseline_name}"
+            ret_code=$((ret_code+$?))
+        fi
+    popd &>/dev/null
+
+    return ${ret_code}
+}
+
+push_release(){
+    local workspace=${1?workspace is required}
+    local release_dir=${2?release_dir is required}
+    local release_remote=${3?release_remote is required}
+    local baseline_name=${4?baseline_name is required}
+    local manifest_branch=$5
+
+    local ret_code=0
+
+    pushd "${release_dir}" &>/dev/null
+        echo "> git push ${release_remote} HEAD:refs/heads/${baseline_name}"
+        git push "${release_remote}" "HEAD:refs/heads/${baseline_name}"
+        ret_code=$(( ret_code + $?))
+
+        local pattern="(host)|(toolchain)"
+        if [[ "${baseline_name}" =~ $pattern ]]; then
+
+            # We used this development branch to fetch based on the latest release available
+            if [[ -n "${manifest_branch}" ]]; then
+                echo "> git push ${release_remote} HEAD:refs/heads/${manifest_branch}"
+                git push "${release_remote}" "HEAD:refs/heads/${manifest_branch}"
+                ret_code=$((ret_code + $?))
+            fi
+        fi
+    popd &>/dev/null
+
+    return ${ret_code}
+}
+
+push_manifest(){
+
+    local workspace=${1?workspace is required}
+    local manifests_dir=${2?manifests_dir is required}
+    local manifest_remote=${3?manifest_remote is required}
+    local baseline_name=${4?baseline_name is required}
+    local previous_baseline=${5?previous_baseline is required}
+    local manifest_branch=${6?manifest_branch is required}
+    local push_results=${7:-false}
+
+    local head
+    local ret_code=0
+
+    pushd "${manifests_dir}"
+
+        if [[ "${push_results}" != "true" ]]; then
+            head=$(git rev-parse HEAD)
+            echo ">current HEAD=${head}"
+            ret_code=$((ret_code+$?))
+
+            # Now we have variants on the 'manifest_branch'. The first command which commits the
+            # manifest can make it on tbe manifest_branch which might not match with release_id.
+            # We don't want to mix the release_id with the manifest_branch as it might contaminate the
+            # -rc lines.
+
+            # Check if rebase is needed
+            echo "Update remote references"
+            echo "> git fetch"
+            remote_branch="origin/${manifest_branch}_daily"
+
+            if git rev-parse --quiet --verify "${remote_branch}" &>/dev/null; then
+
+                echo "> git merge -v ${remote_branch} -Xours --no-edit"
+                git merge -v "${remote_branch}" -Xours --no-edit
+            else
+                echo "> reference ${remote_branch} is not yet enabled"
+            fi
+
+            # Remove the first occurrence of 'origin/'
+            echo "> git push origin HEAD:refs/heads/${remote_branch/origin\/}"
+            git push origin "HEAD:refs/heads/${remote_branch/origin\/}"
+            ret_code=$((ret_code+$?))
+
+            echo "> git fetch --tags"
+            git fetch --tags
+            ret_code=$((ret_code+$?))
+
+            # Push tags
+            echo "> git tag ${baseline_name}"
+            git tag "${baseline_name}"
+            ret_code=$((ret_code+$?))
+
+            echo "> git push origin ${baseline_name}"
+            git push origin "${baseline_name}"
+            ret_code=$((ret_code+$?))
+        else
+            # check if manifest is already there
+            echo ">git show-ref refs/remotes/origin/${baseline_name}"
+            git show-ref "refs/remotes/origin/${baseline_name}"
+
+            if [ $? -eq 0 ]; then
+                echo ">ERROR: refs/remotes/origin/${baseline_name} already exists, not pushing"
+            else
+                local local_ref="refs/heads/${previous_baseline}"
+
+                #For rc-2.y builds
+                if [[ -z $(git rev-parse --verify --quiet "${local_ref}") ]]; then
+                    local local_ref="HEAD"
+                fi
+                echo ">git push ${local_ref}:refs/heads/${baseline_name}"
+                git push "${manifest_remote}" "${local_ref}:refs/heads/${baseline_name}"
+            fi
+        fi
+    popd
+
+    return ${ret_code}
+}
+
+verify_reference(){
+    local git_dir=${1?git_dir is required}
+    local remote=${2?remote is required}
+    local baseline_name=${3?baseline_name is required}
+
+    local ret_code=0
+
+    remote_commit=$(git ls-remote "${remote}" "refs/heads/${baseline_name}" | awk '{print $1}')
+    if [[ -z "${remote_commit}" ]]; then
+        echo "ERROR: refs/heads/${baseline_name} doesn't exist in ${remote}"
+        ret_code=1
+    else
+        local_commit=$(git --git-dir="${git_dir}/.git" log -1 --pretty=format:"%H")
+        remote_commit=$(echo "${remote_commit}" | cut -d ' ' -f1)
+        if [ "${remote_commit}" != "${local_commit}" ]; then
+            echo "ERROR: remote ${remote_commit} and local ${local_commit} commits don't match"
+            ret_code=1
+        fi
+    fi
+
+    return ${ret_code}
+}
+
+check_modem_tag(){
+    local modem_dir=${1?modem_dir is required}
+    local release_tag=${2?release_tag is required}
+    local approved_modem_push=${3}  # Flag to indicate if the release is approved to push modems
+
+    pushd "${modem_dir}"
+
+    # Get the current tags
+    local modem_describe=$(git describe)
+    local modem_describe_abbrev=$(git describe --abbrev=0)
+    local release_tag_pattern="(^|\s)${release_tag}($|\s)"
+    local new_release_tag  # In case we need to increment the modem value
+
+    # Filter modem tags only
+    local remote_tags=($(git ls-remote --tags origin | grep -v '\}' | sed 's@refs/tags/@@g' | awk '{ if($2 ~ "MODEM" )print $2}'))
+    local last_remote_tag="${remote_tags:+${remote_tags[-1]}}"
+    local ret_code=0
+
+    echo "Environment"
+    echo "release_tag=${release_tag}"
+    echo "release_tag_pattern=${release_tag_pattern}"
+    echo "modem_describe=${modem_describe}"
+    echo "modem_describe_abbrev=${modem_describe_abbrev}"
+    echo "remote_tags=${remote_tags[@]}"
+    echo "last_remote_tag=${last_remote_tag}"
+
+    # Update just in case we're not in sync
+    echo "> Update local tags"
+    git fetch origin refs/tags/*:refs/tags/*
+
+    echo -n "> Checking mode: "
+    if [ "${release_tag}" == "-" ]; then
+        echo "Relaying on automatic behavior"
+        # Check the describe contains modem on it
+        if [[ "${modem_describe}" =~ MODEM ]]; then
+            echo "Tag is present, check where are we standing"
+            if [ "${modem_describe}" = "${modem_describe_abbrev}" ]; then
+                echo "Nothing to do, ${modem_describe} is at the top"
+            else
+                new_release_tag=$(get_new_modem_tag "${last_remote_tag}")
+                ret_code=$((ret_code+$?))
+                echo "> Calculating new release tag: ${release_tag} -> ${new_release_tag}"
+                release_tag=${new_release_tag}
+
+                [ ${ret_code} -eq 0 ] && "tag_modem" "${new_release_tag}" "${approved_modem_push}"
+                ret_code=$((ret_code+$?))
+
+                modem_describe=$(git describe)
+            fi
+        else
+            # It has to be a new branch with no previous modem tags defined
+            echo "Located at ${modem_describe} probably a new branch"
+            new_release_tag=$(get_new_modem_tag "${release_tag}")
+            echo "> Calculating new release tag: ${release_tag} -> ${new_release_tag}"
+            if [[ "${new_release_tag}" =~ ^MODEM ]]; then
+                tag_modem "${new_release_tag}" "${approved_modem_push}"
+                ret_code=$((ret_code+$?))
+
+                modem_describe=$(git describe)
+            else
+                echo "No valid previous modem found '${new_release_tag}', no need to tag this delivery"
+            fi
+        fi
+    else
+        # There's an intended modem tag to be created!
+        echo " Trying to tag provided parameter: ${release_tag}"
+        if [ "${modem_describe}" != "${modem_describe_abbrev}" ]; then
+            echo "> Changes detected on top of ${modem_describe_abbrev} (${modem_describe})"
+            if [[ "${remote_tags[@]}" =~ ${release_tag_pattern} ]]; then
+                echo "> Tag '${release_tag}' already present"
+                new_release_tag=$(get_new_modem_tag "${last_remote_tag}")
+                ret_code=$((ret_code+$?))
+                echo "> Calculating new release tag: ${release_tag} -> ${new_release_tag}"
+
+                release_tag=${new_release_tag}
+            fi
+            [ ${ret_code} -eq 0 ] && tag_modem "${release_tag}" "${approved_modem_push}"
+            ret_code=$((ret_code+$?))
+
+            modem_describe=$(git describe)
+        else
+            echo "> Nothing to do, no changes present on top of '${modem_describe}'"
+        fi
+    fi
+    popd
+
+    [ ${ret_code} -gt 0 ] && echo "> Errors encountered while executing check_modem_tag"
+    return ${ret_code}
+}
+
+tag_modem(){
+    local release_tag=${1?release_tag is required}
+    local approved_modem_push=${2}
+
+    local local_tags=$(git tag --list)
+
+    echo "> Tagging current commit with ${release_tag}"
+    if [[ ${local_tags} =~ ${release_tag} ]]; then
+        echo "Local tag '${release_tag}' already exists, deleting"
+        git tag -d "${release_tag}"
+    fi
+    git tag -a "${release_tag}" -m "${release_tag}"
+
+    if [ -n "${approved_modem_push}" ]; then
+        echo "git push origin ${release_tag}"
+        git push origin "${release_tag}"
+    else
+        echo "Not pushing ${release_tag}"
+    fi
+
+}
+
+# Sums 1 to modem
+get_new_modem_tag()
+{
+    local release_tag=${1?release_tag is required}
+
+    # We should only check this in case it's a modem format, otherwise return the same value
+    if [[ "${release_tag}" =~ MODEM ]]; then
+        # Code from:
+        #  https://stackoverflow.com/questions/8653126/how-to-increment-version-number-in-a-shell-script
+        local new_version=$(echo "${release_tag}" | \
+            awk -F. -v OFS=. 'NF==1{print ++$NF}; NF>1{if(length($NF+1)>length($NF))$(NF-1)++; $NF=sprintf("%0*d", length($NF), ($NF+1)%(10^length($NF))); print}')
+    else
+        :
+    fi
+
+    echo "${new_version}"
+}
+
+fetch_modem_images(){
+    local workspace=$1
+    local modem_bin_repo=$2
+    local modem_string=$3
+    local modem_dir=$4
+    local release_dir=$5
+    local cas_target_hw=$6
+
+    local ret_code=0
+    local cas_target_hw_pattern="(mdm9x(28|40|50))|sa(4|5)15m)"
+
+    if [ ! -d modem-bin ]; then
+        echo "git clone --quiet ${modem_bin_repo} modem-bin"
+        git clone --quiet "${modem_bin_repo}" modem-bin
+        if [ $? -ne 0 ]; then
+            return $?
+        fi
+    fi
+
+    pushd modem-bin >/dev/null
+    echo "Looking for tag ${modem_string}"
+    git tag | grep "${modem_string}"
+    if [ $? -eq 1 ]; then
+        modem_string_base=$(git --git-dir="${modem_dir}"/.git describe --abbrev=0)
+        echo "Not exact match for ${modem_string}.. looking for base ${modem_string_base}"
+
+        git tag | grep "^${modem_string_base}$"
+        if [ $? -eq 1 ]; then
+            release_branches=$(git ls-remote --heads "${modem_bin_repo}" | awk '{print $2}' 2>/dev/null | sort)
+            release_branches="${release_branches//refs\/heads\/\/}"
+
+            previous_branch=(${release_branches})
+            base_branch=${previous_branch[-1]}
+
+            modem_string="origin/${base_branch}"
+            echo "Not exact match for ${modem_string_base}, using greatest and latest branch ${base_branch}"
+        else
+            modem_string=${modem_string_base}
+            echo "Using base as ${modem_string}"
+        fi
+    else
+        echo "Exact match found for ${modem_string}"
+    fi
+
+    echo "git checkout ${modem_string}"
+    git checkout "${modem_string}"
+
+    image_files=($(find . -name 'dsp*.ubifs'))
+    for image in "${image_files[@]}"; do
+        image_filename=$(basename "${image}")
+        if [[ "${image}" =~ dsp[12]\.ubifs ]]; then  #If image has dsp[12].ubifs format instead of dsp[12]_[24]K.ubifs
+            folders=($(echo "${image}" | tr "/" " "))
+            page_size="${folders[-2]}"
+            filename=$(echo "${folders[-1]}" | cut -d. -f1)
+            extension=$(echo "${folders[-1]}" | cut -d. -f2)
+            image_filename="${filename}_${page_size}.${extension}"
+        fi
+
+        dest="${release_dir}/fs/devel/boot"
+        if [[ "${cas_target_hw}" =~ $cas_target_hw_pattern ]]; then
+            dest="${dest}/modem"
+        fi
+
+        cp -v "${image}" "${dest}/${image_filename}"
+    done
+
+    popd >/dev/null
+    if [ -d "${workspace}/modem-bin" ]; then
+        echo "Removing staging location for modem-bin directory"
+        rm -rf "${workspace}/modem-bin"
+    fi
+}
+
+copy_xqcn_files(){
+    local release_dir=${1?release_dir is required}
+    local efs_shared_drive=${2?efs_shared_drive is required}
+    local cas_target_hw=${3:-mdm9x28}
+
+    local platform
+    local stage_dirs=()
+    local all_variants
+    local image_dir="${release_dir}/images/devel"
+    local mcfg_versions="${release_dir}/../xqcn_mcfg_versions.txt"
+
+    local payload       # Holds the temporal contents for the final output
+
+    local hw_to_xqcn_filename="" #To be defined just for sa415m and sa515m
+
+    if [[ ${cas_target_hw} =~ 9x28 ]]; then
+        platform="*BL28*.xqcn"
+    elif [[ ${cas_target_hw} =~ 9x50 ]]; then
+        platform="*WT50*.xqcn"
+    elif [[ ${cas_target_hw} =~ sa415m ]]; then
+        platform="*FE[34]*.xqcn"
+        hw_to_xqcn_filename="SA415_HW_to_QCN_table.txt"
+    elif [[ ${cas_target_hw} =~ sa515m ]]; then
+        platform="*FE5*.xqcn"
+        hw_to_xqcn_filename="SA515_HW_to_QCN_table.txt"
+    else
+        echo "ERROR: '${cas_target_hw}' has not platform defined"
+        return 25
+    fi
+
+    # Create a file containing meta-information about the xqcn files installed
+
+    all_variants=($(find "${efs_shared_drive}" -name "${platform}" -printf "%f\n" | cut -d'.' -f1 | uniq))
+    if [ ${#all_variants[@]} -eq 0 ]; then
+        echo "WARNING: No variants found in ${efs_shared_drive} matching ${platform}"
+    fi
+    for variant in "${all_variants[@]}"; do
+        latest_xqcn_file=$(find "${efs_shared_drive}" -name "${variant}*.xqcn" | sort -r | head -1)
+        if [ -f "${latest_xqcn_file}" ]; then
+            stage_dirs=($(ls "${image_dir}"))
+            if [ -n "${stage_dirs[0]}" ]; then
+                for stage in "${stage_dirs[@]}"; do
+                    if [ -d "${image_dir}/${stage}" ]; then
+                        cp -v "${latest_xqcn_file}" "${image_dir}/${stage}/"
+                    else
+                        echo "No valid staging area"
+                    fi
+                done
+                # Prepend information
+                name=$(basename "${latest_xqcn_file}")
+                size=$(stat --format=%s "${latest_xqcn_file}")
+                [[ -f "${mcfg_versions}" ]] && payload=$(cat "${mcfg_versions}")
+                echo -e "${name//.xqcn}    Size: ${size}\n${payload})" > "${mcfg_versions}"
+            else
+                echo "No stage area found for variant: ${variant}"
+            fi
+        else
+            echo "No file found for variant: ${variant}"
+        fi
+    done
+
+    echo -e "xQCN Versions List: \n\n$(cat $mcfg_versions)" > $mcfg_versions
+
+    #Copy HW_to_QCN_table.txt file if exists.
+    if [ ! -z "${hw_to_xqcn_filename}" ]; then
+        stage_dirs=($(ls "${image_dir}"))
+        if [ -n "${stage_dirs[0]}" ]; then
+            for stage in "${stage_dirs[@]}"; do
+                if [ -d "${image_dir}/${stage}" ]; then
+                    echo "cp -v ${efs_shared_drive}/${hw_to_xqcn_filename} ${image_dir}/${stage}/"
+                    cp -v "${efs_shared_drive}/${hw_to_xqcn_filename}" "${image_dir}/${stage}/"
+                else
+                    echo "No valid staging area ${image_dir}/${stage}"
+                fi
+            done
+        else
+            echo "No stage area found: ${stage_dirs[0]}"
+        fi
+    fi
+}
+
+get_otp_host_version(){
+    local platform_config=$1
+    local otp_host_version
+
+    if [ -f "${platform_config}" ]; then
+        otp_host_version=$(grep "^export OTP_HOST_VERSION=" "${platform_config}")
+        otp_host_version="${otp_host_version//export OTP_HOST_VERSION=/}"
+        otp_host_version=(${otp_host_version}) # Convert to array to check number of inputs
+        # Check if multiple otp-host are declared
+        [ "${#otp_host_version[@]}" -ge 1 ] && otp_host_version="${otp_host_version[0]}"
+    fi
+
+    echo "${otp_host_version}"
+}
+
+get_otp_toolchain_version(){
+    local platform_config=$1
+    local otp_toolchain_version
+
+    if [ -f "${platform_config}" ]; then
+        otp_toolchain_version=$(grep "^export OTP_TOOLCHAIN_VERSION=" "${platform_config}")
+        otp_toolchain_version="${otp_toolchain_version//export OTP_TOOLCHAIN_VERSION=/}"
+        otp_toolchain_version=(${otp_toolchain_version}) # Convert to array to check number of inputs
+        # Check if multiple otp-toolchain are declared
+        [ "${#otp_toolchain_version[@]}" -ge 1 ] && otp_toolchain_version="${otp_toolchain_version[0]}"
+    fi
+
+    echo "${otp_toolchain_version}"
+}
+
+update_otp_versions(){
+    # The idea is to isolate the section which updates the RELEASE_HOST and OTP_TOOLCHAIN
+    #  version in the platform configuration
+    local workspace=${1?workspace is required}
+    local project=${2?project is required}
+    local manifest_branch=${3?manifest_branch is required}
+    local platform_config_build=${4?platform_config_build is required}
+
+    local manifest_remote="buic-scm:p1/project/${project}/manifest"
+
+    pushd "${workspace}"
+
+        echo "> Cloning clean manifest repo"
+        echo "git clone ${manifest_remote} -b ${manifest_branch}"
+        git clone "${manifest_remote}" -b "${manifest_branch}" 2>/dev/null
+
+        pushd manifest
+        local platform_config=$(basename "${platform_config_build}")
+        old_otp_host_version=$(get_otp_host_version "${platform_config}")
+        new_otp_host_version=$(get_otp_host_version "${platform_config_build}")
+
+        old_otp_toolchain_version=$(get_otp_toolchain_version "${platform_config}")
+        new_otp_toolchain_version=$(get_otp_toolchain_version "${platform_config_build}")
+
+        if [[ -n "${new_otp_host_version}" ]] && [[ "${old_otp_host_version}" != "${new_otp_host_version}" ]]; then
+            echo "sed -i 's/${old_otp_host_version}/${new_otp_host_version}/g' ${platform_config}"
+            sed -i "s/${old_otp_host_version}/${new_otp_host_version}/g" "${platform_config}"
+            git add -A
+            git commit -m "Update OTP_HOST_VERSION to ${new_otp_host_version}" --no-verify
+            git push "${manifest_remote}" "${manifest_branch}:refs/heads/${manifest_branch}"
+        else
+            echo "> Nothing new to commit"
+        fi
+
+        if [[ -n "${new_otp_toolchain_version}" ]] && [[ "${old_otp_toolchain_version}" != "${new_otp_toolchain_version}" ]]; then
+            echo "sed -i 's/${old_otp_toolchain_version}/${new_otp_toolchain_version}/g' ${platform_config}"
+            sed -i "s/${old_otp_toolchain_version}/${new_otp_toolchain_version}/g" "${platform_config}"
+            git add -A
+            git commit -m "Update OTP_TOOLCHAIN_VERSION to ${new_otp_toolchain_version}" --no-verify
+            git push "${manifest_remote}" "${manifest_branch}:refs/heads/${manifest_branch}"
+        else
+            echo "> Nothing new to commit"
+        fi
+
+    popd # manifest
+    rm -rf manifest
+    popd # workspace
+}
+
+
+get_daily_branch(){
+    local fetch_branch=${1? fetch branch is required}
+
+    local suffix
+    local prefix
+    local result
+
+    if [[ ! "${fetch_branch}" =~ .*-daily-.* ]]; then
+        suffix=$(echo "${fetch_branch}" | rev | cut -d- -f1 | rev)
+        prefix="${fetch_branch%-${suffix}}"
+        result="${prefix}-daily-${suffix}"
+    else
+        # if already on daily leave it like that
+        result="${fetch_branch}"
+    fi
+
+    echo "${result}"
+}
+
+get_variant_branch(){
+    local fetch_branch=${1? fetch branch is required}
+    local variant=${2? variant is required}
+
+    local suffix
+    local prefix
+    local result
+
+    suffix=$(echo "${fetch_branch}" | rev | cut -d- -f1 | rev)
+    prefix="${fetch_branch%-${suffix}}"
+    # variant already contains a hyphen.
+    result="${prefix}${variant}-${suffix}"
+
+    # We chose not to $(tr -s '--') as nothing forbids a line to have more than one consecutive dash.
+    echo "${result}"
+}
+
+remove_variant_branch(){
+    # Inverse operation of get_variant_branch
+    local fetch_branch=${1? fetch branch is required}
+    local variant=${2? variant is required}
+
+    local suffix
+    local prefix
+    local result
+
+    suffix=$(echo "${fetch_branch}" | rev | cut -d- -f1 | rev)
+    prefix="${fetch_branch%-${suffix}}"
+    # variant already contains a hyphen.
+    result="${prefix%${variant}}-${suffix}"
+
+    # We chose not to $(tr -s '--') as nothing forbids a line to have more than one consecutive dash.
+    echo "${result}"
+}
+
+get_efs_shared_drive(){
+    local cas_target_hw=${1?cas_target_hw is required}
+    local workspace=${2?workspace is required}
+
+    case "${cas_target_hw}" in
+        sa415m | sa515m)
+            xqcn_dir="${workspace}/tools/xqcn"
+            #could not be verified at this time
+            ;;
+        *)
+            xqcn_dir="/u01/app/jenkins/releases/EFS_${cas_target_hw}/xQCN/"
+            [ ! -d "${xqcn_dir}" ] && xqcn_dir=""
+            ;;
+    esac
+
+    echo "${xqcn_dir}"
+}
+
+get_variant(){
+    local base_version=${1?base_version is required}
+    local cas_target_hw=${2?cas_target_hw is required}
+     # this parameter is intended to get the correct variant
+     # to pass either the 'HAL' or the 'FRAMEWORK' value,
+     # accordingly to the base_version,
+     # that means that for each base_version we have an its own variant
+     # for the same the module value, and for each base_version we have
+     # two possible variants, depends on the module value, which could have
+     # two different values - hal and framework, and for each module value
+     # (for two possibles) we can get two different variants for the same
+     # base_version (i.e. for the same project line)
+    local module=${3?module is required}
+
+    local variant
+
+    if [[ "${base_version//-}" != "${base_version}" ]]; then
+        # If contains hyphen
+        case "${base_version}" in
+            # You can add specific variants here
+            framework*)
+                variant=""  # apparently framework does not have its base established
+                ;;
+            *le-2-1-sop-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop"
+                fi
+                ;;
+            *le-2-1-sop2-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop2"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop2"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop2"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop2"
+                fi
+                ;;
+            *le-2-1-sop3-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop3"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop3"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop3"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop3"
+                fi
+                ;;
+                *le-2-1-sop4-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop4"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop4"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop4"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop4"
+                fi
+                ;;
+                *le-2-1-sop5-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop5"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop5"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop5"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop5"
+                fi
+                ;;
+                *le-2-1-rc*-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-rc"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-rc"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-rc"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
+                fi
+                ;;
+            sop-3.y)
+                variant=""  # to enable modem pushing for rc baselines
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    variant=""
+                fi
+                ;;
+            sop2-3.y)
+                variant=""  # to enable modem pushing for rc baselines
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop2"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    variant=""
+                fi
+                ;;
+            sop3-3.y)
+                variant=""  # to enable modem pushing for rc baselines
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop3"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    variant=""
+                fi
+                ;;
+            sop4-3.y)
+                variant=""  # to enable modem pushing for rc baselines
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop4"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    variant=""
+                fi
+                ;;
+            sa415m-rc*-3.y)
+                variant=""  # to enable modem pushing for rc baselines
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-rc"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-rc"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-rc"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
+                fi
+                ;;
+            *le-2-1-r*-3.y |r*.y)
+                variant=""  # to enable modem pushing for rc baselines
+                c_value=$(echo "${base_version}" | rev | cut -d"-" -f2 | rev)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-${c_value}"
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-${c_value}"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-${c_value}"
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
+                fi
+                ;;
+            sa515m-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    variant="-extap"   # This enables the otp-imx8-sa515m-3.y not to collide with SA515M
+                                   #                           ~~~~~~~~~~
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    variant=""   # This enables the otp-imx8-sa515m-3.y not to collide with SA515M
+                fi
+                ;;
+            thick-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    variant="-modemap-5g"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    variant="-sa515m"
+                fi
+                ;;
+            le-2-1-3.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    # in this case this is the imx8-sa515m project
+                    if [[ ${cas_target_hw} =~ imx8-xl-gm ]]; then
+                        variant="-extap"
+                    else
+                    # in this case this is the sa515m project
+                        variant="-modemap-5g"
+                    fi
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    # in this case this is the imx8-sa515m project
+                    if [[ ${cas_target_hw} =~ imx8-xl-gm ]]; then
+                        variant=""
+                    else
+                        # in this case this is the sa515m project
+                        variant="-sa515m"
+                    fi
+                fi
+                ;;
+            sa415m-3.y)
+                variant=""  # to enable modem pushing for rc baselines
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant=""
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
+                fi
+                ;;
+            sop*-2.y)
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    variant="-ramses"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    variant=""
+                fi
+                # this is just a concatenation of the specific variant and the general
+                # for the sop-2.y projects
+                variant+="-"$(echo "${base_version}" | rev | cut -d- -f2- | rev)
+                ;;
+            *le-2-1-c*-3.y | c*-3.y)
+                variant=""
+                if [[ ${base_version} =~ rc ]]; then
+                    c_value=$(echo "${base_version}" | rev | cut -d"-" -f 3,2 | rev)
+                else
+                    c_value=$(echo "${base_version}" | rev | cut -d"-" -f2 | rev)
+                fi
+                if [[ ${module} =~ FRAMEWORK ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the framework calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-${c_value}"
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-${c_value}"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-cpl"
+                elif [[ ${module} =~ HAL ]]; then
+                    # this branch is intended to get the variant which is related
+                    # to the hal calculation accordingly to the base_version
+                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-${c_value}"
+                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-${c_value}"
+                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
+                fi
+                ;;
+            *)
+                variant="-"$(echo "${base_version}" | rev | cut -d- -f2- | rev)
+                ;;
+        esac
+    else
+        # it's a pure base version
+        if [[ -n "${cas_target_hw}" ]]; then
+            # For now if cas_target_hw is defined check for extap or modemap
+            case "${cas_target_hw}-${base_version}" in
+                    imx8-*-3.y)
+                        if [[ ${module} =~ FRAMEWORK ]]; then
+                            # this branch is intended to get the variant which is related
+                            # to the framework calculation accordingly to the base_version
+                            variant="-extap"
+                        elif [[ ${module} =~ HAL ]]; then
+                            # this branch is intended to get the variant which is related
+                            # to the framework calculation accordingly to the base_version
+                            variant=""
+                        fi
+                        ;;
+                    sa415m-3.y)
+                        if [[ ${module} =~ FRAMEWORK ]]; then
+                            # this branch is intended to get the variant which is related
+                            # to the framework calculation accordingly to the base_version
+                            variant="-modemap"
+                        elif [[ ${module} =~ HAL ]]; then
+                            # this branch is intended to get the variant which is related
+                            # to the framework calculation accordingly to the base_version
+                            variant=""
+                        fi
+                        ;;
+                    sa415m-2.y)    variant="-sa415m";;
+                    sa515m-3.y)
+                        if [[ ${module} =~ FRAMEWORK ]]; then
+                            # this branch is intended to get the variant which is related
+                            # to the framework calculation accordingly to the base_version
+                            #
+                            # in this case the *sa515m-3.y project line is obsolete already
+                            # so we didn't prepare any change for its migration, therefore
+                            # this line will be the same - modemap-sa515m instead of 5g ending
+                            variant="-modemap-sa515m"
+                        elif [[ ${module} =~ HAL ]]; then
+                            # this branch is intended to get the variant which is related
+                            # to the framework calculation accordingly to the base_version
+                            variant="-sa515m"
+                        fi
+                        ;;
+            esac
+        fi
+    fi
+
+    echo ${variant}
+}
+
+get_image_size(){
+    local release_id=${1?release_id is required}
+
+    local img_size
+
+    case "${release_id}" in
+        *mdm9x50*|*mdm9x28*)
+            img_size="-all"
+            ;;
+        *imx8*)
+            img_size="-4K"
+            ;;
+        *)
+            ;;
+    esac
+
+    echo "${img_size}"
+}
+
+get_hal_fw_previous_baseline(){
+    local fetch_branch=${1?fetch_branch is required}
+    local release_remote=${2?release_remote is required}
+
+    local project=$(echo "${fetch_branch}" | sed -r 's/-.*//')
+    local base_version=$(echo "${fetch_branch}" | sed -r 's/.*-//')
+    # Removes the text before the first and after the last dash, dash included
+    local target=$(echo "${fetch_branch}" | sed -e 's/^[a-z]*-//' -e 's/-[0-9\.y]*$//')
+    local previous=$(get_latest_remote_baseline "${target}" "${project}-${target}" "${base_version}" "${release_remote}")
+    echo "${previous}"
+}
+
+get_current_m4_version(){
+    local workspace=${1?workspace is required}
+
+    local imx_firmware_dir="${workspace}/package/nxp/imx-firmware/M4-demo"
+    local m4_binary
+    local m4_version
+
+    # Support both variants of m4 locations, imx-m4-demos and imx-firmware
+    # Both have binaries listed in a Makefile
+    if [[ -d "${imx_firmware_dir}" ]]; then
+         m4_binary=($(grep 'M4_DEMO_IMAGE =' "${imx_firmware_dir}/Makefile" 2>/dev/null | grep -Ev '^\s*#' | awk '{print $NF}'))
+         # Convert the multiple items to string and get version inside binary
+         # Format of the resulting list '<BIN_NAME>:<VERSION> <BIN_NAME>:<VERSION>'
+         for binary in "${m4_binary[@]}"; do
+             m4_version="${binary}:"$(strings "${imx_firmware_dir}/${binary}" 2>/dev/null | grep TVIP_IMXM4_)" ${m4_version}"
+         done
+    fi
+
+    echo "${m4_version}"
+}
+
+# This function is used to compare the current M4 version (retrieved within the get_current_m4_version() function above)
+# with the M4 version provided in the Release Plan database. We need such comparison to be able to fail the Jenkins build job
+# to prevent a possible mismatch between the M4 binaries and corresponding Build binaries in the stored artifacts.
+get_m4_comparison_result(){
+    local m4_version=${1?m4_version is required}
+    local baselineplan_url=${2?baselineplan_url is required}
+    local baselineplan_timeout=${3?baselineplan_timeout is required}
+    local baselineplan_max_retries=${4?baselineplan_max_retries is required}
+    local baseline_name=${5?baseline_name is required}
+
+    local m4_comparison_result
+    local m4_binary_version
+    local m4_baselineplan_version
+    local baselineplan_request
+    local baselineplan_response
+    local message
+    local retry_count=0
+
+    # Segregate the M4 version taken from the binary
+    m4_binary_version=$(echo "${m4_version}" | tr ' ' '\n' | grep 'TVIP_IMXM4_XL' | tail -1 | cut -d ":" -f2)
+
+    # Form the Release Plan database request
+    baselineplan_request="${baselineplan_url}baseline=${baseline_name}"
+
+    # There will be a few tries to get a response from the Release Plan database
+    while [[ "${retry_count}" -lt "${baselineplan_max_retries}" ]]; do
+        # Release Plan database call
+        baselineplan_response=$(curl --show-error --silent --max-time "${baselineplan_timeout}" "${baselineplan_request}")
+
+        # "m4_comparison_result" variable consists of "<return_code>*<return_value>"
+        # Check if there is no response from the Release Plan database
+        if [[ -z "${baselineplan_response}" ]]; then
+            retry_count=$((retry_count + 1))
+            message="Number of Release Plan database connection retries: (${retry_count})"
+        else
+            # Segregate the M4 version from the Relase Plan page response
+            m4_baselineplan_version=$(echo "${baselineplan_response}" | tr ',' '\n' | grep 'tvip_labels' | cut -d ":" -f2 | tr -d '"[]')
+
+            # Check if M4 baselineplan version is empty due to invalid baseline_name
+            if [[ -z "${m4_baselineplan_version}" ]]; then
+                m4_comparison_result="0*Warning: There is no data in the Release Plan database for the ${baseline_name} baseline name!"
+            else
+                # Check if M4 versions not equal
+                if [[ ${m4_binary_version} != ${m4_baselineplan_version} ]]; then
+                    m4_comparison_result="-2*Failure: ${m4_binary_version} (from the M4 binary) != ${m4_baselineplan_version} (from the Release Plan)"
+                else
+                    m4_comparison_result="0*Success: ${m4_binary_version} (from the M4 binary) = ${m4_baselineplan_version} (from the Release Plan)"
+                fi
+            fi
+
+            break # to exit the loop of curl operation retries
+        fi
+    done
+
+    if [[ "${retry_count}" -eq "${baselineplan_max_retries}" ]]; then
+        message="Failure: Maximum connection retries reached: (${baselineplan_max_retries})"
+        m4_comparison_result="-1*Release Plan database request used: ${baselineplan_request}"
+    fi
+
+    # We add message to the end. So the return value consists of "<return_code>*<return_value>*<return_message>"
+    echo "${m4_comparison_result}*${message}"
+}
+
+update_oss_release(){
+    local manifest_dir=${1?manifest_dir is required}
+    local manifest_branch=${2?manifest branch is required}
+
+    local ret_code=0
+    local release_id=$(map_oss_release "${manifest_branch}")
+
+    if [[ -n "${release_id}" ]]; then
+        if [[ -d "${manifest_dir}" ]]; then
+            pushd "${manifest_dir}"
+                echo "> git merge -v origin/${release_id} -Xtheirs --no-edit"
+                git merge -v "origin/${release_id}" -Xtheirs --no-edit
+
+                ret_code=$((ret_code + $?))
+                if [[ ${ret_code} -eq 0 ]]; then
+                    echo "> git push origin HEAD:refs/heads/${manifest_branch}"
+                    git push origin "HEAD:refs/heads/${manifest_branch}"
+                    ret_code=$((ret_code + $?))
+                else
+                    echo "Unable to proceed with merge"
+                fi
+            popd
+        else
+            echo "Unable to locate ${manifest_dir}"
+            ret_code=5
+        fi
+    else
+        echo "Error: Unable to map ${manifest_branch} to a release_id "
+        ret_code=3
+    fi
+
+    return ${ret_code}
+}
+
+map_oss_release(){
+    local manifest_branch=${1?manifest branch is required}
+
+    local release_id
+
+    case "${manifest_branch}" in
+        otp-oss-2.y)             release_id="otp-mdm9x28-2.y";;
+        otp-oss-extap-3.y)       release_id="otp-imx8-3.y";;
+        otp-oss-imx8-3.y)        release_id="otp-imx8-3.y";;
+        otp-oss-mdm9x28-2.y)     release_id="otp-mdm9x28-2.y";;
+        otp-oss-mdm9x28-le-2-4-2.y)     release_id="otp-mdm9x28-le-2-4-2.y";;
+        otp-oss-mdm9x50-2.y)     release_id="otp-mdm9x50-2.y";;
+        otp-oss-modemap-3.y)     release_id="otp-sa415m-3.y";;
+        otp-oss-sa415m-2.y)      release_id="otp-sa415m-2.y";;
+        otp-oss-sa415m-3.y)      release_id="otp-sa415m-3.y";;
+        otp-oss-sa415m-sop-3.y)  release_id="otp-sa415m-sop-3.y";;
+        otp-oss-sa515m-3.y)      release_id="otp-sa515m-3.y";;
+        otp-oss-sa515m-thick-3.y)    release_id="otp-sa515m-thick-3.y";;
+        otp-oss-modemap-sa515m-3.y)    release_id="otp-sa515m-3.y";;
+        otp-oss-modemap-sa515m-thick-3.y)    release_id="otp-sa515m-thick-3.y";;
+        otp-oss-modemap-sa515m-le-2-1-3.y)    release_id="otp-sa515m-le-2-1-3.y";;
+        otp-oss-modemap-sa515m-le-2-1-sop-3.y)    release_id="otp-sa515m-le-2-1-sop-3.y";;
+        otp-oss-modemap-sa515m-le-2-1-sop2-3.y)    release_id="otp-sa515m-le-2-1-sop2-3.y";;
+        *) ;;
+    esac
+
+    echo "${release_id}"
+}
+
+increase_sub_manifest_version(){
+    local previous_baseline=${1?previous_baseline is required}
+    local field=${2?field is required}
+
+    local preffix
+    local version_string
+
+    previous_baseline_array=(${previous_baseline//-/ })
+    version_string=${previous_baseline_array[-1]}
+    version_array=(${version_string//./ })
+    prefix="${previous_baseline%$version_string}"
+
+    increased_number="${version_array[${field}]}"
+    increased_number=$((increased_number + 1))
+    version_array[${field}]=${increased_number}
+
+    increased_version=$(echo "${version_array[@]}" | tr ' ' '.')
+    increased_version="${prefix}${increased_version}"
+
+    echo "${increased_version}"
+}
+
+
+tailor_hal_fw_baseline_name(){
+    local fetch_branch=${1?fetch_branch is required}
+    local version_string=${2?version_string is required}
+    local previous_baseline=${3?previous_baseline is required}
+    local max_tokens=${4:-4}    # 4 is the default
+
+    local baseline
+
+    # Calculate baseline name by merging fetch_branch and the new calculated versions string
+    # We use fetch_branch as there might be cases where we're creting a new fetch_branch
+    # as it's the case of feature branches or variant branches.
+    if [[ "${fetch_branch%y}" == "${fetch_branch}" ]]; then
+        # fetch_branch is already fixed, add a dot
+        baseline="${fetch_branch}.${version_string}"   # e.g: otp-hal-sa415m-3.22.0.3.23.0.0
+    else
+        # If it contains a .y on it, just merge the contents
+        baseline="${fetch_branch%y}${version_string}"   # e.g: otp-hal-sa415m-3.22.0.3.23.0.0
+    fi
+
+
+    # Check if the result baseline fits in the max_tokens length
+    version_string=($(echo "${baseline//-/ }" | awk '{print $NF}' | tr '.' ' '))
+    fetch_branch_version_string=($(echo "${fetch_branch%y}" | tr '-' ' ' | awk '{print $NF}' | tr '.' ' '))
+    if [[ "${#fetch_branch_version_string[@]}" -gt "${max_tokens}" ]]; then
+        echo "ERROR:${fetch_branch} length exceeds max_tokens[${max_tokens}]"
+        return 1
+    fi
+
+    if [[ "${#version_string[@]}" -lt "${max_tokens}" ]]; then
+        # Fill with 0 if if it's incomplete
+        missing_tokens=$((max_tokens - ${#version_string[@]}))
+        version_string=$(eval printf '.0%.0s' {1..${missing_tokens}})
+        baseline="${baseline}${version_string}"
+    elif [[ "${#version_string[@]}" -gt "${max_tokens}" ]]; then
+        # Remove leading numbers
+        missing_tokens=$((max_tokens - ${#fetch_branch_version_string[@]}))
+        if [[ "${missing_tokens}" -ne 0 ]]; then
+            previous_baseline_version_string=($(echo "${previous_baseline//-/ }" | awk '{print $NF}' | tr '.' ' '))
+            trailing_version=$(echo "${previous_baseline_version_string[@]: -${missing_tokens}}" | tr ' ' '.')
+            baseline="${fetch_branch%y}${trailing_version}"
+        else
+            # Max tokens already reached leave the fixed fetch_branch
+            baseline="${fetch_branch}"
+        fi
+    fi
+
+    echo "${baseline}"
+}
+
+evaluate_base_value(){
+    # Evaluate version in format w.x.y.z on positional base 1000. (Left -> Right)
+    # (a^b * val) - a=1000, b=${position}, val=${value_in_position}.
+    # e.g. (1000^3 * 03) = 3000000000
+    # tota = 3000000000 + 0 + 1000 + 10 = 3000001010
+
+    local version=${1?version is required}         # TVIP_IMXM4_GM_V03.0.1.10 or otp-imx8-3.1.2.0
+    local base_value=1000                          # base_value -> a
+    local p_value=0                                # Position value
+    local total=0                                  # Total value
+
+    # Removing characters
+    version=$(echo "${version}" | rev | cut -d"-" -f 1 | cut -d "_" -f 1 |rev)
+    version="${version//[a-zA-Z]/}"
+    IFS='. ' read -r -a values <<< "${version}"    # Version into an array -> values
+    local b=$((${#values[@]} - 1))
+
+    # Evaluation
+    for val in "${values[@]}"; do
+        # Valid for 999 transitions per position e.g. 3.0.1.999 -> 3.0.2.0
+        p_value=$(((base_value ** b) * val))
+        b=$((b - 1))
+        total=$((total + p_value))
+    done
+
+    echo "${total}"
+}
+
+tag_baseline(){
+    local workspace=${1?workspace is required}
+    local baseline_name=${2?baseline_name is required}
+    local regex=${3?regex is required}
+    local dry_run=$4
+
+    local ret_code=0
+
+    pushd "${workspace}" >/dev/null
+        echo "${dry_run:+[DRY RUN] } repo forall --regex ${regex} -c 'git tag --force ${baseline_name}; git push --tags'"
+        if [[ -z ${dry_run} ]]; then
+            repo forall --regex "${regex}" -c "echo \${REPO_PROJECT}; git tag --force ${baseline_name}; git push --tags"
+            ret_code=$((ret_code + $?))
+
+            # There were tags introduced by mistake
+            repo forall --regex "${regex}" -c "git tag | grep -E 'srikanth_inc_tag' | xargs -n1 -I{} git push origin ${dry_run:+-n } :refs/tags/{}"
+            repo forall --regex "${regex}" -c "git tag | grep -E 'srikanth_inc_tag' | xargs git tag -d"
+            ret_code=$((ret_code + $?))
+        fi
+    popd >/dev/null
+
+    return "${ret_code}"
+}
+
+tag_telematics_cm(){
+    local workspace=${1?workspace is required}
+    local baseline_name=${2?baseline_name is required}
+    local dry_run=$3
+
+    local ret_code=0
+
+    pushd "${workspace}" >/dev/null || return $?
+        echo "${dry_run:+[DRY RUN] } ${FUNCNAME[0]}: git tag --force ${baseline_name}"
+        if [[ -z ${dry_run} ]]; then
+            git tag --force "${baseline_name}"
+            ret_code=$((ret_code + $?))
+        fi
+
+        echo "${dry_run:+[DRY RUN] } ${FUNCNAME[0]}: git push --tags ${dry_run:+-n }"
+        git push --tags ${dry_run:+-n }
+        ret_code=$((ret_code + $?))
+
+    popd >/dev/null
+
+    return "${ret_code}"
+}

@@ -1,0 +1,18 @@
+1.-Update your qmitetspro cust_mdm_qmi_service_msg_xml_v01.xml file.
+
+2.-Execute the bash script build_bullseye_plus_modem.sh
+
+3.-Flash the NAD with the new image.
+
+4.-Execute your test cases.
+
+5.-Execute the qmi command cust_dump_bullseye_data_req.
+
+6.-Open EFS Explorer from QPST and copy the file /bullseye/BullseyeCoverage.data-1 into your computer
+
+7.-Execute covpost BullseyeCoverage.data-1 in your computer.
+Note: you cannot get test.cov file directly from the NAD.
+
+8.-Open CoverageBrowser
+
+9.-Explore the test.cov file.

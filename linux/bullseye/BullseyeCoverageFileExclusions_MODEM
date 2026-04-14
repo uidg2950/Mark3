@@ -1,0 +1,92 @@
+# *****************************************************************************
+# *
+# *   (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY
+# *   Any reproduction of this material without written consent from
+# *   Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *   Filename: BullseyeCoverageFileExclusions_MODEM
+# *
+# *   Description: List of patterns to be excluded from analysis and reports
+# *
+# *
+# *
+# *   Revision History:
+# *
+# *   CR#    Author           Date          Description of Change(s)
+# *   -----  -------------    ----------    -----------------------------------
+# *   4505   A. Quintero      03/31/2016    Initial version
+# *****************************************************************************
+# Compiler and run time errors
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_file_explorer.c:file_get_thread_main(void*)
+# Test and Doc folders
+exclude folder conti/conti-nadif/src/tst/
+exclude folder conti/conti-nad/wap_monitor/test/
+exclude folder conti/conti-nad/cust_app_qmi_svc/diag_filtered_logging/test/
+exclude folder conti/conti-nad/cust_app_qmi_svc/test/
+# Test code
+exclude source conti/conti-nad/wap_monitor/dss_test_main.c
+exclude source conti/conti-nad/wap_monitor/conftest.c
+exclude source conti/conti-nad/cust_app_qmi_svc/conftest.c
+# Unused code
+exclude source conti/conti-nad/wap_monitor/parse_fota/wmsts/wmsts.c
+exclude source conti/conti-nad/cust_app_qmi_svc/qmi_cust_nad_metrics.c
+exclude source conti/conti-nad/cust_app_qmi_svc/qmi_cust_app_dtmf.c
+# NAD unsupported functionality
+exclude source conti/conti-nad/wap_monitor/parse_fota/wmsts/bit.c
+exclude function conti/conti-nad/cust_app_qmi_svc/custom_qmi_diag_util.c:copy_evdo_log_to_qmi_struct(qmi_cdma_debug_info_t*,hdrlog_debug_display_logging_type*)
+exclude function conti/conti-nad/cust_app_qmi_svc/custom_qmi_diag_util.c:copy_evdo_sector_log_to_qmi_struct(qmi_cdma_debug_info_t*,Hdrlog_Sector_Info_Type*)
+exclude function conti/conti-nad/cust_app_qmi_svc/custom_qmi_diag_util.c:copy_evdo_session_attempt_log_to_qmi_struct(qmi_cdma_debug_info_t*,Hdrlog_Session_Attempt_Type*)
+exclude function conti/conti-nad/cust_app_qmi_svc/custom_qmi_diag_util.c:copy_pctrl_log_to_qmi_struct(qmi_cdma_debug_info_t*,log_rev_pctrl_type*)
+#Mobis specific functionality
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_onchip_sim.c:qmi_cust_onchip_sim_cdma_disable(void)
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_onchip_sim.c:onchip_sim_cdma_disable_response(client_info_type*,qmi_req_handle,int,void*,int,void*)
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_onchip_sim.c:onchip_sim_lte_disable_response(client_info_type*,qmi_req_handle,int,void*,int,void*)
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_onchip_sim.c:qmi_cust_onchip_sim_lte_disable(void)
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_onchip_sim.c:qmi_cust_onchip_sim_cdma_enable(void)
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_onchip_sim.c:qmi_cust_onchip_sim_lte_enable(void)
+exclude function conti/conti-nad/cust_app_qmi_svc/qmi_cust_onchip_sim.c:onchip_sim_store_state(uint8_t,uint8_t,nas_rtre_cfg_enum_v01)
+# NADIF unsupported functionality
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_dtmf.c:nadif_qmi_dtmf_set_rx_detection_req(NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_dtmf.c:nadif_qmi_dtmf_set_rx_detection_resp(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_dtmf.c:nadif_feature_set_rx_detection_notif(NADIF_RQST_DATA*,NADIF_RESULT)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_dtmf.c:nadif_qmi_dtmf_cust_rx_ind(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_dtmf.c:nadif_dtmf_get_digit_tone(uint32,uint32,uint8*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_dtmf.c:nadif_dtmf_off_length_qmi_to_nadif(uint32)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_dtmf.c:nadif_dtmf_on_length_qmi_to_nadif(uint32)
+exclude function conti/conti-nadif/src/nadif_client.c:NADIF_dtmf_set_tone_detection(NOTIFICATION_REQUEST_DATA*,boolean)
+exclude function conti/conti-nadif/src/nadif_main.c:OnNADIF_FW_UPDATE_COMPLETE(SME_OBJ_T*,SME_EVENT_T*)
+exclude function conti/conti-nadif/src/nadif_main.c:OnNADIF_NAD_READY_LINE_UPDATE(SME_OBJ_T*,SME_EVENT_T*)
+exclude function conti/conti-nadif/src/nadif_main.c:OnNADIF_NAD_STATUS_LINE_UPDATE(SME_OBJ_T*,SME_EVENT_T*)
+exclude function conti/conti-nadif/src/nadif_main.c:OnSME_FW_UPDATE_EVENT_TIMER(SME_OBJ_T*,SME_EVENT_T*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_sms.c:nadif_qmi_wms_get_transport_layer_info_req(NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_sms.c:nadif_qmi_wms_get_transport_layer_info_resp(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_sms.c:nadif_qmi_wms_get_routes_req(NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_sms.c:nadif_qmi_wms_get_routes_resp(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_client.c:NADIF_modem_get_component_diagnostics(NOTIFICATION_REQUEST_DATA*,NADIF_COMPONENT)
+exclude function conti/conti-nadif/src/nadif_client.c:NADIF_net_get_signal_quality(NOTIFICATION_REQUEST_DATA*,NADIF_SIG_QUAL_DATA*)
+exclude function conti/conti-nadif/src/nadif_client.c:NADIF_sms_get_sca(NOTIFICATION_REQUEST_DATA*)
+# NADIF 3GPP2 unsupported functionality
+exclude function conti/conti-nadif/src/nadif_common_func.c:nadif_cdma_decode_ascii(char**,NADIF_SMS_DATA*,uint8)
+exclude function conti/conti-nadif/src/nadif_common_func.c:nadif_cdma_decode_bin(char**,NADIF_SMS_DATA*,uint8)
+exclude function conti/conti-nadif/src/nadif_common_func.c:nadif_cdma_decode_pdu(char*,NADIF_SMS_DATA*)
+exclude function conti/conti-nadif/src/nadif_common_func.c:nadif_cdma_encode_bin(uint8,NADIF_SMS_DATA*,char**)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_data_capability_3gpp2_qmi_to_nadif(uint32)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_data_mip_key_state_qmi_to_nadif(uint32)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_get_active_mip_profile_req(NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_get_active_mip_profile_resp(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_read_mip_profile_req(NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_read_mip_profile_resp(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_set_active_mip_profile_req(NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_set_active_mip_profile_resp(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_modify_mip_profile_req(NADIF_RQST_DATA*)
+exclude function conti/conti-nadif/src/nadif_qmi_cmd_data.c:nadif_qmi_wds_modify_mip_profile_resp(NADIF_RESP_DATA*,NADIF_RQST_DATA*)
+# Legacy code
+# APP auto-generated code
+# NAD auto-generated code
+exclude source conti/conti-nad/cust_app_qmi_svc/idl_files/cust_app_qmi_service_v02.c
+exclude source conti/conti-nad/cust_app_qmi_svc/idl_files/cust_mdm_qmi_service_v01.c
+exclude source conti/conti-nad/cust_app_qmi_svc/network_access_service_v01.c
+# Host code folders
+#Qualcomm Code

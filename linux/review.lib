@@ -1,0 +1,403 @@
+#!/bin/bash
+# ******************************************************************************
+# *
+# *  (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: review.lib
+# *
+# *  Description:
+# *
+# *
+# *****************************************************************************
+
+make_bootstrap(){
+    local cas_target_hw=${1?CAS_TARGET_HW is required}
+    # The build system takes OTP_TOOLCHAIN_VERSION from env, adding here for debug
+    local extra_args="${OTP_TOOLCHAIN_VERSION:+OTP_TOOLCHAIN_VERSION=${OTP_TOOLCHAIN_VERSION}}"
+
+    echo "make M=1 bootstrap CAS_TARGET_HW=${cas_target_hw} ${extra_args}"
+    make M=1 bootstrap CAS_TARGET_HW="${cas_target_hw}" ${extra_args}
+}
+
+make_clobber(){
+    # if cas_target_hw is present is triggers the bootstrapping
+    local cas_target_hw=${1}
+
+    echo "make M=1 clobber CAS_TARGET_HW=${cas_target_hw}"
+    make M=1 clobber CAS_TARGET_HW="${cas_target_hw}"
+    [ -n "${cas_target_hw}" ] && make_bootstrap "${cas_target_hw}"
+}
+
+make_purge(){
+    # if cas_target_hw is present is triggers the bootstrapping
+    local cas_target_hw=${1}
+
+    echo "make M=1 purge CAS_TARGET_HW=${cas_target_hw}"
+    make M=1 purge CAS_TARGET_HW="${cas_target_hw}"
+    [[ -n "${cas_target_hw}" ]] && make_bootstrap "${cas_target_hw}"
+}
+
+make_clean(){
+    local cas_target_hw=${1?CAS_TARGET_HW is required}
+
+    echo "make clean CAS_TARGET_HW=${cas_target_hw}"
+    make clean CAS_TARGET_HW="${cas_target_hw}"
+}
+
+translate_targets(){
+    local workspace=${1?workspace is required}
+    local cas_project=${2?cas_project is required}
+    local cas_target_hw=${3?cas_target_hw is required}
+    local framework_only=$4
+    local gerrit_branch=$5
+
+    # Return empty by default, that can be useful when the
+    # system has not being bootstrapped
+    local target=""
+    local extra_package=""
+
+    # For "specs" case
+    local specs_files=""
+    local target_specs=()
+
+
+    # System has not been bootstrapped yet
+    [[ -e "${workspace}/.build" ]] || return 0
+    local package_list_file=$(find "${workspace}/.build" -name 'package-list*')
+    local goals_file=$(find "${workspace}/.build" -name 'goals')
+
+    # To overcome the situations where the package name does not have a
+    # direct relationship with the build target, otherwise the default
+    # target name will be used.
+    case "${cas_project}" in
+        linux-*.*|linux-mdm9x*)
+            target=("linux--headers linux")
+            # Depending on the chipset conti-boot might or not be available
+            for package in "conti-boot" "imx-mkimage"; do
+                pattern="(^|\s)${package}($|\s)"
+                if grep -Eq "${pattern}" "${package_list_file}" "${goals_file}"; then
+                    target+=("${package}")
+                fi
+            done
+            ;;
+        qcom-mdm9x??-boot|qcom-mdm9x??-le-2-3-boot)       target=("qcom-boot") ;;
+        qcom-mdm9x??-modem|qcom-mdm9x??-le-2-3-modem)     target=("qcom-modem") ;;
+        qcom-mdm9x??-rpm|qcom-mdm9x??-le-2-3-rpm)         target=("qcom-rpm") ;;
+        qcom-mdm9x??-tz|qcom-mdm9x??-le-2-3-tz)           target=("qcom-tz") ;;
+
+        # BSP needs to translate to all its sub-targets
+        qcom-mdm9x??|qcom-mdm9x??-le-2-3)
+            if [ -f "${package_list_file}" ]; then
+                target=$(grep 'qcom-bsp' "${package_list_file}")
+            fi
+            ;;
+        qcom-sa???m-le-?-?)
+            case "${gerrit_branch}" in
+                *-aop_cas)     target=("qcom-aop") ;;
+                *-boot_cas)    target=("qcom-boot") ;;
+                *-bsp_cas)     target=($(grep 'qcom-bsp' "${package_list_file}")) ;;
+                *-modem_cas)   target=("qcom-modem") ;;
+                *-tz_cas)      target=("qcom-tz") ;;
+                *-uefi_cas)    target=("qcom-uefi") ;;
+                *) ;;
+            esac
+            ;;
+        *sepolicy)
+            # For now we have a dependency problem where the policies feed the refpolicy package
+            # Till we solve the circular dependency we'll just call directly for the consolidator.
+            target=("refpolicy")
+            ;;
+        *)
+            [[ -f "${package_list_file}" ]] && target=$(grep -E "^${cas_project}(--.*)?$" "${package_list_file}")
+            # Add a second verification on goals files for those files not depending on others
+            if [[ -z "${target}" ]] && [[ -f "${goals_file}" ]]; then
+                target=$(grep -E "^${cas_project}(--.*)?$" "${goals_file}")
+            fi
+    esac
+
+    if [[ -f "${package_list_file}" ]] && [[ "$(basename "${package_list_file}" | cut -d- -f3)" != "host" ]]; then
+
+        case ${cas_target_hw} in
+            generic)
+#                extra_package='qcom-modem'
+#                extra_package=$(grep -E "^${extra_package}(--.*)?$" ${package_list_file})
+                ;;
+            mdm9x28|mdm9x50)
+#                extra_package='qcom-modem'
+#                extra_package=$(grep -E "^${extra_package}(--.*)?$" ${package_list_file})
+                ;;
+            sa415m)
+                # Temporal solution for: No package 'openavb' found
+#                extra_package='caf-open-avb'
+                ;;
+            sa515m)
+                  # Avoid collition of izat.conf
+#                  extra_package='qcom-bsp--apps-gps-location-framework-glue'
+                ;;
+            imx8-xl-gm)
+#                  extra_package='systemd'
+                ;;
+            *)
+                ;;
+        esac
+        [[ -n "${extra_package}" ]] && target=("${extra_package} ${target[@]}")
+
+        # Add packages if you want then to be built every time
+        hard_conditions=()
+        if [[ -n "${hard_conditions[@]}" ]]; then
+            target=("${hard_conditions[@]} ${target[@]}")
+        fi
+
+    fi
+
+    # Is this a change in the specs? Then, the package affected should be compiled, too.
+    if [[ "${cas_project}" == "specs" ]]; then
+        local target_specs=()
+
+        # At this point the new change is in the HEAD.
+        # :100644 000000 41396d9a5be98ad4e9ce97b38c97a5ef6ae07294 0000000000000000000000000000000000000000 D      qualcomm/qcom-bsp--apps-mcm-sim-test.mk
+        # Query for the last commit applied on specs
+        # Filter based on the status listed in the 5th column where 'D' stands for deleted
+        # Filter for .mk files which translate to buildable targets and remote the subdirectory
+        specs_files=($(git --git-dir="${workspace}/package/specs/.git" diff-tree -r HEAD~1..HEAD | awk '{if ($5!="D"){print $NF}}' | grep ".mk$" | sed 's/.mk$//' | rev | cut -d "/" -f1 | rev))
+
+        # FW compilation cannot rely on the target packages
+        targets_or_goals=$([[ "${framework_only}" != "true" ]] && echo ${package_list_file} || echo ${goals_file})
+
+        if [[ -f "${targets_or_goals}" ]]; then
+            for spec_file in "${specs_files[@]}"; do
+                translate_spec_file=($(grep -E "^${spec_file}(--.*)?$" ${targets_or_goals}))
+
+                # Append to the CAS_PROJECT targets.
+                target=("${target[@]}" ${translate_spec_file[@]})
+            done
+        fi
+    fi
+    echo "${target[@]}"
+}
+
+function modify_base()
+{
+    local manifests_dir=${1?manifests_dir is required}
+    local dependency_change=${2?dependency_change is required}
+    local dependency_project=${3?dependency_project is required}
+    local framework_compilation_enabled=${4} # doing a git pull in the middleware build causes conflicts to arise, so we
+                                             # use this flag to check if auto-merging should be done.
+
+    local ret_code=0
+
+    pushd ${manifests_dir}
+        # Clean the area so updates can happen
+        echo "> Reset previous changes"
+        [[ -d .git ]] && git reset --hard
+
+        # e.g: refs/changes/38/405438/1 refs/changes/38/405438/2 refs/changes/38/405438/3 refs/changes/38/405438/4
+        # Order is important, I don't know the chances but this happened:
+        # 2a734d38a27c6dfb6ef30f33ca2ef0685a4f182f        refs/changes/13/692713/1
+        #                                                                ^692713^
+        # 44ded03be2569ea1a5714c1cdc692713ecdf772a        refs/tags/otp-1.y_JENKINS_1544
+        #                          ^692713^
+
+        # Since the list is sorted in dictionary-order we have to sort it by numbers
+        dependency_refspec_list=($(git ls-remote --quiet | awk '{print $2}' | grep "${dependency_change}" | sort -n -t '/' -k 5))
+        # pick last element, of course there's a limitation here as we just pick the latest ;)
+        dependency_refspec="${dependency_refspec_list[-1]}"
+        echo "> dependency_refspec=${dependency_refspec}"
+        # Future integrator:
+        #    1) git checkout does not work as repo init will revert it
+        #    2) git cherry-pick does not work on merge commits
+        #    3) git format-patch does not have any effect
+        #    4) git pull works perfectly ;)
+        _git_pull ${dependency_project} ${dependency_refspec}
+        ret_code=$?
+
+        if [[ "${framework_compilation_enabled}" == "true" ]] && [[ ${ret_code} -ne 0 ]]; then
+            echo "First pull failed, trying recursive pull"
+            git reset --hard
+            _git_pull ${dependency_project} ${dependency_refspec} force_merge
+            ret_code=$?
+        fi
+    popd
+
+    return ${ret_code}
+}
+
+function _git_pull()
+{
+    local dependency_project=${1}
+    local dependency_refspec=${2}
+    local force_merge=${3}
+
+    [ -n "${force_merge}" ] && force_merge="--no-edit -Xours"
+
+    echo "git pull ${force_merge} buic-scm:${dependency_project} ${dependency_refspec}"
+    git pull ${force_merge} buic-scm:${dependency_project} ${dependency_refspec}
+}
+
+function repo_download()
+{
+    # Usage: repo download {project change[/patchset]}...
+    local project=${1?project is needed}
+    local change=${2?change is needed}
+    local repo_download_type=${3?repo_download_type is required}      # User cherry-pick by default, the other option is 'checkout'
+    local branch=${4?branch is required}
+    local delay_sync=${5:-false}
+
+    local path              # --path parameter
+    local repo_info_file    # temporal file to store the stdout and stderr of repo commands
+    local ret_code=0
+
+    if [[ "${repo_download_type}" == checkout ]]; then
+        repo_download_type=""
+    else
+        repo_download_type="--${repo_download_type}"
+    fi
+
+    # Check if multiple paths are available
+    if [[ "$(repo info ${project} | grep -c Project:)" -gt 1 ]];then
+        repo_info_file=$(mktemp /tmp/repo_info.XXXXXXXXX)
+
+        repo info ${project} > ${repo_info_file}
+        match_lines=($(grep -nE "\<${branch}\>" ${repo_info_file} | cut -d: -f1))
+        match_line="${match_lines[0]}"
+
+        if [[ "${#match_lines[@]}" -eq 0 ]]; then
+            echo "ERROR: No branch for ${project}/$branch}"
+            return 7
+        elif [[ "${#match_lines[@]}" -gt 1 ]]; then
+            echo "WARNING: multiple matches for ${project}/$branch}"
+        fi
+
+        mount_path=$(head -$(expr ${match_line} - 1) ${repo_info_file} | tail -1 | cut -d: -f2)
+        mount_path=$(echo ${mount_path//${PWD}\/})
+
+        # Now tailor the path to the actual repo
+        if [[ -z "${mount_path}" ]]; then
+            echo "Error: mount path cannot be calculated for ${project}/${branch}"
+            [[ -f "${repo_info_file}" ]] && cat ${repo_info_file}
+            return 7
+        fi
+
+        path="--path ${mount_path}"
+        rm "${repo_info_file}"
+    fi
+
+    echo "repo download ${repo_download_type} ${project} ${change} ${path}"
+    eval repo download "${repo_download_type}" "${project}" "${change}" "${path}"
+    ret_code=$?
+    [[ ${ret_code} -ne 0 ]] && return ${ret_code}
+
+    # If a change to a <include-project> is detected we still need to patch the default manifest
+    # so the changes take effect
+    if [[ "${project}" =~ otp(-hal|-framework)/manifest$ ]]; then
+        echo "> include_project_manifest ${project} ${change} ${delay_sync}"
+        include_project_manifest "${project}" "${change}" "${delay_sync}"
+    fi
+}
+
+function include_project_manifest() {
+    local project=${1?project is needed}
+    local change=${2?change is needed}
+    local delay_sync=${3:-false}
+
+    local previous_revisions
+    local new_revision
+    local manifest_file
+    local manifests_dir
+    local remote_manifests_dir
+
+    if [[ -d ".repo/local_manifests" ]]; then
+        echo "INFO: legacy manifest found, skipping include_project_manifest execution"
+    elif [[ "x${delay_sync}" == "xfalse" ]]; then
+        echo "INFO: <include-project> found, applying workarounds"
+        # Search for the repo base
+        manifest_file=".repo/manifest.xml"
+        manifests_dir=".repo/manifests"
+        remote_manifests_dir=".repo/remote_manifests"
+        project_git_dir="${remote_manifests_dir}/${project}/.git"
+
+        until [[ -f "${manifest_file}" ]] && [[ -d "${manifests_dir}" ]]; do
+            if [[ ${PWD} == "/" ]]; then
+                echo "Unable to locate ${manifest_file}"
+                return 6
+            fi
+            cd ..
+        done
+
+        previous_revision=$(get_package_current_revision "${project}" "${project_git_dir}")
+        if [[ -z "${previous_revision}" ]]; then
+            echo "ERROR: unknown previous_revision=${previous_revision}"; return 2
+        fi
+
+        new_revision=$(git --git-dir="${project_git_dir}" ls-remote --quiet | grep "${change}" | awk '{print $1}')
+        if [[ -z "${new_revision}" ]]; then
+            echo "ERROR: unknown new_revision=${new_revision}"; return 2
+        fi
+
+        echo "INFO: modifying ${manifest_file} in place"
+        manifest_file=$(realpath "${manifest_file}")
+        # FIXME: take in account this would break any reference which matches with previous_revision
+        echo "> sed -i s@${previous_revision}@${new_revision}@g ${manifest_file}"
+        sed -i "s@${previous_revision}@${new_revision}@g" ${manifest_file}
+        pushd "${manifests_dir}"
+            git diff
+        popd
+    else
+        echo "> Delayed sync found, not updating manifest(s)"
+    fi
+}
+
+function backup_local_manifests() {
+    echo "mv -v .repo/local_manifests .repo/local_manifests_bk"
+    mv -v .repo/local_manifests .repo/local_manifests_bk
+}
+
+function reestablish_local_manifests() {
+    echo "mv -v .repo/local_manifests_bk .repo/local_manifests"
+    mv -v .repo/local_manifests_bk .repo/local_manifests
+}
+
+function get_package_current_revision(){
+    local project=${1?project is required}
+    local project_git_dir=${2?project_git_dir is required}
+
+    local current_revision
+
+    # repo might not work at this moment due to 'fatal: duplicate path' so we have to get the
+    # revisions by other means like searching the merge attribute
+    if [[ ! -d "${project_git_dir}" ]]; then
+        echo "ERROR: no ${project_git_dir} available"
+        return 10
+    fi
+
+    # 1) Ask repo for it
+    current_revision=$(repo info "${project}" | grep 'Current revision' | sed 's/.*: //g')
+    if [[ -z "${current_revision}" ]]; then
+        # 2) This is unreliable as 'branch.default.merge' only holds the first value when it was initialized
+        current_revision=$(git --git-dir="${project_git_dir}" config branch.default.merge)
+    fi
+
+    echo "${current_revision}"
+}
+
+function is_build_system_changed {
+    local project=${1? project is required}               # Establishes the project configuration
+    local gerrit_project=${2?gerrit_project is required}  # Package under inspection
+    local depends_on=${3}                                 # Optional: derived packages under inspection
+
+    local ret_code                                        # Default to empty
+
+    if [[ "${gerrit_project}" =~ (.*/vivace/build|.*/${project}/main) ]]; then
+        # GERRIT_PROJECT is always present
+        ret_code="yes"
+    elif [[ "${depends_on}" =~ (.*/vivace/build.*|.*/${project}/main.*) ]]; then
+        # This patter follows a different format: p1/project/vivace/build:1599109/8
+        ret_code="yes"
+    fi
+
+    echo "${ret_code}"
+}

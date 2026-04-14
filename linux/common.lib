@@ -1,0 +1,1516 @@
+#!/bin/bash
+# ******************************************************************************
+# *
+# *  (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: common.lib
+# *
+# *  Description:
+# *
+# *
+# *****************************************************************************
+SEPARATOR_LEN=100
+SEPARATOR=$(printf '#%.s' $(eval "echo {1..$(($SEPARATOR_LEN))}");)
+SEPARATOR2=$(printf '#%.s' $(eval "echo {1..$(($SEPARATOR_LEN/2))}");)
+SEPARATOR3=$(printf '=%.s' $(eval "echo {1..$(($SEPARATOR_LEN/2))}");)
+
+# Bash Variable FUNCNEST: If set to a numeric value greater than 0, defines a maximum function
+# nesting level. Function invocations that exceed this nesting level will cause the current command
+# to abort.
+FUNCNEST=5  # Magic number based on how many tries are allowed to fix the errors
+
+# Web Server for documentation.
+DOCUMENTATION_SERVER="zuas178x.zu.mx.conti.de"
+
+header1()
+{
+    echo "${SEPARATOR}"
+    padding "$@"
+    echo "${SEPARATOR}"
+}
+
+header2()
+{
+    echo "${SEPARATOR}"
+    padding "$@"
+}
+
+header3()
+{
+    echo "${SEPARATOR2}"
+    padding "$@"
+}
+
+header4()
+{
+    echo "${SEPARATOR3}"
+    _padding "$@"
+    echo "${SEPARATOR3}"
+}
+
+bail()
+{
+    echo "Error: ${*}"
+    exit 1
+}
+
+debug()
+{
+    MESSAGE=$1
+    echo "===== BULLSEYE: ${MESSAGE}"
+}
+
+padding()
+{
+    local MESSAGE=$(echo "$@" | tr [a-z] [A-Z])   # ALL UPPERCASE
+    _padding "${MESSAGE}"
+}
+
+_padding()
+{
+    local MESSAGE=$@
+    OFFSET=$(expr \( "${SEPARATOR_LEN}" - "${#MESSAGE}" \) / 2)
+    printf ' %.s' $(eval "echo {1..$(($OFFSET))}");
+    echo "$MESSAGE"
+}
+
+restore()
+{
+    FILE=$1
+    echo "Restoring ${FILE}"
+    if [ -e "${FILE}" ] ; then
+        rm -v "${FILE}"
+    fi
+    touch "${FILE}"
+    chmod 666 "${FILE}"
+}
+
+print_array()
+{
+    local list=$*
+
+    list=(${list})
+    readarray -t sorted < <(for a in "${list[@]}"; do echo "$a"; done | sort)
+    for (( index = 0; index < ${#sorted[@]}; ++index )); do
+        echo "[${index}] ${sorted[${index}]}"
+    done
+}
+
+get_latest_version()
+{
+    local numbers=${1}    #e.g. "1.2.0 1.3.0"
+
+    local versions
+    local number
+
+    for ver in ${numbers}; do
+        # Filer only those which are numbers and dots, e.g.: '_daily'
+        [ -n "$(echo ${ver} | sed 's/[.0-9]*//g')" ] && continue
+        ver=$(for n in $(echo "${ver}" | tr '.' ' '); do printf %02d. ${n}; done)
+        versions="${versions} ${ver}"
+    done
+
+    ver=$(echo "${versions}" | tr ' ' '\n' | sort -n | tail -1)
+    number=$(for n in $(echo "${ver}" | tr '.' ' '); do printf %d. $(echo ${n} | sed 's/^0//'); done)
+    echo "${number%.}"
+}
+
+enable_rpm()
+{
+    local workspace=${1:-${PWD}}
+
+    local enable_rpm_string   # Holds presence of 'CAS_ARM_COMPILER_LICENSE' variable enabled
+    local bootstrap_script    # Executable file for enabling CAS_ARM_COMPILER_LICENSE
+
+    enable_rpm_key="echo \"export CAS_ARM_COMPILER_LICENSE"
+    enable_rpm_string="${enable_rpm_key}=\$license\" >> \${bld_build_dir}/env-target"
+
+    project_directory=$([[ -d project ]] && echo "project" || echo "layers")
+    bootstrap_scripts=($(find "${workspace}/${project_directory}" -name bootstrap -executable))
+
+    for bootstrap_script in "${bootstrap_scripts[@]}"; do
+        if grep -q "^${enable_rpm_key}" ${bootstrap_script}; then
+            echo "Nothing to do, license is already enabled"
+        else
+            # We need to patch
+            echo "echo -e ${enable_rpm_string} >> ${bootstrap_script}"
+            echo -e "${enable_rpm_string}" >> "${bootstrap_script}"
+        fi
+    done
+} # enable_rpm
+
+disable_rpm()
+{
+    local workspace=${1:-${PWD}}
+
+    project_directory=$([[ -d project ]] && echo "project" || echo "layers")
+    bootstrap_scripts=($(find "${workspace}/${project_directory}" -name bootstrap -executable))
+
+    for bootstrap_script in "${bootstrap_scripts[@]}"; do
+        if grep -q "CAS_ARM_COMPILER_LICENSE" ${bootstrap_script}; then
+            echo "sed -i '/CAS_ARM_COMPILER_LICENSE/d' ${bootstrap_script}"
+            sed -i '/CAS_ARM_COMPILER_LICENSE/d' ${bootstrap_script}
+        else
+            echo "Nothing to do, license is already disabled"
+        fi
+    done
+}
+
+check_compiler_license()
+{
+    local license_server="30119@ls_rb_armlmd_ww_1.conti.de"
+
+    echo "/PROJ/oip/LinuxTools/Test_Real_Time/base/cots/flexlm.10.8.5.0/i386_linux2/lmstat -a -c ${license_server}"
+    /PROJ/oip/LinuxTools/Test_Real_Time/base/cots/flexlm.10.8.5.0/i386_linux2/lmstat -a -c ${license_server} | grep -E 'arm|compiler'
+}
+
+generate_change_log()
+{
+    local workspace=${1? workspace is required}
+    local previous_baseline=${2? previous_baseline is required}
+    local manifest_branch=${3}
+
+    [[ $(grep -c 'QUIET' tools/repo/tickets) -ne 0 ]] && local quiet="--quiet"
+
+    pushd "${workspace}"
+        if [[ ! "${manifest_branch}" =~ otp-oss.* ]]; then
+            echo "./tools/repo/tickets ${quiet} ${previous_baseline}"
+            ./tools/repo/tickets "${quiet}" "${previous_baseline}"
+        else
+            echo "> touch ${workspace}/change-{log,summary}.txt"
+            touch "${workspace}/change-log.txt" "${workspace}/change-summary.txt"
+        fi
+    popd
+}
+
+any_package_change()
+{
+    local workspace=$1
+    if [ "$(grep -c 'p1/.*' ${workspace}/change-summary.txt)" != "0" ]; then
+        echo "yes"
+    else
+        echo "no"
+    fi
+}
+
+check_multiple_kernel()
+{
+    local workspace=$1
+    local cas_target_hw=$2
+
+    local release_dir=$([[ -d "${workspace}/sdk" ]] && echo "sdk" || echo "release")
+
+    local modules_dirs=($(find "${workspace}/$release_dir" -type d -name "modules"))
+    local modules_dir=${modules_dirs[0]} # Hopefully the first match is for 'fs/devel/lib/modules'
+    [[ -d "${modules_dir}" ]] || echo "Modules dir ${modules_dir} is not present" && return
+
+    KERNEL_COUNT=$(ls -1 "${modules_dir}" | wc -l)
+    if [ ${KERNEL_COUNT} -gt 1 ]; then
+        echo "Multiple kernel version detected, rebuilding headers"
+
+        PACKAGES=(linux--headers linux)
+
+        #Workaround for TP_Dpk#8106
+        SERIALIZED_PACKAGES=(conti-libcas-hal lttng-modules caf-qcacld-2.0 conti-boot caf-wlan)
+        for SERIALIZED in "${SERIALIZED_PACKAGES[@]}"; do
+            #TODO: check for actual targets available in $workspace/.build/package-list-target
+            if [[ ! -z `grep -Fx "${SERIALIZED}" "${workspace}/.build/package-list-target"` ]]; then
+                PACKAGES+=(${SERIALIZED})
+            fi
+        done
+
+        for PACKAGE in "${PACKAGES[@]}"; do
+            make ${PACKAGE}-clobber && make ${PACKAGE}-uninstall
+        done
+
+        rm -rf "${modules_dir}"
+        mkdir "${modules_dir}" --verbose
+
+        echo "make image CAS_TARGET_HW=${cas_target_hw}"
+        make image CAS_TARGET_HW=${cas_target_hw}
+    else
+        echo "Single Kernel version found: OK"
+    fi
+}
+
+reestablish_manifest(){
+    local workspace=${1?workspace is required}
+    local manifests_dir=${2?manifests_dir is required}
+    local manifest_branch=${3?manifest_branch is required}
+    local previous_baseline=${4}
+
+    pushd "${manifests_dir}"
+
+    local current_branch=$(git rev-parse --abbrev-ref HEAD)
+    echo "We were on branch [${current_branch}]"
+    git branch
+
+    if [ "${current_branch}" != "default" ]; then
+        git show-ref --quiet refs/heads/default
+        if [ $? -eq 0 ]; then
+            echo "git branch -D default"
+            git branch -D default
+        fi
+        echo "git checkout -b default origin/${manifest_branch}"
+        git checkout -b default "origin/${manifest_branch}"
+    else
+        echo "git remote update --prune"
+        git remote update --prune
+        if [[ ! ${manifest_branch} =~ refs/tags/.* ]]; then
+            manifest_branch="origin/${manifest_branch}"
+        fi
+        echo "git reset --hard ${manifest_branch}"
+        git reset --hard "${manifest_branch}"
+    fi
+
+    if [ -n "${previous_baseline}" ]; then
+        # Delete previous baselines references
+        echo "git show-ref --quiet refs/heads/${previous_baseline}"
+        git show-ref --quiet refs/heads/${previous_baseline}
+        if [ $? -eq 0 ]; then
+            echo "git branch -D ${previous_baseline}"
+            git branch -D "${previous_baseline}"
+        fi
+    fi
+
+    popd
+}
+
+
+reestablish_release_area()
+{
+    local workspace=$1
+    local release_dir=$2
+    local release_remote=$3
+    local previous_baseline=$4
+
+    if [ -d "${release_dir}/.git" ]; then
+        local head_commit=`git --git-dir="${release_dir}/.git" rev-parse HEAD`
+        local remote_previous_commit=`git ls-remote --heads "${release_remote}" "${previous_baseline}" | awk '{print $1}'`
+
+        pushd ${release_dir}
+
+        if [ "${head_commit}" != "${remote_previous_commit}" ]; then
+            echo "We have a newer release area, removing ${release_dir}"
+            rm -rf ${release_dir}
+        else
+            ERASE=("${release_dir}/*")
+            for FILE in "${ERASE[@]}"; do
+                echo "rm -rf ${FILE}"
+                rm -rf ${FILE}
+            done
+            echo "git reset --hard"
+            git reset --hard
+        fi
+        popd
+    else
+        echo "Clean area, bootstrap the system..."
+    fi
+}
+
+# This function needs some more cleverness, e.g.:
+#  otp-imx8-sa515m-3.y is having some issues calculating its FW branch,
+#  since base_version=sa515m-3.y includes sa515m as part of its name it's returning
+#  the wrong version, mixing lines at the end.
+get_alive_branch() {
+    local remote=${1?remote is required}                # e.g.: buic-scm
+    local project=${2?project is required}              # e.g.: otp
+    local target=${3?target is required}                # e.g.: mdm9x28 | framework
+    local base_version=${4?base_version is required}    # e.g.: 1.y, 2.y, 3.y
+    local is_baseline_version=$5
+
+    local pattern
+    local branches=()
+    local probe_branch                  # Holds the incremental branch construction test
+    local return_value="master"
+    local pattern="^2.*.y"
+
+    # for the integration lines, framework manifest should be taken from the original branch,
+    # without any special integration branches, because framework doesn't relay to the HW changes
+    # we don't need to touch it at all
+    # please keep in mind that starting from this time we will not use the
+    # framework branches for any of the integration line
+    if [[ ${target} =~ framework ]] && [[ ${base_version} =~ r[0-9]+?(\.([0-9]|[A-Za-z])*)\- ]]; then
+        base_version=$(sed -E 's/r([0-9]|[A-Za-z])+(\.([0-9]|[A-Za-z])*)(\-)?//' <<< $base_version)
+        target=$(sed -E 's/(\-)?r([0-9]|[A-Za-z])+(\.([0-9]|[A-Za-z])*)//' <<< $target)
+    # for -rc- branches, the framework and hal targets should not contain the -rc- part in the name,
+    # to properly evaluate the remote branch name (because we already have rc part in the
+    # base_version parameter)
+    elif [[ ${target} =~ rc ]]; then
+        target=$(sed -E 's/(\-)?rc//' <<< $target)
+    fi
+
+    local tokens=(${target//-/ })       # Convert str to list to iterate
+    local base_version_=(${base_version//-/ }) # Convert str to list to iterate
+    base_version_=${base_version_[-1]} # Get last element
+    local base_version_suffix=${base_version_} # Backup for future replacement
+
+    # For now 2.y does not exist on framework and hal manifests
+    if [[ ${base_version_} =~ 2.y ]] && [ "${base_version_}" != "2.50.2.y" ]; then
+        base_version_="${base_version_/2.y/1.y}"
+    elif [[ ${base_version_} =~ $pattern ]]; then
+        # stability lines e.g. 2.69.0.y, 2.64.1.y and 2.50.2.y
+        base_version_="${base_version_/.y/-1.y}"
+    fi
+    base_version="${base_version/${base_version_suffix}/${base_version_}}"
+
+    # While token, try the whole list rejoined, if fails remove the last element and repeat.
+    while [[ -n "${tokens}" ]]; do
+        probe_branch=$(echo "${tokens[*]}" | tr ' ' -)
+
+        if [[ -n "${is_baseline_version}" ]]; then
+            pattern="${probe_branch}$"
+        elif [[ ${base_version} =~ framework-.*.y ]]; then
+            # Framework has the nice feature of having 'framework' embedded into it
+            # So the test branch is optional and almost useless.
+            pattern="(${probe_branch})?.*${base_version}$"
+        else
+            # Iterate through base_version tokens for better accuracy, e.g.:
+            #   otp.*sa515m-3.y -> otp.*(sa515m-)?3.y
+            base_version_pattern=$(echo "${base_version}" | sed -E 's@(.*-)@(\1)?@')
+            # for the release candidate lines, we don't need in this expansion of the search pattern
+            if [[ ${base_version} =~ rc  ]]; then
+                # this is only applicable for the sa515m based projects
+                base_version_pattern=$(echo "${base_version}" | sed -E 's@(.*le-2-1-)@(\1)?@')
+                pattern="${project}.*${probe_branch}.${base_version_pattern}$"
+            # for the integration lines, we should add to the ()? pattern only the integration index
+            elif [[ ${base_version} =~ r[0-9]+?(\.([0-9]|[A-Za-z])*)\-  ]]; then
+                base_version_pattern=$(echo "${base_version}" | sed -E 's@(.*r[0-9]+?(\.([0-9]|[A-Za-z])*))@(\1)?@')
+                pattern="${project}.*${probe_branch}.*${base_version_pattern}$"
+            else
+                pattern="${project}.*${probe_branch}.*${base_version_pattern}$"
+            fi
+        fi
+
+        # Query remote for matching pattern
+        # If there's a match return the first match and sanitize the output
+        branches=($(git ls-remote --heads "${remote}" | awk 'match ($2,/'${pattern}'/) {print $2}'))
+
+        # Remove 'refs/heads/origin/' extra branches, probably they were submitted by mistake
+        branches=($(echo "${branches[@]}" | sed 's@refs/heads/origin/[^ ]*@@g'))
+
+        if [[ -n "${branches[0]}" ]]; then
+            # Filter by base_version possible match
+            # for the release candidate lines, we don't need in this expansion of the search pattern
+            if [[ ${base_version} =~ rc  ]]; then
+                pattern="${project}.*${probe_branch}.${base_version}$"
+            else
+                pattern="${project}.*${probe_branch}.*${base_version}$"
+            fi
+            branches_aux=($(git ls-remote --heads "${remote}" | awk 'match ($2,/'${pattern}'/) {print $2}'))
+            if [[ -n "${branches_aux[0]}" ]]; then
+                branches=("${branches_aux[@]}")
+            fi
+
+            return_value=${branches[0]}
+            return_value="${return_value/refs\/heads\/}"
+            break
+        fi
+
+        # Remove last token
+        unset 'tokens[${#tokens[@]}-1]'
+    done
+
+    echo "${return_value}"
+}
+
+#
+# Checks for the latest published baseline in the remote repository by
+# querying the references containing a base version and project
+#
+get_latest_remote_baseline()
+{
+    local cas_target_hw=${1? cas_target_hw is required}
+    local project=${2? project is required}
+    local base_version=${3? base_version is required}
+    local release_remote=${4? release_remote is required}
+
+    local manifest_branch
+    local release_branches  # Hols a query agains the remote release fixed baselines
+    local ret_code=0
+
+    #For rc-2.y builds
+    if [ "${base_version}" == "rc-2.y" ]; then
+        base_version="2.y"
+    fi
+
+    manifest_branch=$(get_manifest_branch ${project} ${base_version} ${cas_target_hw})
+
+    # Remove the *.y references to get a base comparable with releases
+    # At this moment *.y builds are not being pushed
+    local fetch_branch=${manifest_branch}
+    manifest_branch=${manifest_branch%.y}
+
+    # Query against remote references, remove refs and .y from strings
+    if git ls-remote "${release_remote}" --exit-code &>/dev/null; then
+      release_branches=$(git ls-remote --heads "${release_remote}" | awk '{print $2}' | sed '/\.y$/d' 2>/dev/null)
+      ret_code=$((ret_code + $?))
+    fi
+
+    # Cleanup
+    release_branches="${release_branches//refs\/heads\/}"
+
+    pattern="(^|\s)${fetch_branch}($|\s)"
+    if [[ ${release_branches} =~ ${pattern} ]]; then
+        ## exact match found, fetch it
+        previous_baseline=${fetch_branch}
+    else
+        ## use master by default, but look for a better option in the way
+        previous_baseline="master"
+        if [ ${manifest_branch} != ${fetch_branch} ]; then
+            local active_releases=$(echo "${release_branches}" | tr ' ' '\n' | egrep "${manifest_branch}")
+            if [ x"${active_releases}" != x ]; then
+                local number="${active_releases//${manifest_branch}.}"
+                number=$(get_latest_version "${number}")
+                if [ ! -z "${number}" ]; then
+                    previous_baseline="${manifest_branch}.${number}"
+                fi
+            fi
+        fi
+    fi
+
+    # RESULT
+    echo "${previous_baseline}"
+}
+
+get_latest_remote_host_baseline()
+{
+    local base_version=${1?base_version is required} # Indicates the architecture version
+    local calculate_hash=${2}                        # If not empty, return hash instead of branch
+
+    local branch                                                  # e.g.: otp-host-1.y, otp-host-3.y
+    local releases
+    local base_branch
+    local pattern
+    local remote="buic-scm:p1/project/otp-host/release-generic"   # remote url to download
+    local fetch_branch="master"
+
+    # Even if the otp-host is not listed in the manifests, pull down
+    # from a fixed repository
+    local branches=$(git ls-remote --heads "${remote}" | awk '{print $2}' 2>/dev/null)
+    branches="${branches//refs\/heads\/}"
+
+    # Remove the anything before the last -
+    base_version=$(echo "${base_version}" | rev | cut -d- -f1 | rev)
+    tokens=($(echo ${base_version//./ } | sed 's/[^0-9]+/ /g'))
+
+    # While token, try the whole list rejoined, if fails remove the last element and repeat.
+    while [[ -n "${tokens}" ]]; do
+        # Fixed to the arch version, by changing 0 -> @ we can search in a loop
+        probe_branch=$(echo ${tokens[0]} | tr ' ' .)
+
+        # For now 2.y does not exist on framework and hal manifests
+        pattern='^2'
+        if [[ ${probe_branch} =~ ${pattern} ]]; then
+            probe_branch=$(echo ${probe_branch/2/1})
+        fi
+
+        branch="otp-host-${probe_branch}"
+        base_branch=${branch}
+
+       ## looking for latest stable release
+       releases=$(echo ${branches} | tr ' ' '\n' | grep ${base_branch})
+       if [ x"${releases}" != x ]; then
+           local num=${releases//${base_branch}.}
+           num=$(get_latest_version "${num}")
+           if [ -z "$num" ]; then
+               log_warn "unable to find baseline for $branch, fetching ${fetch_branch}"
+           else
+               fetch_branch=${base_branch}.$num
+               break
+           fi
+       fi
+
+        # Remove last token
+        unset 'tokens[${#tokens[@]}-1]'
+    done
+
+
+    if [ -n "${calculate_hash}" ]; then
+        fetch_branch=$(git ls-remote "${remote}" ${fetch_branch} | cut -f1)
+    fi
+
+    # Result
+    echo "${fetch_branch}"
+}
+
+get_banner_text()
+{
+    local banner_file=${1?banner_file is needed}
+    local banner_text=""
+
+    banner_text=$(grep 'Platform Version' ${banner_file})
+    banner_text=$(echo "${banner_text}" | sed 's@"@@g')  # remove quotes
+    banner_text=$(echo "${banner_text}" | awk 'NF>1{print $NF}') # last token
+
+    # RESULT
+    echo "${banner_text}"
+}
+
+get_package_list(){
+    local workspace=${1:-${PWD}}
+
+    local package_list_file     # All packages registered
+    local goals_file            # Build goals
+    local package_file          # Switches between package-list and goals file
+
+    local package_list_target   # Holds the results
+
+    package_list_file=$(find "${workspace}/.build" -name 'package-list*')
+    goals_file=$(find "${workspace}/.build" -name 'goals')
+
+    if [[ -n "${package_list_file}" ]]; then
+        package_file="${package_list_file}"
+    elif [[ -n "${goals_file}" ]]; then
+        package_file="${goals_file}"
+    fi
+
+    if [[ -f "${package_file}" ]]; then
+        # Remove comments and trailing
+        package_list_target=($(sed -e 's/#.*$//' -e '/^$/d' "${package_file}"))
+    fi
+
+    echo "${package_list_target[@]}"
+}
+
+repo_init()
+{
+    local project=${1?project is required}
+    local manifest_branch=${2?manifest_branch is required}
+    local groups=${3:-all}
+    local repo_branch=${4}
+    local repo_url=${5}
+
+    _repo_init "${project}" "${manifest_branch}" "${groups}" "${repo_branch}" "${repo_url}"
+
+    if [[ $? -ne 0 ]]; then
+        echo "Unable to repo init, trying a cleanup"
+        local erase=('.repo/manifest*' '.repo/local_manifests' 'platform-*' 'manifests/platform-*')
+        for filename in "${erase[@]}"; do
+            echo "rm -rf ${filename}"
+            rm -rf ${filename}
+        done
+        _repo_init "${project}" "${manifest_branch}" "${groups}" "${repo_branch}" "${repo_url}"
+    fi
+
+    echo ">repo version"
+    repo version
+}
+
+_repo_init()
+{
+    local project=${1?project is required}
+    local manifest_branch=${2?manifest_branch is required}
+    local groups=${3? groups is required}
+    local repo_branch=${4}
+    local repo_url=${5}
+
+    local repo_options=
+    local ret_code=0
+    local sync_status_file=$(mktemp /tmp/repo_init.XXXXXXXXX)
+
+    [[ -n "${repo_branch}" ]] && repo_options="${repo_options} --repo-branch=${repo_branch}"
+    [[ -n "${repo_url}" ]] && repo_options="${repo_options} --repo-url=${repo_url}"
+    [[ -n "${repo_options}" ]] && repo_options="${repo_options} --no-repo-verify"
+
+    echo "> repo init -u buic-scm:p1/project/${project}/manifest -b ${manifest_branch} -g ${groups} --quiet ${repo_options}"
+    repo init -u buic-scm:p1/project/${project}/manifest -b ${manifest_branch} -g ${groups} --quiet ${repo_options} 2> "${sync_status_file}"
+    ret_code=$?
+
+    # Here there should be a way to handle different scenarios like malformed manifests
+    if [[ "${ret_code}" -ne 0 ]] && [[ -f "${sync_status_file}" ]]; then
+        cat "${sync_status_file}"
+    fi
+
+    # Cleanu-up
+    rm -f "${sync_status_file}"
+
+    return ${ret_code}
+}
+
+repo_sync() {
+    local type=${1} # soft -> only sync; hard -> clean before sync
+    local full=${2} # null -> only one branch; value -> all
+
+    # Treat the rest of the arguments as extras, and wipe the argument list
+    [[ -n "${type}" ]] && shift
+    [[ -n "${full}" ]] && shift
+
+    local args=${*} # anything
+    shift ${#}      # Remove the rest of the arguments so we don become recursive
+
+    local current_branch    # repo sync helper
+    local sync_status_file=$(mktemp /tmp/sync_status.XXXXXXXXX)
+    local ret_code=0
+    local local_manifests_dir=".repo/local_manifests"
+
+    # Options:
+    #   -c, --current-branch  fetch only current branch from server
+    #   -q, --quiet           be more quiet
+    if [[ "${type}" == "hard" ]]; then
+        local parallel_jobs="-j8"
+
+        # First verify the project is in the right state
+        echo "> check_forall_execution"
+        check_forall_execution
+
+        echo "> repo_reset_hard ${parallel_jobs}"
+        repo_reset_hard "${parallel_jobs}"
+
+        echo "> remove_local_tags ${WORKSPACE} ${parallel_jobs}"
+        remove_local_tags "${WORKSPACE}" "${parallel_jobs}"
+    else
+        echo "> Not cleaning remaining artifacts due to 'soft' sync"
+    fi
+
+    # To solve problems with un-tracked files in each repository
+    [[ -z "${full}" ]] && current_branch="-c"
+
+    # We need the --force-broken to catch all the errors
+    echo "repo sync ${current_branch} --force-sync --force-broken --quiet ${args} 2> ${sync_status_file}"
+    repo sync ${current_branch} --force-sync --force-broken --quiet ${args} 2> "${sync_status_file}"
+    ret_code=$?
+
+    if grep -iqE 'deleting obsolete path' "${sync_status_file}"; then
+        # This is not an error message but in legacy mode two syncs were required to fully
+        # reestablish a build area
+        echo "> local manifest removed, double sync applied"
+        cat "${sync_status_file}"
+
+        # Just in case something is really wrong with the build areas
+        clean_broken_link "${local_manifests_dir}"
+
+        echo "repo_sync $*"
+        repo_sync $*
+
+        ret_code=$?
+    elif grep -q -iE "fatal: duplicate path" "${sync_status_file}"; then
+        echo "> Duplicated paths found, removing local manifests"
+        clean_broken_link "${local_manifests_dir}" force
+
+        echo "repo_sync $*"
+        repo_sync $*
+        ret_code=$?
+    elif [[ ${ret_code} -ne 0 ]] && grep -q -iE "(git)?error" "${sync_status_file}"; then
+        # This happens when untracked files exists under projects not registered in repo
+        # For example taking an area after new packages are being added
+        ret_code=0  # Reset so we can try it again
+
+        echo "> Not possible to sync, re-trying after deleting extras present in ${sync_status_file}"
+        if grep -q "fatal: error parsing manifest" "${sync_status_file}"; then
+            echo "> Not possible to parse the manifest"
+            local real_path             # where the soflink points to
+            local real_path_parent_dir  # We also need to delete the realpath parent dir
+
+            # We cannot recover from this scenario, the best thing we can do is to leave a clean area.
+            ret_code=1
+
+            # e.g.: fatal: error parsing manifest /u01/app/jenkins/workspace/Telematics/HTP-APP-SA515M-THICK-3Y-CI/.repo/local_manifests/10-platform-hal.xml: not well-formed (invalid token): line 129, column 0
+            wrong_paths=($(grep 'fatal: error parsing manifest' "${sync_status_file}" | cut -d' ' -f5 | sed 's@.$@@'))
+            echo "wrong_paths=${wrong_paths[@]}"
+            for path in "${wrong_paths[@]}"; do
+                real_path=$(readlink -f "${path}")
+                real_path_parent_dir=$(dirname "${real_path}")
+
+                if [[ "$(basename ${path})" == "manifest.xml" ]]; then
+                    # Root manifest only needs to be restored to its previous state
+                    pushd "${real_path_parent_dir}"
+                        echo "git reset --hard"
+                        git reset --hard
+                    popd
+                else
+                    # Delete parent directory of realpath in case of sub-manifest
+                    echo "> rm -rf '${real_path_parent_dir}' '${path}'"
+                    rm -rf "${real_path_parent_dir}" "${path}"
+                fi
+            done
+        elif grep -q 'fatal: The remote end hung up unexpectedly' "${sync_status_file}"; then
+            # This errors usually happens when trying to download git packages like the BSP ones
+            echo "> The remote end hung up unexpectedly, trying bare downloads"
+            bare_projects=($(find ".repo/projects" -name '*.git'))
+            for bare_project in "${bare_projects[@]}"; do
+                pushd "${bare_project}"
+                    git remote update
+                popd &>/dev/null
+            done
+        else
+            # So far, these are the common error expressions:
+            if grep -qE 'fatal: Could not parse object' "${sync_status_file}"; then
+                # Nothing to do, fail the sync
+                cat "${sync_status_file}"
+                return 1
+            elif grep -q "fatal: Couldn't find remote ref" "${sync_status_file}"; then
+                # Nothing to do, fail the sync
+                cat "${sync_status_file}"
+                return 1
+            elif grep -q "fatal: Project not found" "${sync_status_file}"; then
+                cat "${sync_status_file}"
+                # Nothing to do, fail the sync
+                return 1
+            elif grep -q -iE "fatal: This operation must be run in a work tree" "${sync_status_file}"; then
+                echo "> This operation must be run in a work tree"
+                # shellcheck disable=SC2016
+                wrong_paths=($(repo forall -c '[ -d .git ] || echo ${REPO_PATH}' 2>/dev/null))
+            elif grep -q '^IOError: [Errno 2] No such file or directory:' "${sync_status_file}"; then
+                cat "${sync_status_file}"
+                # Nothing to do, fail the sync
+                return 1
+            elif grep -q "fatal: Not a git repository" "${sync_status_file}"; then
+                echo "> Not a git repository"
+                wrong_paths=($(grep -ohE '^fatal: Not a git repository.*$' "${sync_status_file}" | awk '{print $NF}'))
+            elif grep -q "fatal:.*does not appear to be a git repository" "${sync_status_file}"; then
+                echo "> Does not appear to be a git repository"
+                # Format goes as:
+                # fatal: '{package}/.git' does not appear to be a git repository
+                wrong_paths=($(grep -ohE '^fatal:.*does not appear to be a git repository.*$' "${sync_status_file}" | awk '{print $2}'))
+                # Usually restoring the whole manifest structure helps
+                wrong_paths+=('.repo/remote_manifests')
+            elif grep -q "error:.*checkout [0-9a-f]*" "${sync_status_file}"; then
+                echo "> Unable to checkout"
+                wrong_paths=($(grep -ohE '^error:.*checkout .*[0-9a-f]*$' "${sync_status_file}" | cut -d: -f2))
+            elif grep -q 'error: Cannot fetch' "${sync_status_file}"; then
+                echo "> Unable to fetch projects"
+                # There are two error codes, one where the remote cannot be found and one with an
+                # improper SHA. Both deliver the project name in the fourth token
+                # e.g.: error: Cannot fetch p1/package/qualcomm/qcom-sa515m-le-2-0
+                # e.g.: error: Cannot fetch p1/package/opensource/linux-3.18 (GitError: project update-ref: fatal: HASH^0: not a valid SHA1
+                wrong_paths=($(grep -ohE '^error: Cannot fetch .*$' "${sync_status_file}" | awk '{print $4}'))
+            elif grep -qE "error:.*uncommitted changes" "${sync_status_file}"; then
+                echo "> uncommitted changes are present"
+                # e.g: error: Cannot remove project "package/opensource/binutils": uncommitted changes are present
+                # -o match only
+                # -h no namefile
+                # -E extenden regEX
+                wrong_paths=($(grep -ohE '^error:.*uncommitted' "${sync_status_file}" | cut -d: -f2 | sed 's#Cannot remove project##g'))
+            elif grep -qE '^error: in.*revision.*not found' "${sync_status_file}"; then
+                echo "> Revision not found"
+                # Repo is broken and we cannot assure the project name will match the path it uses. Best we can do is to
+                # delete repo tool and display the errors so a kind integrator can take a look.
+                wrong_paths=($(grep -E '^error: in.*revision.*not found' "${sync_status_file}" | cut -d: -f3))
+            elif grep -q "GitError:" "${sync_status_file}"; then
+                # e.g: error.GitError: package/opensource/libusb update-index: fatal: Not a git repository (or any parent up to mount point /u01/app/jenkins/workspace)
+                wrong_paths=($(grep --only-matching --no-filename -E 'error.GitError: .* fatal:' "${sync_status_file}" | cut -d' ' -f2))
+            elif grep -q '^error: .* does not point to a valid object' "${sync_status_file}"; then
+                echo "> Invalid object found"
+                # Somehow references for projects are broken, repo does not report the offending .git directories so we go
+                # with a corrective action of deleting the projects. Another solution would be to parse the failed references
+                # and iterate to remote the offending projects.
+                wrong_paths=(.repo/projects .repo/project-objects .repo/remote_manifests .repo/local_manifests .repo/repo)
+            elif grep -q 'OSError: .* No such file or directory:' "${sync_status_file}"; then
+                # OSError: [Errno 2] No such file or directory: ${package}.git
+                wrong_paths=($(grep -E '^OSError: .* No such file or directory:' "${sync_status_file}" | cut -d: -f3 | sed 's@/.git@@g'))
+            elif grep -q 'error: .* prior sync failed; rebase still in progress' "${sync_status_file}"; then
+                echo "> Repositories in REBASE progress"
+                # error: ${package} prior sync failed; rebase still in progress
+                # after repo init in an exist area .repo, exits conflicts in the groups manifests, the conflict are rebases in progress
+                # to fix this, this folder will be removed and repo sync again to create the folders again
+                wrong_paths=($(grep -E '^error: .* prior sync failed; rebase still in progress' "${sync_status_file}" | cut -d: -f2))
+            else
+                # Final resource delete the whole repo script
+                echo "Unable to determine a failure reason"
+                wrong_paths=(".repo/repo")
+            fi
+
+            echo "wrong_paths=${wrong_paths[*]}"
+            for path in ${wrong_paths[*]}; do
+                extended_path=".repo/projects/${path}.git"
+                echo "path=${path}; extended_path=${extended_path}"
+                if [[ "${path}" != "/" ]]; then
+                    path=$(echo "${path}" | tr -d "'" | tr -d '"')
+                    if [[ "${path}" =~ .repo/repo ]]; then
+                        restore_broken_manifest
+                        ret_code=$((ret_code + $?))
+                    else
+                        echo "> rm -rf ${path}"
+                        rm -rf "${path}"
+                        # Extend the behaviour to delete the sources from repo
+                        if [[ -d "${extended_path}" ]]; then
+                            echo "rm -rf ${extended_path}"
+                            rm -rf "${extended_path}"
+                        fi
+                    fi
+                fi
+            done
+
+            echo "> repo_sync $* -j1"
+            repo_sync $* -j1
+            ret_code=$((ret_code + $?))
+        fi
+    elif grep -q "is not a repo command" ${sync_status_file}; then
+        echo "> Trying to fix repo as 'sync' is not available"
+        restore_broken_manifest
+        ret_code=$?
+    elif grep -iqE 'error|fatal' "${sync_status_file}"; then
+        echo "> Uncategorized error(s) found:"
+        cat "${sync_status_file}"
+    else
+        : # No errors found
+    fi
+
+    # To solve problems with un-tracked files in each repository
+    if [[ -z "${current_branch}" ]]; then
+        echo "repo forall -c 'git fetch --quiet origin +refs/heads/*:refs/remotes/origin/*'"
+        repo forall -c 'echo  "[$((REPO_I*100/REPO_COUNT))%] $REPO_PROJECT"; git fetch --quiet origin +refs/heads/*:refs/remotes/origin/*'
+    fi
+
+    return ${ret_code}
+} # End: repo_sync
+
+repo_reset_hard()
+{
+    local parallel_jobs=${1:--j1}   # Defaul to serial execution
+
+    echo "repo forall ${parallel_jobs} -c 'rm -f .git/index.lock; git reset --hard; git clean -Xfdq; git clean -xfdq'"
+    repo forall ${parallel_jobs} -c 'rm -f .git/index.lock; git reset --hard; git clean -Xfdq; git clean -xfdq'
+}
+
+repo_status()
+{
+    local scope=${1}
+    local output_file=${2}
+
+    local ret_code=0
+    local untracked_files_limit=100
+
+    local project               # Holds the value of the group of untracked files
+    local global_dirty_files    # Holds the return value of all the untracked files present
+    local project_dirty_files   # Holds the local results for every project  untracked files
+
+    # Set default values
+    [[ -z "${scope}" ]] && scope="-j8"
+
+    if [[ -z "${output_file}" ]]; then
+        output_file=$(mktemp -t repo_status-XXXXXX)
+    else
+        truncate -s 0 "${output_file}"
+    fi
+
+    # Sanity checks
+    if [ ! -w "${output_file}" ]; then
+        echo "Unable to write on ${output_file}"
+        return 1
+    fi
+
+    # Remove project descriptions and limit the output to 100 items
+    # We don't care about changes in the bootstrap script, in particular for the legacy platforms
+    repo status ${scope} | sed '/.*\/scripts\/bootstrap/d; /project project\//d;' 1> "${output_file}"
+    # Limit the output of UNTRACKED_FILES as Jenkins has a limit in the number of parameters passed
+    if [[ $(wc --lines "${output_file}" | cut -d' ' -f1) -gt "${untracked_files_limit}" ]]; then
+        local output_file_tmp=$(mktemp)
+        head "-${untracked_files_limit}" "${output_file}" > "${output_file_tmp}"
+        mv "${output_file_tmp}" "${output_file}"
+    fi
+
+    # Split the file by the project separator
+    csplit "${output_file}" '/^project/' '{*}' --prefix=untracked --silent
+
+    # Iterate through every file and append the list of untracked files to the collector
+    for untracked in untracked*; do
+        if [[ -s "${untracked}" ]]; then
+            project=$(head -1 "${untracked}" | awk '{print $2}')
+            # This would print something like this:
+            # [M-]CMakeLists.txt,[--]Makefile.am,[-m]Makefile
+            project_dirty_files=$(awk '/^ [-MU]./ { ORS = ","; print "["$1"]"$2}' "${untracked}")
+
+            if [[ -n "${project_dirty_files}" ]]; then
+                # Remove trailing comma
+                global_dirty_files="${project}:${project_dirty_files::-1};${global_dirty_files}"
+            fi
+            # Append the contents to the collector
+        fi
+    done
+
+    if [[ -n "${global_dirty_files}" ]]; then
+        # Remove trailing comma
+        echo "${global_dirty_files::-1}"
+        ret_code=1
+    fi
+
+    # Cleanup tasks
+    rm -f untracked*
+
+    return ${ret_code}
+}
+
+calculate_untracked_scope() {
+    local build_clobber=${1}
+    local gerrit_project=${2}
+    local depends_on=${3}
+
+    local untracked_scope
+
+    untracked_scope="${gerrit_project}"  # By default the scope is only in the modified package
+    if [[ "${gerrit_project}" =~ .*manifest ]] || [[ "${build_clobber}" == "true" ]] || [[ -n "${depends_on}" ]]; then
+        # If we're modifying the manifest
+        # OR calling a compilation from scratch check for all the packages
+        # OR there are any dependencies
+        untracked_scope="-j4"
+    fi
+
+    echo "${untracked_scope}"
+}
+
+display_untracked_projects() {
+    local report_file=${1?report_file is required}
+
+    # Display individual differences
+    while read -r project; do
+        # moving to directories is just easier than a 'repo forall' as it does not pollute
+        # the console output
+        pushd "${project}"
+            git log -1;
+            git diff
+        popd >/dev/null
+    done < <(grep ^project "${report_file}" | awk '{print $2}')
+}
+
+change_cas_project()
+{
+    local workspace=$1
+    local cas_target_hw=$2
+    local cas_project=$3
+
+    local config_board="${workspace}/project/${cas_target_hw}/config/board"
+    if [ ! -f "${config_board}" ]; then
+        return 1;
+    fi
+
+    grep 'CAS_PROJECT' "${config_board}"
+    sed -i 's/export CAS_PROJECT=.*/export CAS_PROJECT='${cas_project}'/' ${config_board}
+    grep 'CAS_PROJECT' "${config_board}"
+
+    return 0
+}
+
+restore_conf_board()
+{
+    local workspace=$1
+    local cas_target_hw=$2
+
+    local project_dir="${workspace}/project"
+    local config_board="${cas_target_hw}/config/board"
+
+    grep 'CAS_PROJECT' "${project_dir}/${config_board}"
+    git --git-dir="${project_dir}/.git" --work-tree="${project_dir}" checkout -- "${config_board}"
+    grep 'CAS_PROJECT' "${project_dir}/${config_board}"
+}
+
+uninstall_group_packages(){
+    local workspace=${1?workspace is required}
+    local group=${2?group is required}
+    local package=${3}
+
+    local group_packages            # Holds the list of packages to be uninstalled
+    local package_list_file         # Packages declared as dependencies
+    local package_list_string       # Holds string representation of the package_list
+    local goals_file                # Packages declared on the package lists
+    local goals_string              # Holds string representation of the goals_file
+    local package_group_path        # Holds the workspace path where the individual packages will
+                                    # be grouped
+    local buildable_packages        # Merge of package-list* and goals file
+
+    [[ ! -d "${workspace}/.build" ]] && bail "System has not been bootstrapped"
+
+    package_list_file=$(find "${workspace}/.build" -name 'package-list*')
+    if [[ -f "${package_list_file}" ]]; then
+        package_list_string=$(grep -v '^#' "${package_list_file}")
+    else
+        echo "warning: package-list file cannot be found"
+    fi
+
+    goals_file=$(find "${workspace}/.build" -name 'goals')
+    if [[ -f "${goals_file}" ]]; then
+        goals_string=$(grep -v '^#' "${goals_file}")
+    else
+        echo "warning: goals file cannot be found"
+    fi
+
+    # Append contents from targets and goals
+    # Take in consideration that 'goals' are direct targets (make commands) while the package_list_string
+    # lists possible targets before being calculated.
+    buildable_packages=($(echo "${package_list_string}" "${goals_string}" | sort | uniq))
+
+    if [[ -n "${package}" ]]; then
+        # Add matching packages and meta-packages
+        group_packages=($(echo "${buildable_packages[*]}" | grep -oE "${package}(--[[:alnum:]]+)?" | sort | uniq))
+    else
+        package_group_path="${workspace}/package/${group}"
+        if [[ -d "${package_group_path}" ]]; then
+            group_packages=($(ls -1 "${workspace}/package/${group}"))
+        else
+            echo "No package_group found for: ${package_group_path}"
+        fi
+    fi
+
+    pushd "${workspace}" &>/dev/null
+        for group_package in "${group_packages[@]}"; do
+            pattern="(^|\s)${group_package}(--.*)?($|\s)"  # Add boundary checks
+            # Iterate through all goals, including sub-packages
+            for buildable_package in "${buildable_packages[@]}"; do
+                if [[ "${buildable_package}" =~ ${pattern} ]]; then
+                    echo "${FUNCNAME[0]}: cleaning '${buildable_package}'"
+                    make "${buildable_package}-uninstall"
+                    if [[ "${buildable_package}" = "${buildable_package//--}" ]]; then
+                        # sub-packages share the same area, clobbering both is redundant
+                        make "${buildable_package}-clobber" 2>/dev/null
+                    fi
+                fi
+            done
+        done
+    popd &>/dev/null
+}
+
+create_dir_tree(){
+    local source=$1
+    local remote=$2
+
+    local base_source
+
+    base_source=$(basename "${source}")
+    pushd ${source} &>/dev/null
+        find . -type d -exec mkdir -vp ${remote}/${base_source}/{} \;
+    popd &>/dev/null
+}
+# End helpers
+
+# Display the SO version running
+if [ -e /etc/issue ]; then
+    header1 "OS version"
+    cat /etc/issue
+fi
+
+git_clone_project()
+{
+    local workspace=${1?workspace is required}
+    local project=${2?project is required}
+    local branch=${3?branch is required}
+    local fetch_submodules=${4:-false}
+
+    #Default values
+    local remote_branch="origin/${branch}"
+    local project_basename=$(basename ${project})
+    local gitdir="${workspace}/${project_basename}/.git"
+
+    # If previous gitdir exists, verify if corresponds to project to update
+    if [ -d "${gitdir}" ]; then
+        remote=$(git --git-dir=${gitdir} config --get remote.origin.url  | cut -d: -f2)
+        if [ "${project}" != "${remote}" ]; then
+            bail ".git exists for a different remote project: ${remote}"
+        fi
+    else
+        pushd $workspace &>/dev/null
+        header3 "Cloning ${project} project"
+        echo "git clone buic-scm:${project} ${project_basename}"
+        git clone buic-scm:${project} $project_basename
+        [ $? -ne 0 ] && bail "Unable to clone ${project} project"
+        popd
+    fi
+
+    pushd $gitdir/.. &>/dev/null
+    header3 "Fetching/Updating main module"
+    git remote update && git checkout $remote_branch
+    [ $? -ne 0 ] && bail "Unable to checkout branch ${remote_branch}"
+
+    [ "${fetch_submodules}" == "false" ] && popd && return
+
+    header3 "Fetching/Updating submodules"
+    git submodule foreach --recursive git clean -Xfd
+    [ $? -ne 0 ] && bail "Unable to clean submodules"
+
+    echo -e "\nThere are submodules present, so do it recursive"
+    git submodule update --init --recursive
+    [ $? -ne 0 ] && bail "Unable to init submodules"
+    git submodule foreach --recursive git checkout $remote_branch
+    [ $? -ne 0 ] && bail "Unable to checkout submodules with branch ${remote_branch}"
+    git submodule foreach --recursive git fetch --tags
+
+    echo -e "\nReport latest submodule versions"
+    git submodule foreach --recursive git describe --tags
+    popd
+}
+
+git_update_remote()
+{
+    local gitdir=${1?gitdir is required}
+
+    local ret_code=0
+
+    if [ -d "${gitdir}" ]; then
+        pushd ${gitdir}
+        if [ -d .git ]; then
+            local stage_file="updates"
+            git remote update |& sed -E '/new (tag|branch)|_daily/d' | tee ${stage_file}
+            # git remote update always return one line, and if updates are present 'From buic-scm:p1/project/'
+
+            # Now that 'updates' is clean we can filter by the current branch
+            local fetch_branch=$(repo info ${gitdir} | grep 'Current revision' | sed 's/.*: //g')
+            [ $(grep "${fetch_branch}" ${stage_file} -c) -ge 1 ] && ret_code=1
+            rm ${stage_file}
+
+            # Remove deleted branches from remote.
+            # TODO: check if a remote is available
+            echo "git fetch --prune"
+            git fetch --prune
+        else
+            echo "Warning: '${gitdir}' is not a git directory"
+        fi
+        popd
+    else
+        echo "Warning:'${gitdir}' is not available"
+    fi
+
+    return ${ret_code}
+}
+
+promote_env_variables()
+{
+    header2 "PROMOTE ENV VARIABLES"
+    local workspace=${1?WORKSPACE is required as first parameter in promote_env_variables}
+    local job_name=${2?JOB_NAME is required as second parameter in promote_env_variables}
+    local env_variables=${3?ENV_VARIABLES is required as third parameter in promote_env_variables}
+    properties_file="${workspace}/${job_name}.properties"
+
+    echo "Promoting to: ${properties_file}"
+    echo "" > $properties_file
+    IFS=', ' read -r -a env_var_array <<< "${env_variables}"
+    for element in "${env_var_array[@]}"; do
+        if [[ "${element}" =~ .*=.* ]]; then
+            echo -e "${element}" | tee -a "${properties_file}"
+        fi
+    done
+}
+
+get_qcom_version_file()
+{
+    local cas_target_hw=${1?CAS_TARGET_HW is required}
+    local modem_dir=${2?MODEM_DIR is required}
+
+    local qcom_version_file
+
+    qcom_version_file=($(find "${modem_dir}" -name cust*.h -exec grep -l 'METABUILD_ID' {} \+))
+    # return last coincidence
+    [[ -n "${qcom_version_file[0]}" ]] && qcom_version_file=${qcom_version_file[-1]}
+
+    echo "${qcom_version_file}"
+}
+
+get_qcom_metabuild_id(){
+    local modem_dir=${1?MODEM_DIR is required}
+    local qcom_metabuild_string=${2}
+
+    local qcom_version_html="${modem_dir}/about.html"
+    local qcom_metabuild_id="UNKNOWN"
+
+    if [[ -f "${qcom_version_html}" ]]; then
+        if [[ -n "${qcom_metabuild_string}" ]]; then
+            qcom_metabuild_id=$(grep -E "${qcom_metabuild_string}" "${qcom_version_html}" | sed 's@<td>@@g; s@</td>@@g; s@[[:space:]]@@g' | cut -d' ' -f1-3 | head -n1)
+        else
+            qcom_metabuild_id=$(grep -B1 "common" "${qcom_version_html}" | grep -v "common" | sed 's@<td>@@g; s@</td>@@g; s@[[:space:]]@@g')
+        fi
+    else
+        qcom_metabuild_id="FILE NOT FOUND"
+    fi
+
+    [[ -z "${qcom_metabuild_id}" ]] && qcom_metabuild_id="EMPTY"
+
+    echo "${qcom_metabuild_id}"
+}
+
+check_release_drive(){
+    df /u01/app/jenkins/releases/ &>/dev/null
+    return $?
+}
+
+get_fw_hal_target_hw_pattern(){
+    echo "(mdm9x(28|50)|sa(4|5)15m|imx8-(mek|colibri|xl-gm)|conmod)"
+}
+
+get_manifest_branch(){
+
+    local project=${1?project is required}
+    local base_version=${2?base_version is required}
+    local cas_target_hw=${3?cas_target_hw is required}
+    local refactoring=${4}
+
+    # Default value if nothing matches
+    local manifest_branch="${project}-${base_version}"
+    local remote="buic-scm:p1/project/${project}/manifest"
+
+    if [[ "${project}" == "lte-dev" ]]; then
+        manifest_branch="${base_version}"
+    elif [[ "${project}" == "conti-tvip-tresos" ]]; then
+        manifest_branch="TVIP_IMXEB_XL_V03.y"
+    elif [[ "${base_version}" == "framework-2.y" ]]; then
+        manifest_branch="${project}-${base_version}"
+    elif [[ -n "${refactoring}" ]] && [[ "${refactoring}" != "-" ]]; then
+        # In case of Refactoring
+        if [[ ${refactoring} =~ .*JENKINS.* ]]; then
+            manifest_branch="refs/tags/${refactoring}"
+        else
+            manifest_branch="${refactoring}"
+        fi
+    elif git ls-remote "${remote}" --exit-code &>/dev/null; then
+        # Try variants with CAS_TARGET_HW split
+        # While token, try the whole list rejoined, if fails remove the last element and repeat.
+        local branches
+        local tokens=(${cas_target_hw//-/ })    # Convert str to list to iterate
+        while [[ -n "${tokens[0]}" ]]; do
+            # Query remote for matching pattern
+            # If there's a match return the first match and sanitize the output
+            probe_branch=$(echo ${tokens[@]} | tr ' ' -)
+            pattern="^refs\/heads\/${project}-${probe_branch}-${base_version}$"
+            branches=($(git ls-remote --heads "${remote}" | awk 'match ($2,/'${pattern}'/) {print $2}'))
+            if [[ -n "${branches[0]}" ]]; then
+                manifest_branch=${branches[0]}
+                manifest_branch="${manifest_branch/refs\/heads\/}"
+                break
+            fi
+
+            # Remove last token
+            unset 'tokens[${#tokens[@]}-1]'
+        done
+    fi
+
+    echo "${manifest_branch}"
+} # get_manifest_branch
+
+get_token()
+{
+    local token=${1?token is required}
+    local filename=${2?filename is required}
+
+    local token_value
+
+    token_value=$(grep "^export ${token}=" "${filename}")
+    token_value="${token_value//export ${token}=/}"
+    token_value=(${token_value})  # Convert to array to check number of inputs
+
+    # Check if multiple token_value are declared
+    if [ "${#token_value[@]}" -eq 1 ]; then
+        token_value="${token_value[0]}"
+    elif [ "${#token_value[@]}" -ge 2 ]; then
+        token_value="${token_value[-1]}"
+        echo "WARNING: multiple ${token} declared, using last occurrence ${token_value}"
+    else
+        : # If token_value is empty fall back to the default value
+    fi
+
+    echo "${token_value}"
+}
+
+clean_broken_link(){
+    local base_pah=${1?base_pah is required}
+    local force=${2} # If enabled, skip link integrity check
+
+    if [[ -d "${base_pah}" ]]; then
+        echo "Checking for broken links in ${base_pah}"
+        pushd "${base_pah}"
+        for platform_overrides in $(ls -1); do
+            if [[ ! -e "${platform_overrides}" ]] || [[ -n "${force}" ]]; then
+                echo "> rm -v ${platform_overrides}"
+                rm -v "${platform_overrides}"
+            fi
+        done
+        popd
+    fi
+}
+
+restore_broken_manifest(){
+    local ret_code=0
+    local repo_git_dir=".repo/repo"
+    local manifest_dir=".repo/manifests"
+    local manifest_git_dir="${manifest_dir}/.git"
+    local repo_url
+    local repo_branch
+
+    repo_url=$(git --git-dir="${repo_git_dir}/.git" config --get remote.origin.url)
+    repo_branch=$(git --git-dir="${repo_git_dir}/.git" config --get branch.default.merge | sed 's@.*/@@')
+
+    # Delete previous version once the previous values were calculated
+    echo "> rm -rf ${repo_git_dir}"
+    rm -rf "${repo_git_dir}"
+
+    if [[ -d "${manifest_git_dir}" ]]; then
+        echo "Restoring broken manifest"
+        local remote=$(git --git-dir=${manifest_git_dir} config --get remote.origin.url)
+        local project=$(echo "${remote}" | cut -d/ -f3)
+        local manifest_branch=$(git --git-dir=${manifest_git_dir} config --get branch.default.merge | sed 's@.*/@@')
+
+        echo "> rm -rf ${manifest_dir}"
+        rm -rf "${manifest_dir}"
+
+        echo "repo_init ${project} ${manifest_branch} all ${repo_branch} ${repo_url}"
+        repo_init "${project}" "${manifest_branch}" all "${repo_branch}" "${repo_url}"
+        ret_code=$((ret_code + $?))
+
+        echo "repo_sync"
+        repo_sync
+
+        ret_code=$((ret_code + $?))
+    else
+        echo "ERROR: Project has not been initialized"
+        ret_code=1
+    fi
+
+    return "${ret_code}"
+}
+
+remove_local_tags(){
+  local workspace=${1:-.}         # Default to '.'
+  local parallel_jobs=${2:--j1}   # Default to -j1
+
+  local remove_local_tags_script="${workspace}/.launchers/linux/remove_local_tags.sh"
+
+  if [[ -f "${remove_local_tags_script}" ]]; then
+    echo "> repo forall ${parallel_jobs} -c '${remove_local_tags_script}'"
+    repo forall "${parallel_jobs}" -c "${remove_local_tags_script}"
+  else
+    echo "${remove_local_tags_script} is not available"
+  fi
+}
+
+check_forall_execution(){
+
+  local wrong_projects
+  local forall_status_file=$(mktemp /tmp/check_forall_execution.XXXXXXXXX)
+  local ret_code=0
+
+  # Dummy command to catch project errors while parsing references
+  repo forall -c ';' 2> "${forall_status_file}"
+
+  # Error recovery: this only works for the first occurence, if more than one project
+  if grep -iqE 'Project list error' "${forall_status_file}"; then
+
+    # If at least one error occurs leave track of it
+    let ret_code=1
+
+    echo "Incomplete projects found, restoring..."
+    wrong_projects=($(grep -ohE '^Project list error on project [^:]+' "${forall_status_file}" | awk '{print $NF}'))
+    echo "wrong_projects=${wrong_projects[*]}"
+    for project in "${wrong_projects[@]}"; do
+
+      local project_name=$(repo info "${project}" 2>> "${forall_status_file}" | grep 'Project:' | sed 's/.*: //g')
+      local mount_path=$(repo info "${project}" 2>> "${forall_status_file}" | grep 'Mount path:' | sed 's/.*: //g')
+
+      echo "Recovering: [${project}:${project_name:-UNKNOWN}] ${mount_path:-UNKNOWN}"
+      if [[ -n "${mount_path}" ]] && [[ "${mount_path}" != "/" ]]; then
+        echo "> rm -rf ${mount_path}"
+        rm -rf "${mount_path}"
+      else
+        echo ">> Unable to determine ${project} mount path"
+      fi
+
+      # Delete the .git project
+      echo "> rm -rf .repo/project-objects/${project}.git"
+      rm -rf  ".repo/project-objects/${project}.git"
+
+    done
+
+    # Once we finish with the cleanup run the command again. If it becomes recursive let the OS to kill it, otherwise we
+    # need to come up with a counter to limit the recursion.
+    check_forall_execution
+  fi
+
+  # Clean-up
+  [[ "${ret_code}" -eq 0 ]] && rm -f "${forall_status_file}"
+}
+
+get_telux_version(){
+  local base_directory=${1?base_directory is required}
+
+  local telux_version
+
+  if [[ -d "${base_directory}" ]]; then
+
+    # Depending on the release the version can be located at multiple sites
+    search_pattern_VERSION="."
+    search_pattern_VersionInfo_hpp="telux"
+
+    version_files=(VERSION VersionInfo.hpp)
+    for version_file in "${version_files[@]}"; do
+      telux_version_file=$(find "${base_directory}" -name "${version_file}" -type f| grep telux)
+      if [[ -f "${telux_version_file}" ]] && [[ -z "${telux_version}" ]]; then
+        eval search_pattern="\${search_pattern_${version_file/./_}}"
+        telux_version=$(grep -i "${search_pattern}" "${telux_version_file}" | awk '{print $NF}' | tr -d '"')
+      fi
+    done
+  else
+    telux_version="ERROR"
+  fi
+
+  echo "${telux_version:-UNKNOWN}"
+}
+
+is_new_google_test_package(){
+    local summary_reports_folder=${1?Summary reports folder is required}
+
+    # Check if directory exists
+    if [[ -d "${summary_reports_folder}" ]]; then
+
+        # Check for other reports in the directory
+        packages=($(ls "${summary_reports_folder}"/*.properties 2>/dev/null))
+
+        if [[ ${#packages[@]} -gt 0 ]]; then
+
+            for package in "${packages[@]}"; do
+
+                # Check for results in the reports (Lines, Functions and Branches)
+                coverages=($(grep -Eo "[0-9]+" "${package}"))
+                if [[ "$?" -ne 0 ]] || [[ ${#coverages[@]} -lt 3 ]]; then
+                    echo "ERROR: Report ${package} is empty or have missing results!"
+                    return 3
+                fi
+
+            done
+
+            # If there are no errors maybe this can be a new package
+            echo "WARNING: A new package was added and does not have a previous result of googletests"
+
+        else
+            echo "ERROR: There are no reports in the directory ${summary_reports_folder}"
+            return 2
+        fi
+
+    else
+        echo "ERROR: Directory ${summary_reports_folder} does not exist!, please ensure the directory is there"
+        return 1
+    fi
+
+}
+
+# Check for untracked files before compiling, if present delete all the tree
+clean_repo_workspaces() {
+    local untracked_files
+
+    # There are cases where artifacts are left behind by temporal patches
+    untracked_files=$(repo_status -j"$(nproc)")
+    if [[ -n "${untracked_files}" ]]; then
+        echo "Dirty area found:"
+        echo "${untracked_files}"
+        repo_reset_hard
+    else
+        echo "Clean area"
+    fi
+}
+
+# Print the last commit for each package
+current_revisions() {
+    local jobs=${1:--j1}   # Default to serial execution
+
+    echo "> repo forall ${jobs} -c 'echo INFO: \${REPO_PROJECT} : \${REPO_RREV} : \$(git log -1 --pretty=format:"%s")'"
+    repo forall ${jobs} -c 'echo INFO: ${REPO_PROJECT} : ${REPO_RREV} : $(git log -1 --pretty=format:"%s")'
+}
+
+check_remote_availability() {
+    local remote=${1?remote is required}
+    local ret_code=0
+
+    ssh -q -o ConnectTimeout=5 "${remote}" exit
+    ret_code=$((ret_code + $?))
+
+    return ${ret_code}
+}

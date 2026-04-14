@@ -1,0 +1,26 @@
+# *****************************************************************************
+# *
+# *   (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY
+# *   Any reproduction of this material without written consent from
+# *   Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *   Filename: BullseyeCoverageTargetExclusions
+# *
+# *   Description: List of packages to be excluded from compilation
+# *
+# *     This issue arose from incapability of the compiler gcc
+# *     /usr/bin/ld: i386:x86-64 architecture of input file
+# *     libcov-x86_64-linux-gnu.a(libcov-x86_64-linux-gnu.o)' is
+# *     incompatible  with i386 output
+# *
+# *   Revision History:
+# *
+# *   CR#    Author           Date          Description of Change(s)
+# *   -----  -------------    ----------    -----------------------------------
+# *   3928   A. Quintero      02/17/2016    Initial version
+# *****************************************************************************
+dbus
+eglibc
+conti-boot

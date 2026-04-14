@@ -1,0 +1,66 @@
+#!/bin/bash
+# *****************************************************************************
+# *
+# *  (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: api_html.lib
+# *
+# *  Description: Functions for formating diff.html
+# *
+# *****************************************************************************
+
+TABLE_FORMAT='
+<div class="d2h-file-list-wrapper">
+     <div class="d2h-file-list-header">
+         <span class="d2h-file-list-title">Files CHANGE (NUMBER)&nbsp&nbsp</span></div>
+         <a class="d2h-file-switch d2h-hide">hide</a>
+         <a class="d2h-file-switch d2h-show">show</a>
+     <div class="d2h-clear"></div>
+     <table class="d2h-file-list">
+    TABLE
+</table></div>
+'
+
+ADDED_FILE='    <tr class="d2h-file-list-line">
+       <td class="d2h-lines-added">
+         <span>&nbsp;ADDED</span>
+       </td>
+     </tr>
+'
+
+REMOVED_FILE='     <tr class="d2h-file-list-line">
+       <td class="d2h-lines-deleted">
+         <span>&nbsp;REMOVED</span>
+       </td>
+     </tr>
+'
+
+create_table(){
+    declare -a changed_files=("${!1}")            #e.g. removed[@] | added[@]
+    local change=${2}                             #e.g. "REMOVED" | "ADDED"
+    local api_path=${3}                           #e.g. ${PREVIOUS_API} | ${API_DIR}
+    local num=0
+    local TABLE=""
+    for changed_file in "${changed_files[@]}"; do
+                if [ "${changed_file: -2}" != ".h" ]; then
+                    files=($(ls "${api_path}/${changed_file#*: }"))
+                    for f in "${files[@]}"; do
+                        num=$((num+1))
+                        eval TABLE="\${TABLE}\${${change}_FILE/${change}/${changed_file#*: }/${f}}"
+                    done
+                else
+                    num=$((num+1))
+                    changed_file=${changed_file#*${api_path}}
+                    changed_file=${changed_file/: /\/}
+                    eval TABLE="\${TABLE}\${${change}_FILE/${change}/${changed_file}}"
+                fi
+    done
+    TABLE="${TABLE_FORMAT/TABLE/${TABLE}}"
+    eval TABLE="\${TABLE/CHANGE/${change,,}}"
+    TABLE="${TABLE/NUMBER/${num}}"
+    eval ${4}="\${TABLE}"
+}

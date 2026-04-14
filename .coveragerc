@@ -1,0 +1,6 @@
+[run]
+omit=*__init__.py
+    # omit any module definition
+    *__init__.py
+    # omit everthing in /usr
+    /usr/*

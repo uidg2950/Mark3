@@ -1,0 +1,257 @@
+#!/usr/bin/env bash
+# *****************************************************************************
+# *
+# *  (c) 2017-2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Script: qualcomm.lib
+# *
+# *****************************************************************************
+
+fermi_releases_pattern="(sa415m|sa515m)"
+
+calculate_chipset_target() {
+    local chipset=${1?chipset is required}
+
+    case "${chipset}" in
+    9x15) target="mdm9615" ;;
+    9x07) target="mdm9607" ;;
+    9x50) target="mdm9650" ;;
+    SDX24) target="sdxpoorwills-auto" ;;
+    sa415m) target="sa415m" ;;
+    SDX55) target="sdxprairie-auto" ;;
+    sa515m) target="sa515m" ;;
+    *) target="ERROR" ;;
+    esac
+
+    echo "${target}"
+}
+
+calculate_modem_tools() {
+    local repository=${1}
+
+    # Tools are presented in this order
+    # arm-rvct:ARMTOOLS:qcom-hexagon:qcom-idl-compiler
+    case "${repository}" in
+    mdm9650-le-2-?_amss_standard_oem)
+        tools="5.01-u3-b94:RVCT4:7.3.12:master"
+        ;;
+    mdm9607-le-?-0-1_amss_standard_oem)
+        tools="5.01-u3-b94:RVCT4:6.4.06:master"
+        ;;
+    mdm9615-le-5-5-1_amss_oem)
+        tools="4.1-r713:RVCT41:3.1.06:master"
+        ;;
+    sa415m-le-1-7_amss_standard_oem)
+        tools="5.01-u3-b94:RVCT4:8.2.07:master"
+        ;;
+    sa515m-le-2-0_amss_standard_oem)
+        tools="5.01-u3-b94:RVCT5:8.3.05:master"
+        ;;
+    *)
+        tools="ERROR"
+        ;;
+    esac
+
+    echo "${tools}"
+}
+
+function fetch_revision() {
+    local workarea=$1
+    local remote=$2
+    local reference=$3
+
+    [ ! -d "${workarea}" ] && mkdir -p "${workarea}"
+
+    pushd "${workarea}" >/dev/null
+    where_am_i=$(pwd)
+    [[ ! -d .git ]] && git init --quiet
+
+    # FIXME: check for more than 1 remote
+    [[ "$(git remote | grep -c origin)" -ne 1 ]] && git remote add origin "${remote}"
+
+    git fetch origin "${reference}" --quiet
+    git reset -q --hard FETCH_HEAD
+    popd >/dev/null
+
+    echo "${where_am_i}"
+}
+
+get_qualcomm_buildid() {
+    local subsystem=${1:-apps}
+    local apss_buildid
+
+    if [[ -r about.html ]]; then
+        apss_buildid=$(grep -B1 "${subsystem}" about.html | grep "LE" | sed 's@<td>@@g; s@</td>@@g; s@[[:space:]]@@g')
+        # Remove the revision (last token)
+        let delimiter=$(echo -n "${apss_buildid}" | sed 's/[^-]//g' | wc -c)
+        apss_buildid=$(echo "${apss_buildid}" | cut -d'-' -f1-${delimiter})
+    else
+        apss_buildid="ERROR"
+    fi
+
+    echo "${apss_buildid}"
+}
+
+set_dl_dir() {
+    local dl_dir="/u01/app/jenkins/builds/poky/downloads"
+    mkdir -p "${dl_dir}"
+    echo "${dl_dir}"
+}
+
+set_sstate_dir() {
+    local sstate_dir="/u01/app/jenkins/builds/poky/sstate-cache"
+    mkdir -p "${sstate_dir}"
+    echo "${sstate_dir}"
+}
+
+git_clean() {
+    # Remove ignored files
+    echo "> git clean --quiet -Xfd"
+    git clean --quiet -Xfd
+
+    # Remove untacked files, even .repo needs to be excluded so the repo init gets executed
+    echo "> git clean --quiet -xffd --exclude='.launchers'"
+    git clean --quiet -xffd --exclude='.launchers'
+}
+
+install_repo() {
+    local python_version
+    local repo_url
+
+    repo_url="https://storage.googleapis.com/git-repo-downloads/repo"
+
+    # Older repo for legacy Python 2 systems
+    # If you're using an older system without Python 3.6+, try downloading an older version of the
+    # Repo Launcher that still supports Python 2.7. This won't work indefinitely but might help
+    # until your system is upgraded.
+    python_version=$(python -c 'import sys; print(sys.version_info.major)')
+    [[ "${python_version}" -eq "2" ]] && repo_url="${repo_url}-1"
+
+    mkdir -pv "${HOME}/bin"
+    set -x; curl -v "${repo_url}" > "${HOME}/bin/repo"; set +x
+    chmod a+rx "${HOME}/bin/repo"
+
+    # Validate download
+    [[ ! -s "${HOME}/bin/repo" ]] && echo "ERROR: ${HOME}/bin/repo file is empty"
+
+    # Make it available
+    export PATH="${HOME}/bin:${PATH}"
+
+    # Print available version
+    which repo
+}
+
+
+package_artifacts() {
+    local repository=${1?repository is required}    # Indicates if its fermi based
+    local package=${2?package is required}          # Name of the project to be exported
+
+    local console_latest    # Holds the latest build execution to retrieve run-time data
+    local package_info_file # Holds the run-time configuration for the package
+    local patches_tmp       # Holds the copy of the packages to be in the tarball
+
+    # Do not interfere with the poky process
+    local MACHINE
+    local DISTRO
+    local PF                # package name and includes all version and revision numbers
+    local BUILD             # Intermediate compilation artifacts
+    local PATCHES
+    local DESTINATION       # Where components are installed by the do_install task
+    local RECIPE_SYSROOT    # Used in case of a fresh build
+    local SYSROOT_DESTDIR   # Used in case of a Shared State build
+    local DEPLOY_DIR_IMAGE
+
+    # Source the environment to access poky/bitbake
+    pushd poky || { echo "poky directory is not available"; return 1; }
+
+        # Empty all the input arguments, this makes oe build fail otherwise.
+        while (( "$#" )); do
+            shift
+        done
+
+        # Bootstrap the framework
+        . build/conf/set_bb_env.sh
+
+        # Check for bitbake presence
+        if [[ -z "$(command -v bitbake)" ]]; then
+            echo "ERROR: bitbake not found"
+            return 1
+        fi
+    popd
+
+    # Calculate the MACHINE based on a previous compilation
+    console_latest=$(find poky/build/tmp-glibc/log -name 'console-latest.log' -print -quit)
+    if [[ "${repository}" =~ ${fermi_releases_pattern} ]] && [[ -r "${console_latest}" ]]; then
+        MACHINE=$(sed -nE 's/MACHINE .*"([^"]+)"/\1/p' "${console_latest}")
+        DISTRO=$(sed -nE 's/DISTRO .*"([^"]+)"/\1/p' "${console_latest}")
+
+        package_info_file=$(mktemp "/tmp/package_info_${package}.XXXXXXX")
+
+        # Make bitbake available
+        MACHINE="${MACHINE}" DISTRO="${DISTRO}" bitbake -e "${package}" > "${package_info_file}"
+
+        # SOURCES
+        PF=$(sed -nE 's/^PF="([^"]+)"/\1/p' "${package_info_file}")
+        BUILD=$(sed -nE 's/^B="([^"]+)"/\1/p' "${package_info_file}")
+        DESTINATION=$(sed -nE 's/^D="([^"]+)"/\1/p' "${package_info_file}")
+        RECIPE_SYSROOT=$(sed -nE 's/^RECIPE_SYSROOT="([^"]+)"/\1/p' "${package_info_file}")
+        SYSROOT_DESTDIR=$(sed -nE 's/^SYSROOT_DESTDIR="([^"]+)"/\1/p' "${package_info_file}")
+
+        # DESTINATIONS
+        DEPLOY_DIR_IMAGE=$(sed -nE 's/^DEPLOY_DIR_IMAGE="([^"]+)"/\1/p' "${package_info_file}")
+
+        if [[ -d "${SYSROOT_DESTDIR}" ]]; then
+
+            echo -e "\nPackaging ${package} artifacts\n"
+
+            DEPLOY_DIR_PACKAGE="${DEPLOY_DIR_IMAGE}/${PF}"
+            mkdir -pv "${DEPLOY_DIR_PACKAGE}"
+
+            for sysroot in "${BUILD}" "${DESTINATION}" "${RECIPE_SYSROOT}" "${SYSROOT_DESTDIR}"; do
+
+                # Silently continue
+                [[ ! -d "${sysroot}" ]] && { echo "Skip ${suffix}"; continue; }
+
+                # Append the kind of sysroot
+                suffix=$(basename "${sysroot}")
+
+                echo -e "\n${suffix}\n"
+                pushd "${sysroot}"
+                    echo "> tar -czf ${DEPLOY_DIR_PACKAGE}/${PF}_${suffix}.tar.gz ."
+                    tar -czf "${DEPLOY_DIR_PACKAGE}/${PF}_${suffix}.tar.gz" .
+                popd
+            done
+
+            # Patches need first to be translated as they are represented in symlinks
+            echo -e "\nPackaging ${package} patches\n"
+
+            PATCHES="${BUILD}/patches"
+            if [[ -d "${PATCHES}" ]]; then
+                patches_tmp=$(mktemp -d "/tmp/${package}_patches.XXXXXXX")
+                for patch_file in "${PATCHES?}"/*.patch; do
+                    patch_file_path=$(realpath "${patch_file}")
+                    cp -v "${patch_file_path}" "${patches_tmp}" ;
+                done
+
+                pushd "${patches_tmp}"
+                    echo "> tar -czf ${DEPLOY_DIR_PACKAGE}/${PF}_patches.tar.gz ."
+                    tar -czf "${DEPLOY_DIR_PACKAGE}/${PF}_patches.tar.gz" .
+                popd
+                rm -rf "${patches_tmp}"
+            else
+                echo "Patch directory is not available at: ${PATCHES}"
+            fi
+        else
+            echo "SYSROOT_DESTDIR has not been generated: ${SYSROOT_DESTDIR}"
+        fi
+
+        # Cleanup
+        rm "${package_info_file}"
+    else
+        echo "Unable to find console-latest.log"
+    fi
+}

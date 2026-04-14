@@ -1,0 +1,366 @@
+#!/usr/bin/env bash
+# ******************************************************************************
+# *
+# *  (c) 2017-2021 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: pipeline.lib
+# *
+# *  Description:
+# *
+# *
+# *****************************************************************************
+
+#files to be preserved when cleaning document drive
+previous_stage_files=("line_versions.txt" "tp_external_doc.zip")
+clean_document_drive()
+{
+    local release_id=${1?release_id is mandatory}
+    local baseline_name=${2?baseline_name is mandatory}
+    local dry_run=$3
+
+    local baseline_doc_dir="/u01/app/jenkins/documents/${release_id}/${baseline_name}"
+    if [[ -d "${baseline_doc_dir}" ]]; then
+        if [[ -z "${dry_run}" ]]; then
+            backup_files "${baseline_doc_dir}" "${baseline_name}"
+            clean_drive "${baseline_doc_dir}"
+            restore_files "${baseline_doc_dir}" "${baseline_name}"
+        fi
+    else
+        mkdir -p "${baseline_doc_dir}"
+    fi
+
+    # Return value
+    echo "${baseline_doc_dir}"
+}
+
+clean_build_drive()
+{
+    local job_name=${1?job_name is required}
+    local dry_run=${2}
+
+    local build_share="/u01/app/jenkins/builds/DSU/${job_name}"
+    if [[ -z "${dry_run}" ]]; then
+        if [[ -d "${build_share}" ]]; then
+            clean_drive "${build_share}" "${dry_run}"
+        else
+            mkdir -p "${build_share}"
+            touch "${build_share}/.keep"
+        fi
+    fi
+    ret_code=$?
+
+    # Return value
+    echo "${build_share}"
+    return ${ret_code}
+}
+
+clean_drive()
+{
+    local remote_drive=${1?remote_drive  is required}
+    local dry_run=$2
+
+    local ret_code=0
+
+    pushd "${remote_drive}" >/dev/null
+    ERASE=($(ls -1 "${remote_drive}"))
+    for FILE in "${ERASE[@]}"; do
+        if [[ -z "${dry_run}" ]]; then
+            rm -rf "${FILE}" 2>/dev/null
+            ret_code=$((ret_code + $?))
+        fi
+    done
+    popd >/dev/null
+
+    return ${ret_code}
+}
+
+copy_modem_elf(){
+    local workspace=${1?workspace is needed}
+    local build_share=${2?build_share is needed}
+    local dry_run=${3}
+
+    local modem_compressed_elf="modem_elf.tar.gz"
+
+    local modem_dir="${workspace}/package/qualcomm/qcom-modem"
+    if [[ ! -d "${modem_dir}" ]]; then
+        echo "modem_dir: ${modem_dir} does not exist"
+        return 1
+    fi
+
+    # The search happens in two levels in case multiple modem_proc directories exist
+    local modem_elf_dirs=($(find "${modem_dir}" -type d -name ms))
+
+    # Sanity
+    if [[ -z "${modem_elf_dirs[0]}" ]]; then
+        echo "copy_modem_elf: No ELF directories are available"
+        return 1
+    fi
+
+    # Look through all ms directories and create a local area containing al ELFs to be packaged
+    # This prints 'realpath: missing operand' when no *.elf files are found
+    modem_elf_files=($(find "${modem_elf_dirs[@]}" -iname '*.elf' -print0 | xargs -0 realpath --relative-base "${modem_dir}"))
+    if [[ -n "${modem_elf_files[0]}" ]]; then
+        pushd "${modem_dir}"
+            echo "${dry_run:+[DRY RUN] } tar -czvf ${workspace}/${modem_compressed_elf} ${modem_elf_files[*]}"
+            [[ -z "${dry_run}" ]] && tar -czvf "${workspace}/${modem_compressed_elf}" "${modem_elf_files[@]}"
+
+            echo "${dry_run:+[DRY RUN] } cp -rv ${workspace}/${modem_compressed_elf} ${build_share}"
+            [[ -z "${dry_run}" ]] && cp -rv "${workspace}/${modem_compressed_elf}" "${build_share}"
+        popd
+    else
+        echo "No files available for ELF storage"
+    fi
+}
+
+# The function searches inside the modem build directory and stages
+# QShrink v3 and QShrink v4 files.
+copy_modem_qshrink(){
+    local workspace=${1?workspace is needed}
+    local destination=${2?destination is needed}
+    local dry_run=${3}
+
+    local modem_dir="${workspace}/package/qualcomm/qcom-modem"
+    local modem_compressed_qshrink="modem_qshrink.tar.gz"
+
+    # Define scope
+    local modem_proc_directories=()
+    local modem_qshrink_files=()
+
+    # Sanity checks: if the build does not contain a modem directory end early,
+    # further verifications will check the integrity of the area
+    if [[ ! -d "${modem_dir}" ]]; then
+        echo "> ${FUNCNAME}: ${modem_dir} not enabled for this release"
+        return 0
+    fi
+
+    # Find and stop at the first occurrence
+    modem_proc_directories=($(find "${modem_dir}" -name modem_proc -type d -print -quit))
+    if [[ ! -d "${modem_proc_directories[0]}" ]]; then
+        echo "> ${FUNCNAME}: ${modem_proc_directories[0]} does not exist"
+        return 1
+    fi
+
+    for modem_proc_dir in "${modem_proc_directories[@]}"; do
+        pushd "${modem_proc_dir}" || return 2
+            # Check compilation did indeed happened
+            if [[ -d './build/ms/bin' ]]; then
+                # QShrink v3: msg_hash.txt || QShrink v4: *.qsr4
+                modem_qshrink_files+=($(find . -name 'msg_hash.txt' -o -iname '*.qsr4'))
+
+                # Process output
+                if [[ -n "${modem_qshrink_files[0]}" ]]; then
+                    # TAR and compress all matches
+                    echo "${dry_run:+[DRY RUN] } tar -czf ${workspace}/${modem_compressed_qshrink} ${modem_qshrink_files[*]}"
+                    if [[ -z "${dry_run}" ]]; then
+                        tar -czf "${workspace}/${modem_compressed_qshrink}" "${modem_qshrink_files[@]}"
+                    fi
+                    # Store the results
+                    echo "${dry_run:+[DRY RUN] } cp -rv ${workspace}/${modem_compressed_qshrink} ${destination}"
+                    if [[ -z "${dry_run}" ]]; then
+                        cp -rv "${workspace}/${modem_compressed_qshrink}" "${destination}"
+                    fi
+                else
+                    echo "> ${FUNCNAME}: No files available for QShrink storage"
+                    return 1
+                fi
+            else
+                echo "> ${FUNCNAME}: no build has been performed"
+            fi
+        popd || return 2
+    done  # modem_proc_directories
+}
+
+copy_elfs(){
+    local workspace=${1?workspace is needed}
+    local build_share=${2?build_share is needed}
+    local dry_run=${3}
+
+    local elfs_compressed="${workspace}/qcom-bsp.tar.gz"
+    local qcom_base="${workspace}/package/qualcomm"
+    local qcom_dirs=($(ls -1 "${qcom_base}"))
+
+    # Delete previous occurrences
+    rm -rf "${elfs_compressed?}"
+
+    for qcom_dir in "${qcom_dirs[@]}"; do
+
+        # Exclude modem from the search as it has its own packaging option
+        [[ "${qcom_dir}" == "qcom-modem" ]] && continue
+
+        elf_dir="${qcom_base}/${qcom_dir}"
+        if [[ -d "${elf_dir}" ]]; then
+            pushd "${elf_dir}"
+                elf_files=($(find . -iname '*.elf'))
+                [[ -n "${elf_files[0]}" ]] && tar ravf "${elfs_compressed}" "${elf_files[@]}"
+            popd
+        else
+            echo "${elf_dir} does not exist"
+        fi
+    done
+
+    if [[ -f "${elfs_compressed}" ]]; then
+        if [[ -z "${dry_run}" ]]; then
+            echo "cp -rv ${elfs_compressed} ${build_share}"
+            cp -rv "${elfs_compressed}" "${build_share}"
+        fi
+    else
+        echo "No elf files available"
+    fi
+}
+
+copy_kw_kb(){
+    local workspace=${1?workspace is needed}
+    local build_share=${2?build_share is needed}
+    local dry_run=${3}
+
+    local compressed="klocwork_kb.tar.gz"
+    local klocwork_dir="${workspace}/klocwork"
+
+    if [[ -d "${klocwork_dir}" ]]; then
+        kb_files+=($(find "${klocwork_dir}" -iname '*.kb'))
+    else
+        echo "${klocwork_dir} does not exist"
+    fi
+
+    if [ -e "${kb_files[0]}" ]; then
+        echo "${dry_run:+[DRY RUN] }tar -czf ${workspace}/${compressed} ${kb_files[*]}"
+        echo "${dry_run:+[DRY RUN] }cp -rv ${workspace}/${compressed} ${build_share}"
+        if [[ -z "${dry_run}" ]]; then
+            tar -czf "${workspace}/${compressed}" "${kb_files[@]}"
+            cp -rv "${workspace}/${compressed}" "${build_share}"
+        fi
+    else
+        echo "No KB files available"
+    fi
+}
+
+copy_vmlinux(){
+    local workspace=${1?workspace is needed}
+    local build_share=${2?build_share is needed}
+    local dry_run=${3}
+
+    local vmlinux_compressed="${workspace}/vmlinux.tar.gz"
+
+    # Define a set of search directories for the linux compilation
+    local ret_code=0
+    local vmlinux_files=()
+    local search_directories=(
+        "${workspace}/release/fs/devel/boot/"
+        "${workspace}/package/opensource/linux"
+    )
+
+    # Delete previous executions
+    rm -f "${vmlinux_compressed}"
+
+    for search_dir in "${search_directories[@]}"; do
+
+        if [[ ! -d "${search_dir}" ]]; then
+            echo "${FUNCNAME}: ${search_dir} does not exist"
+            continue
+        fi
+
+        pushd "${search_dir}"
+            vmlinux_files=($(find ./* -maxdepth 1 -iname 'vmlinux*'))
+            echo "${dry_run:+[DRY RUN] }tar ravf ${vmlinux_compressed} ${vmlinux_files[*]}"
+            if [[ -z "${dry_run}" ]]; then
+                tar ravf "${vmlinux_compressed}" "${vmlinux_files[@]}"
+                ret_code=$((ret_code + $?))
+            fi
+        popd
+    done
+
+    local counter=$(tar -tf "${vmlinux_compressed}" 2>/dev/null | wc -l)
+    if [[ "${counter}" -gt 0 ]]; then
+        echo "Found [${counter}] artifacts to be achieved"
+
+        echo "${dry_run:+[DRY RUN] }cp -rv ${vmlinux_compressed} ${build_share}"
+        if [[ -z "${dry_run}" ]]; then
+            cp -rv "${vmlinux_compressed}" "${build_share}"
+            ret_code=$((ret_code + $?))
+        fi
+    fi
+
+    return "${ret_code}"
+}
+
+copy_fs_tarball(){
+    local workspace=${1?workspace is needed}
+    local build_share=${2?build_share is needed}
+    local baseline_name=${3?baseline_name is needed}
+    local dry_run=${4}
+
+    local fs_compressed="${baseline_name}-fs.tar.gz"
+    local release_fs_dir="${workspace}/release/fs"
+
+    # Sanity
+    if [[ ! -d "${release_fs_dir}" ]]; then
+        echo "copy_fs_tarball: ${release_fs_dir} does not exist"
+        return 1
+    fi
+
+    local release_fs=$(dirname "${release_fs_dir}")
+    pushd "${release_fs}"
+        echo "tar -czf ${fs_compressed} fs/"
+        tar -czf "${fs_compressed}" "fs/"
+
+        if [ -z "${dry_run}" ]; then
+            [ ! -d "${build_share}/release" ] && mkdir -p "${build_share}/release"
+            echo "cp -v ${fs_compressed} ${build_share}/release/"
+            cp -v "${fs_compressed}" "${build_share}/release/"
+        fi
+        [[ -e "${fs_compressed}" ]] && rm -f "${fs_compressed}"
+    popd
+}
+
+compress_images(){
+    local workspace=${1?workspace is needed}
+    local dry_run=${2}
+
+    local images_dir
+    local algorithm='.tar.gz'
+    local flavor="devel"
+    local page_sizes=("2K" "4K")
+
+    for page_size in "${page_sizes[@]}"; do
+        images_dir="${workspace}/release/images/${flavor}/${page_size}"
+        echo "${dry_run:+[DRY RUN] }Compressing ${page_size} Images..."
+
+        if [[ ! -d "${images_dir}" ]]; then
+            echo "${page_size} images directory: ${images_dir} does not exist"
+            continue
+        fi
+
+        pushd "${images_dir}"
+        echo "${dry_run:+[DRY RUN] }tar --remove-files -czvf ${images_dir}/images${algorithm} ./*"
+        if [[ -z "${dry_run}" ]]; then
+            tar --remove-files -czvf "${images_dir}/images${algorithm}" ./*
+        fi
+        popd
+    done
+}
+
+backup_files(){
+    local doc_dir=${1?doc_dir is needed}
+    local baseline=${2?baseline is needed}
+
+    for previous_stage_file in "${previous_stage_files[@]}"; do
+        if [[ -f "${doc_dir}/${previous_stage_file}" ]]; then
+            cp "${doc_dir}/${previous_stage_file}" "${previous_stage_file}_${baseline}"
+        fi
+    done
+}
+
+restore_files(){
+    local doc_dir=${1?doc_dir is needed}
+    local baseline=${2?baseline is needed}
+
+    for previous_stage_file in "${previous_stage_files[@]}"; do
+        if [ -f "${previous_stage_file}_${baseline}" ]; then
+            mv "${previous_stage_file}_${baseline}" "${doc_dir}/${previous_stage_file}" 2>/dev/null
+        fi
+    done
+}

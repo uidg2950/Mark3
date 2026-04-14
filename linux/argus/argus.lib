@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# *****************************************************************************
+# *
+# *  (c) 2020 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  File: argus.lib
+# *
+# *  Description: Provide methods to use Artifactory in Argus project.
+# *
+# *****************************************************************************
+# Globals
+export artifacts_dir="Argus/Releases"
+
+bail(){
+    echo "Error: $*"
+    exit 1
+}
+
+# Public: Setting up the needed variables and preconditions for artifactory.
+artifactory_init(){
+    # Inputs
+    local artifactory_server=${1?artifactory_server is needed}
+    local repository=${2?repository is needed}
+    local folder=${3?folder is needed}
+
+    # Locals
+    local credentials="${HOME}/.credentials/artifactory"
+
+    # Perform credentials verification
+    if [[ ! -f "${credentials}" ]]; then
+        echo "Credentials not found"
+        return 1
+    fi
+
+    token=$(grep "${USER}" "${credentials}")
+
+    # Defaults
+    export ARTIFACTORY_SERVER="${artifactory_server}"
+    export ARTIFACTORY_URL="${ARTIFACTORY_SERVER}/${repository}/${folder}"
+    export ARTIFACTORY_USER="${USER}"
+    export ARTIFACTORY_TOKEN="${token}"
+}
+
+# Public: Search an artifact in artifactory by sha1 of the artifact.
+search_artifact_by_sha1(){
+    # Inputs
+    local checksum=${1?checksum is needed}
+    local file_path=${2?file_path is needed}
+
+    local result
+    local return_code=0
+    local filename
+
+    filename="$(basename "${file_path}")"
+    echo "Searching ${filename} in Artifactory"
+    result=$(curl -s -u "${ARTIFACTORY_TOKEN?}" -X GET "${ARTIFACTORY_SERVER?}/api/search/checksum?sha1=${checksum}")
+
+    # If 'uri' is present in the json response return a positive result
+    echo "${result}" | grep -q 'uri'
+    return_code=$?
+
+    return "${return_code}"
+}
+
+# Public: Upload an artifact in artifactory.
+upload_artifact(){
+    local file_path=${1?file_path is needed}
+
+    local ret_code
+    local target        # Relative path in the server
+
+    if [[ -f "${file_path}" ]]; then
+        target=$(realpath "${file_path}" --relative-to="${PWD}")
+        result=$(curl -u "${ARTIFACTORY_TOKEN?}" -X PUT "${ARTIFACTORY_URL}/${target}" -T "${file_path}" | grep uri)
+        ret_code=$?
+   else
+        ret_code=$?
+    fi
+
+    # Return URLS
+    echo "${result}"
+
+    return "${ret_code}"
+}
+
+# Public: Delete an artifact in artifactory.
+delete_artifact(){
+    local file_to_delete=${1?filename is needed}
+
+    local ret_code
+
+    curl -v -u "${ARTIFACTORY_TOKEN?}" -X DELETE "${ARTIFACTORY_URL}/${file_to_delete}"
+    ret_code=$?
+
+    [[ "${ret_code}" -ne 0 ]] && echo "Something went wrong uploading ${file_to_delete}"
+
+    return "${ret_code}"
+}

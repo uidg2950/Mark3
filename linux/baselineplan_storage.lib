@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# ******************************************************************************
+# *
+# *  (c) 2024 - 2025 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: baselineplan_storage.lib
+# *
+# *  Description: Handles operations with Release Plan storage
+# *
+# *****************************************************************************
+
+# Globals
+export BASELINEPLAN_URL='http://qh00380vmx.qh.us.int.automotive-wan.com:8000/api/baselineplan/?'
+export BASELINEPLAN_TIMEOUT=30 # in seconds
+export BASELINEPLAN_MAX_RETRIES=3

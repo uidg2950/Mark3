@@ -1,0 +1,315 @@
+#!/bin/bash
+# *****************************************************************************
+# *
+# *  (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
+# *
+# *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
+# *  Any reproduction of this material without written consent from
+# *  Continental Automotive Systems, Inc. is strictly forbidden.
+# *
+# *  Filename: modem.lib
+# *
+# *  Description:
+# *
+# *
+# *
+# *  Revision History:
+# *
+# *  CR#    Author           Date          Description of Change(s)
+# *  -----  -------------    ----------    ------------------------------------
+# *         A. Quintero      01/26/2016    Init version
+# *****************************************************************************
+copy_artifact_helper(){
+    local source=${1?source is required}
+    local dest=${2?dest is required}
+    if [ -d "${source}" ]; then
+        echo "$(basename ${b}) directory was created"
+        mkdir -p "${dest}"
+    else
+        cp -v "${source}" "${dest}" 2>/dev/null
+    fi
+}
+
+commit_modem_release(){
+    local modem_bin_repo=${1?modem_bin_repo is required}
+    local upstream=${2?upstream is required}
+    local modem_string=${3?modem_string is required}
+    local qcom_metabuild_string=${4?qcom_metabuild_string is required}
+
+    local workspace
+    local base_branch="${upstream}"
+    local ret_code=0
+    local modem_bin_dir="modem-bin"
+
+    workspace=$(pwd)
+
+    # Check if 'upstream' branch is present in the remote directory
+    # If not use the greatest and latest
+    local release_branches=$(git ls-remote --heads "${modem_bin_repo}" | awk '{print $2}' 2>/dev/null | sort --sort=version)
+    release_branches="${release_branches//refs\/heads\/}"
+    if [ "$(echo ${release_branches} | grep -c -w ${upstream})" != "1" ]; then
+        local base_branch="master"
+        echo "Not exact match for ${upstream}, using '${base_branch}'"
+
+        # Check if 'master' is defined
+        pattern="(^|\s)${base_branch}($|\s)"
+        [[ ! "${release_branches}" =~ ${pattern} ]] && unset base_branch
+    fi
+
+    # In case base_branch is not set clone without branch parameter
+    # Otherwise clone with the value of base_branch prefixed with a '-b'
+    echo "git clone ${base_branch:+-b $base_branch} ${modem_bin_repo} ${modem_bin_dir}"
+    git clone ${base_branch:+-b $base_branch} "${modem_bin_repo}" "${modem_bin_dir}"
+    ret_code=$((ret_code + $?))
+
+    pushd "${modem_bin_dir}"
+
+        # if the master branch not exists, create the master branch.
+        if [[ -z "${base_branch}" ]]; then
+            base_branch="master"
+            echo "> git commit --allow-empty -m 'Initial empty repository'"
+            git commit --allow-empty -m 'Initial empty repository'
+            echo "> git push origin HEAD:refs/heads/${base_branch}"
+            git push origin HEAD:refs/heads/${base_branch}
+            ret_code=$((ret_code + $?))
+        fi
+
+        echo "> Clean current work area"
+        rm -rfv ${workspace}/${modem_bin_dir}/*
+
+        echo "> Add modem artifacts"
+
+        # Due to differences on the installation structure
+
+        if [[ "${CAS_TARGET_HW}" =~ mdm9x(28|40|50) ]]; then
+            cutter=4
+            sub_level="modem"
+        else
+            cutter=3
+            sub_level=""
+            # sa(4|5)15m releases also need to propagate sectools/create_ubifs.sh
+            # which falls out of boot/modem/*, making unable to locate with previous logic
+            cutter_extra=2
+        fi
+
+        # Reading the rpm list of installed files ( and save )
+        local bld_build_dir=${workspace}/.build
+        local bld_script_dir=${workspace}/tools/build/scripts
+
+        qcm_files=$(
+        source "${bld_build_dir}/env-target"
+        source "${bld_script_dir}/misc/rpm"
+        rpm_files 'qcom-modem-devel' | cut -d "/" -f${cutter}-
+        )
+
+        # Creating structure and copying files
+        for b in ${qcm_files}; do
+            copy_artifact_helper "${workspace}/release/fs/devel/boot/${sub_level}/${b}" "${workspace}/${modem_bin_dir}/${b}"
+        done
+
+        # Instead of hardcoding again to include specific artifacts e.g. under /sectools,
+        # it is preferible to query rpm and filter all already installed related to /boot/modem
+        # This allows new-Installed artifacts to be propagated without update this logic
+        if [[ "${cutter_extra}" ]]; then
+            qcm_files=$(
+            source "${bld_build_dir}/env-target"
+            source "${bld_script_dir}/misc/rpm"
+            rpm_files 'qcom-modem-devel' | cut -d "/" -f${cutter_extra}- | grep -Ev '^boot/modem'
+            )
+
+            # Creating structure and copying files
+            for b in ${qcm_files}; do
+                copy_artifact_helper "${workspace}/release/fs/devel/${sub_level}/${b}" "${workspace}/${modem_bin_dir}/${b}"
+            done
+        fi
+
+        git add -A -v
+        ret_code=$((${ret_code}+$?))
+
+        # Check for previous baselines
+        git log origin/${base_branch} --oneline | grep ${modem_string}
+        if [ $? -eq 1 ]; then
+            echo "git commit -m \"${modem_string}: ${qcom_metabuild_string}\""
+            git commit -m "${modem_string}: ${qcom_metabuild_string}"
+            ret_code=$((${ret_code}+$?))
+
+            # Check for previous tags
+            local remote_tags=$(git ls-remote --tags "${modem_bin_repo}" | awk '{print $2}')
+            remote_tags="${remote_tags//refs\/tags\/}"
+            if [[ ! ${remote_tags} =~ .*${modem_string}.* ]]; then
+                echo "git tag ${modem_string}"
+                git tag "${modem_string}"
+            else
+                echo "Tag is already present on ${modem_bin_repo}"
+            fi
+        else
+            echo "Baseline is already present on ${modem_bin_repo}"
+        fi
+    popd
+    return ${ret_code}
+}
+
+push_modem_release(){
+    local modem_bin_repo=$1
+    local upstream=$2
+    local modem_string=$3
+    local qcom_metabuild_string=$4
+
+    local workspace=$(pwd)
+    local base_branch="${upstream}"
+    local ret_code=0
+
+    pushd modem-bin
+    # Check if 'upstream' branch is present in the remote directory
+    # If not use the greatest and latest
+    local release_branches=$(git ls-remote --heads "${modem_bin_repo}" | awk '{print $2}' 2>/dev/null | sort --sort=version)
+    release_branches="${release_branches//refs\/heads\/}"
+    if [[ ! ${release_branches} =~ .*${upstream}.* ]]; then
+        local base_branch="master"
+        echo "Not exact match for ${upstream}, using '${base_branch}'"
+    fi
+
+    # Check for previous baselines
+    git log origin/${base_branch} --oneline | grep "${modem_string}"
+    if [ $? -eq 1 ]; then
+        echo "git push --quiet origin ${base_branch}:${upstream}"
+        git push --quiet origin ${base_branch}:${upstream}
+
+        # Check for previous tags
+        local remote_tags=`git ls-remote --tags "${modem_bin_repo}" | awk '{print $2}'`
+        remote_tags="${remote_tags//refs\/tags\/}"
+        if [[ ! ${remote_tags} =~ .*${modem_string}.* ]]; then
+            echo "git push origin ${modem_string}"
+            git push origin "${modem_string}"
+        else
+            echo "Tag is already present on ${modem_bin_repo}"
+        fi
+    else
+        echo "Baseline is already present on ${modem_bin_repo}"
+    fi
+
+    popd
+
+    if [ -d "${workspace}/modem-bin" ]; then
+        echo "Removing staging location for modem-bin directory"
+        rm -rf "${workspace}/modem-bin"
+    fi
+}
+
+approved_modem_push(){
+    local variant=${1}
+    local approved
+    if [ -z "${variant}" ]; then
+        # All mainline release are approved to push
+        approved="yes"
+    elif [[ "${variant}" =~ -aivc* ]]; then
+        # Stability line
+        approved="yes"
+    elif [[ "${variant}" =~ -sa*15m-rc ]]; then
+        # sa415m-rxxxx.x-3.y
+        approved="yes"
+    elif [[ "${variant}" =~ -rc ]]; then
+        # sa415m-rc-3.y,
+        # otp-mdm9x28-rc-2.64.1.y
+        # otp-mdm9x50-rc-2.y
+        approved="yes"
+    elif [[ "${variant}" =~ -sa415m ]]; then
+        # sa415m-2.y
+        approved="yes"
+    elif [[ "${variant}" =~ -sa515m ]]; then
+        # otp-sa515-le-2-1-3.y,
+        # otp-sa515-3.y,
+        # otp-sa515m-le-2-1-sop*-3.y
+        approved="yes"
+    elif [[ "${variant}" =~ (-ramses)?-sop ]]; then
+        # otp-mdm9x50-sop1-2.y
+        # otp-mdm9x50-sop-2.y
+        approved="yes"
+    elif [[ "${variant}" =~ -hmc ]]; then
+        # otp-mdm9x28-hmc-2.y
+        # otp-mdm9x28-hmc-rc-2.y
+        approved="yes"
+    elif [[ "${variant}" =~ -le-2-4 ]]; then
+        # otp-mdm9x28-le-2-4-2.y
+        approved="yes"
+    elif [[ "${variant}" =~ -ngecall ]]; then
+        # otp-mdm9x28-ngecall-aivc-2.y
+        # otp-mdm9x28-ngecall-toyota-2.y
+        approved="yes"
+    elif [[ "${variant}" =~ S260086 ]]; then
+        # Volvo madness
+        approved="yes"
+    else
+        approved=
+    fi
+    echo "${approved}"
+}
+
+update_svn(){
+    local workspace=${1?workspace is required}
+
+    # Sanity checks
+    [ -d "${workspace}" ] || (echo "Unable to locate workspace ${workspace}"; return 1)
+    local manifest_file="${workspace}/.repo/manifest.xml"
+    local config_file=$(find $workspace/project -type f -not \( -path ".git/*" -prune \) \
+    -name "qcom-modem.config" -print -quit 2>/dev/null)
+
+    if [ ! -f $manifest_file ] || [ ! -f $config_file ]; then
+        echo "Warning: Unable to locate ${manifest_file} or ${config_file}. Modem svn was not updated."
+        return 1
+    fi
+
+    echo "Running SVN increment main mechanism"
+    echo "config_file=${config_file}"
+    local vars=$(cat "$config_file")
+    local flag=$(echo "${vars}" | grep -e "^SVN_INCREMENT_FLAG=" | cut -d= -f2)
+    local svn_num=$(echo "${vars}" | grep -e "^SVN=" | cut -d= -f2)
+    local commit_msg=
+
+    if [ -z "${flag}" ] || [ -z "${svn_num}" ]; then
+        echo "Warning: Unable to update modem svn, missing SVN_INCREMENT_FLAG or SVN num"
+        return 1
+    fi
+
+    if [ "${svn_num}" -gt 0 ]; then
+        if [ "$flag" == TRUE ]; then
+            svn_num=$((10#${svn_num} + 1))
+            svn_num=$(printf "%02d" $svn_num)
+            commit_msg="SVN increase active. Increasing svn number to ${svn_num}"
+            echo "sed -i \"s/^SVN=.*/SVN=${svn_num}/\" $config_file"
+            sed -i "s/^SVN=.*/SVN=${svn_num}/" "$config_file"
+            [ $? -ne 0 ] && return 1
+        else
+            commit_msg="On-Hold for increase SVN number for one time, just switching flag."
+            echo "sed -i 's/^SVN_INCREMENT_FLAG=.*/SVN_INCREMENT_FLAG=TRUE/' $config_file"
+            sed -i 's/^SVN_INCREMENT_FLAG=.*/SVN_INCREMENT_FLAG=TRUE/' "$config_file"
+            [ $? -ne 0 ] && return 1
+        fi
+        echo "$commit_msg"
+    else
+        echo "No updates done for modem svn. State is On-Hold."
+        return 1
+    fi
+
+    echo "Committing and pushing changes to main..."
+    # Get revision of p1/project/otp/main from main manifest
+    local main_project="p1\/project\/otp\/main"
+    local main_revision=$(cat "$manifest_file" | awk -v RS= "/$main_project/" \
+    | grep revision | cut -d= -f2 | sed "s/\"//g")
+    main_revision="${main_revision:-master}" # Use master as default revision
+    echo "Using \"${main_revision}\" as upstream branch"
+
+    pushd "${workspace}/project"
+        git diff
+        git add -A -v
+        [ $? -ne 0 ] && echo "Unable to add files for changes in main" && return 1
+
+        echo "git commit -m \"Automated SVN increase\" -m \"${commit_msg}\""
+        git commit -m "Automated SVN increment" -m "${commit_msg}"
+        [ $? -ne 0 ] && echo "Unable to commit changes for main" && return 1
+
+        echo "git push origin HEAD:refs/heads/${main_revision}"
+        git push origin HEAD:refs/heads/$main_revision
+        [ $? -ne 0 ] && echo "Unable to push changes for main" && return 1
+    popd
+}

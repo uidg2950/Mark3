@@ -1,0 +1,2 @@
+COVFILE=/data/Bullseye/test.cov
+COVERR=/data/Bullseye/error.log
