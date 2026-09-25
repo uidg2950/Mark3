@@ -69,7 +69,7 @@ else
 fi
 
 BUILD_SHARE=$(clean_build_drive "${JOB_NAME}" dry_run)
-
+DEVEL_SHARE="/u01/app/jenkins/releases/${RELEASE_ID}/${NEW_VERSION}-devel/klockwork/"
 header1 "Calculated values"
 echo "KLOCWORK_BUILD=${KLOCWORK_BUILD}"
 BUILD_SCRIPT="${WORKSPACE}/.launchers/linux/KWMark.sh"
@@ -82,6 +82,17 @@ RET_CODE=0
 echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${KLOCWORK_PROJECT} ${KLOCWORK_BUILD} ${KLOCWORK_SERVER} ${RELEASE_ID} ${PUSH_RESULTS} ${CAS_TARGET_HW} ${BASE_VERSION}\""
 ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${KLOCWORK_PROJECT} ${KLOCWORK_BUILD} ${KLOCWORK_SERVER} ${RELEASE_ID} ${PUSH_RESULTS} ${CAS_TARGET_HW} ${BASE_VERSION}"
 RET_CODE=$?
+
+header1 "Create destination folders"
+
+echo "mkdir -p ${BUILD_SHARE}"
+mkdir -p ${BUILD_SHARE}
+
+echo "mkdir -p ${DEVEL_SHARE}"
+mkdir -p ${DEVEL_SHARE}
+
+echo "mkdir -p ${DEVEL_SHARE}/logs"
+mkdir -p ${DEVEL_SHARE}/logs
 
 ARTIFACTS=(klocwork)
 for ARTIFACT in "${ARTIFACTS[@]}"; do
@@ -99,7 +110,7 @@ for ARTIFACT in "${ARTIFACTS[@]}"; do
 done
 
 # Upload and create a tarball
-copy_kw_kb "${WORKSPACE}" "${BUILD_SHARE}" "${DRY_RUN}"
+copy_kw_kb "${WORKSPACE}" "${DEVEL_SHARE}" "${DRY_RUN}"
 
 # Calculate the artifacts
 ARTIFACTS="klocwork_kb.tar.gz"
@@ -110,8 +121,8 @@ fi
 header1 "copying logs"
 if [ -d "${WORKSPACE}/logs" ]; then
     if [ -z "${DRY_RUN}" ]; then
-        echo "rsync -av --exclude=\".*\" ${WORKSPACE}/logs ${BUILD_SHARE}"
-        rsync -av --exclude=".*" "${WORKSPACE}/logs" "${BUILD_SHARE}"
+        echo "rsync -av --exclude=\".*\" ${WORKSPACE}/logs ${DEVEL_SHARE}/logs"
+        rsync -av --exclude=".*" "${WORKSPACE}/logs" "${DEVEL_SHARE}/logs"
         RET_CODE=$((RET_CODE + $?))
     fi
 else

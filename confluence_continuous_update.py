@@ -60,17 +60,17 @@ def main():
     branches = get_remote_live_branches(branches, releases)
     calculate_deviations(branches, sub_manifests, manifest_dic, jobs_projects, covered, deviations)
 
-    util.header2('Submit new manifest changes to gerrit')
-    submit_manifests(deviations, jobs_projects, manifest_dic, jobs_config)
-
-    util.header2('Notify updates')
-    notify_updates(deviations, send_to)
-
     util.header2('Generate HTML report')
     html_content = generate_html(jobs_projects, confluence_page_title)
 
     util.header2('Writing to confluence')
     write_confluence(confluence_page_title, html_content, jenkins_job_projects=jobs_projects)
+
+    util.header2('Submit new manifest changes to gerrit')
+    submit_manifests(deviations, jobs_projects, manifest_dic, jobs_config)
+
+    util.header2('Notify updates')
+    notify_updates(deviations, send_to)
 
 
 if __name__ == '__main__':

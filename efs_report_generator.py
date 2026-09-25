@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# * (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -16,7 +16,6 @@
 import os
 import sys
 
-from cmlib.util.util import DEFAULT_GERRIT_SERVER_SUFFIX
 from cmlib.util import util, shared_drive
 from cmlib.notification.notify import ReportNotification
 
@@ -36,13 +35,8 @@ gerrit_event_type = sys.argv[6]
 send_to = sys.argv[7]
 
 efs_files = r"\\{}\builds\DSU\HTP_MODEM_EFS_BUILD\{}\{}".format(shared_drive, gerrit_change_number, gerrit_patchset_number)
-patchset_url = "https://buic-scm-{}.automotive-wan.com:8443/#/c/{}/{}".format(
-    DEFAULT_GERRIT_SERVER_SUFFIX,
-    gerrit_change_number,
-    gerrit_patchset_number)
-link_branch = r"https://buic-scm-{}.automotive-wan.com:8443/gitweb?p=p1%2Fpackage%2Fqualcomm%2Fqcom-mdm9x15-modem-efs-bin.git;a=shortlog;h=refs%2Fheads%2F{}".format(
-    DEFAULT_GERRIT_SERVER_SUFFIX,
-    gerrit_branch)
+patchset_url = "https://buic-scm-dpk.contiwan.com:8443/#/c/{}/{}".format(gerrit_change_number,gerrit_patchset_number)
+link_branch = r"https://buic-scm-dpk.contiwan.com:8443/gitweb?p=p1%2Fpackage%2Fqualcomm%2Fqcom-mdm9x15-modem-efs-bin.git;a=shortlog;h=refs%2Fheads%2F{}".format(gerrit_branch)
 
 util.header("Generating document")
 if gerrit_event_type == "change-merged":

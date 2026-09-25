@@ -18,7 +18,7 @@ import sys
 
 from cmlib.confluence.util import calculate_deviations, download_manifests, generate_html
 from cmlib.confluence.util import get_jenkins_jobs, get_remote_live_branches, submit_manifests
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.util import util
 from cmlib.util.git import get_branches
 
@@ -66,7 +66,7 @@ def main():
     html_content = generate_html(jenkins_job_projects, confluence_page_title)
 
     util.header2('Writing to confluence')
-    write_artifactory(confluence_page_title, html_content)
+    write_confluence(confluence_page_title, html_content)
 
     util.header2('Submit new manifest changes to gerrit')
     submit_manifests(unmatched_projects, jenkins_job_projects, manifest_dic, jenkins_job_definition)

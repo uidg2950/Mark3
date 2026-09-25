@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -19,7 +19,9 @@ WORKSPACE=${1}
 RELEASE_ID=${2}
 BASELINE_NAME=${3}
 CAS_TARGET_HW=${4}
-PREVIOUS_BUILD=${5}
+FLAVOR=${5}
+PREVIOUS_BUILD=${6}
+
 
 echo "Import ${WORKSPACE}/.launchers/linux/common.lib library"
 source ${WORKSPACE}/.launchers/linux/common.lib
@@ -27,6 +29,7 @@ echo "Import ${WORKSPACE}/.launchers/linux/base.lib library"
 source ${WORKSPACE}/.launchers/linux/base.lib
 
 # Prepare environment
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
 JOB_NAME=$(basename ${WORKSPACE} | cut -d@ -f1)
 BASELINE_BLD_DIR="/u01/app/jenkins/builds/DSU/${JOB_NAME}"
 PREVIOUS_BUILD_DIR="${BASELINE_BLD_DIR}/${PREVIOUS_BUILD}"
@@ -124,8 +127,8 @@ fi
 
 if [ -d "${WORKSPACE}/release/images" ]; then
     header1 "CREATE BANNER DELTA IMAGE"
-    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} ${BANNER_SUFFIX} true"
-    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} ${BANNER_SUFFIX} true
+    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} ${BANNER_SUFFIX} true ${PROD_STR}"
+    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} ${BANNER_SUFFIX} true ${PROD_STR}
 
     if [ "${RELEASE_ID}" == "otp-ipth-1.y" ]; then
 
@@ -149,8 +152,8 @@ if [ -d "${WORKSPACE}/release/images" ]; then
                         echo "sed -i 's/\"Linux\"/\"Linux-UP\"/g' ${UTS_FILE}"
                         sed -i 's/"Linux"/"Linux-UP"/g' ${UTS_FILE}
 
-                        echo "ssh -tt localhost \"cd ${WORKSPACE} && make CAS_TARGET_HW=${CAS_TARGET_HW}\""
-                        ssh -tt localhost "cd ${WORKSPACE} && make CAS_TARGET_HW=${CAS_TARGET_HW}"
+                        echo "ssh -tt localhost \"cd ${WORKSPACE} && make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}\""
+                        ssh -tt localhost "cd ${WORKSPACE} && make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
                         BANNER_CHANGED=true
                     fi
                 fi
@@ -205,8 +208,8 @@ if [ -d "${WORKSPACE}/release/images" ]; then
 
         export PATH=$PATH:/usr/bin:/sbin
         header2 "MAKE image${IMG_SZ}"
-        echo "make image${IMG_SZ}"
-        make "image${IMG_SZ}"
+        echo "make image${IMG_SZ} ${PROD_STR}"
+        make "image${IMG_SZ}" ${PROD_STR}
 
         for image in "${IMAGES[@]}"; do
             cp -v ${WORKSPACE}/release/images/devel/2K/${image} ${UP_10M_DIR}/new_files
@@ -217,15 +220,15 @@ if [ -d "${WORKSPACE}/release/images" ]; then
             echo "sed -i 's/\"Linux-UP\"/\"Linux\"/g' ${UTS_FILE}"
             sed -i 's/"Linux-UP"/"Linux"/g' ${UTS_FILE}
 
-            echo "ssh -tt localhost \"cd ${WORKSPACE} && make CAS_TARGET_HW=${CAS_TARGET_HW}\""
-            ssh -tt localhost "cd ${WORKSPACE} && make CAS_TARGET_HW=${CAS_TARGET_HW}"
+            echo "ssh -tt localhost \"cd ${WORKSPACE} && make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}\""
+            ssh -tt localhost "cd ${WORKSPACE} && make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
         fi
         echo "sed -i '/delta_file/d' ${WORKSPACE}/tools/build/scripts/install-prodfs"
         sed -i '/delta_file/d' ${WORKSPACE}/tools/build/scripts/install-prodfs
 
         export PATH=$PATH:/usr/bin:/sbin
-        echo "make ${CAS_TARGET}"
-        make ${CAS_TARGET}
+        echo "make ${PROD_STR} ${CAS_TARGET}"
+        make ${PROD_STR} ${CAS_TARGET}
     fi
 else
     echo "Directory ${WORKSPACE}/release/images is not available"

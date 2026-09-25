@@ -19,7 +19,7 @@ import os
 import sys
 from datetime import datetime
 
-from cmlib.confluence.util import write_artifactory, download_manifests
+from cmlib.confluence.util import write_confluence, download_manifests
 from cmlib.documents.package_owner_report import report_deviations
 from cmlib.repo.manifest import Manifest
 from cmlib.repo.project import Project
@@ -108,7 +108,7 @@ def main():
         # Confluence connection
         #
         util.header2('Writing to confluence')
-        write_artifactory(report_name, html_content)
+        write_confluence(report_name, html_content)
 
         # Assessment on Package Owner quality
         report_deviations(report_document, send_to)

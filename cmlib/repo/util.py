@@ -2,8 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2016-2025 Continental Automotive Systems, Inc., all rights reserved
-# *  Copyright 2025 AUMOVIO. All rights reserved.
+# * (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -248,28 +247,19 @@ def get_branch_priority_map():
     """
     branch_priority_list = [
         'otp-imx8-3.y',
+        'otp-imx8-sa515m-3.y',
         'otp-imx8-sa515m-le-2-1-3.y',
+        'otp-sa515m-3.y',
         'otp-sa415m-3.y',
         'otp-sa515m-le-2-1-3.y',
+        'otp-sa515m-thick-le-2-1-3.y',
         'otp-host-3.y',
         'otp-toolchain-imx8-3.y',
         'otp-mdm9x28-2.y',
-        'otp-mdm9x28-le-2-4-2.y',
-        'otp-mdm9x28-le-2-4-2.34.y',
         'otp-mdm9x50-2.y',
-        'otp-sa415m-sop-3.y',
-        'otp-sa415m-sop2-3.y',
-        'otp-sa415m-sop3-3.y',
-        'otp-sa415m-sop4-3.y',
-        'otp-sa515m-le-2-1-sop-3.y',
-        'otp-sa515m-le-2-1-sop2-3.y',
-        'otp-imx8-sa515m-le-2-1-sop-3.y',
-        'otp-imx8-sa515m-le-2-1-sop2-3.y',
         'otp-mdm9x28-2.50.2.y',
         'otp-mdm9x28-2.64.1.y',
         'otp-mdm9x28-2.69.0.y',
-        'otp-mdm9x28-ngecall-toyota-2.y',
-        'otp-mdm9x28-ngecall-aivc-2.y',
         'otp-mdm9x50-sop1-2.y',
         'otp-mdm9x50-sop-2.y',
         'otp-mdm9x28-aivc-2.y',
@@ -278,39 +268,12 @@ def get_branch_priority_map():
         'otp-ipth-1.y',
         'otp-1.30.2.y',
         'otp-1.13.y',
-        # Integration lines
-        'otp-sa515m-le-2-1-r00750.1-3.y',
-        #'otp-sa415m-r00180.4-3.y',
-        'otp-mdm9x28-2.64.1.16.y',
-        'otp-mdm9x28-r00041.1a-2.50.2.y',
-        'otp-mdm9x28-r00242.1-2.y',
-        'otp-mdm9x28-r16830.1-2.69.0.y',
-        'otp-mdm9x28-r16864.1-2.69.0.y',
-        'otp-mdm9x28-le-2-4-r00165.3-2.y',
-        'otp-mdm9x28-le-2-4-r00155.1-2.y',
-        'otp-mdm9x28-r16830.1-2.64.1.y',
-        'otp-mdm9x28-hmc-r16839.6-2.y',
-        'otp-imx8-sa515m-le-2-1-r00750.1-3.y',
-        #'otp-imx8-r00180.4-3.y',
-        'otp-imx8-5.4.70-2.3.11-3.y',
-        'otp-mdm9x50-r00260.1-2.y',
-        'otp-mdm9x50-r15123.2-sop-2.y',
-        'otp-mdm9x50-r15134.1-sop-2.y',
         'otp-host-bionic-beaver-3.y',
-        'otp-host-focal-fossa-3.y',
-        'otp-host-glib-3.y',
-        'otp-host-glib-nxp-3.y',
-        'otp-host-glib-qc-3.y',
-        # Release Candidate lines for baseline + fix
-        'otp-sa415m-rc-3.y',
-        'otp-sa515m-le-2-1-rc-3.y',
-        'otp-imx8-sa515m-le-2-1-rc-3.y',
-        'otp-mdm9x28-rc-2.50.2.y',
-        'otp-mdm9x28-rc-2.64.1.y',
-        'otp-mdm9x50-rc-2.y',
-        # temporal specific CI Integration line for Tensor
-        'tensor-gm-otp-sa515m-le-2-1-c3-3.y',
-        'tensor-ramses-otp-sa515m-le-2-1-sop3-3.y',
+        # Integration lines
+        'otp-sa415m-r00110.1-3.y',
+        'otp-mdm9x28-2.64.1.16.y',
+        'otp-mdm9x28-r01503.2-2.50.2.y',
+        'otp-imx8-r00110.1-3.y',
     ]
     branch_priority_map = {release: index for index, release in enumerate(branch_priority_list)}
     return branch_priority_map
@@ -321,7 +284,7 @@ REVERT_PATTERN = re.compile('This reverts commit')
 # this matches LETTERS-DIGITS[, ]:
 TICKET_PATTERN = re.compile(r'^[A-Z0-9]+-[1-9]\d*([\s,]+\w+-[1-9]\d*)*\s*:', re.IGNORECASE)
 LEGACY_TICKET_PATTERN = re.compile(r'ticket[-_]id:', re.IGNORECASE)
-BUILD_OPTIONS_PATTERN = re.compile(r'flags:', re.IGNORECASE)
+BUILD_OPTIONS_PATTERN = re.compile(r'flags\s*:', re.IGNORECASE)
 SYNERGY_TICKET_PATTERN = re.compile(r'([a-zA-Z]+_*[a-zA-Z]+#\d+)')
 
 

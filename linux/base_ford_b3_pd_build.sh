@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2017 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2017-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -28,27 +28,30 @@ export BASE_VERSION=${3}
 export BASELINE_NAME=${4}
 export OTP_BASELINE=${5}
 export CAS_TARGET_HW=${6}
-export UPDATE_BANNER=${7}
-export BUILD_RPM=${8}
-export BUILD_CLOBBER=${9}
-export PUSH_RESULTS=${10}
-export PREVIOUS_VERSION=${11}
-export EXTERNAL_PACKAGE=${12}
-export EXTERNAL_BRANCH=${13}
-export RELEASE_ID=${14}
+export FLAVOR=${7}
+export UPDATE_BANNER=${8}
+export BUILD_RPM=${9}
+export BUILD_CLOBBER=${10}
+export PUSH_RESULTS=${11}
+export PREVIOUS_VERSION=${12}
+export EXTERNAL_PACKAGE=${13}
+export EXTERNAL_BRANCH=${14}
+export RELEASE_ID=${15}
 
 echo "Import external libraries"
 source ${WORKSPACE}/.launchers/linux/base.lib
 source ${WORKSPACE}/.launchers/linux/common.lib
 source ${WORKSPACE}/.launchers/linux/modem.lib
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 14 ]; then
+if [ "$#" -lt 7 ] || [ "$#" -gt 15 ]; then
     bail "Illegal number of parameters: $#"
 fi
 
 if [ "${BUILD_RPM}" == "false" ] && [ "${PUSH_RESULTS}" == "true" ]; then
     bail "Building RPM is required to PUSH RESULTS"
 fi
+
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
 
 # SCRIPT VARIABLES
 JOB_NAME=$(basename ${WORKSPACE} | cut -d@ -f1)
@@ -89,6 +92,7 @@ echo "BASELINE_NAME:        ${BASELINE_NAME}"
 echo "PREVIOUS_BASELINE     ${PREVIOUS_BASELINE}"
 echo "OTP_BASELINE:    	    ${OTP_BASELINE}"
 echo "CAS_TARGET_HW:        ${CAS_TARGET_HW}"
+echo "FLAVOR:               ${FLAVOR}"
 echo "UPDATE_BANNER:        ${UPDATE_BANNER}"
 echo "BUILD_RPM:            ${BUILD_RPM}"
 echo "BUILD_CLOBBER:        ${BUILD_CLOBBER}"
@@ -99,7 +103,7 @@ echo "RELEASE_DIR:          ${RELEASE_DIR}"
 echo "MANIFEST_DIR:         ${MANIFESTS_DIR}"
 echo "QCOM_BOOT_DIR:        ${QCOM_BOOT_DIR}"
 echo "QCOM_BSP_DIR:         ${QCOM_BSP_DIR}"
-echo "MODEM_DIR:       ${MODEM_DIR}"
+echo "MODEM_DIR:            ${MODEM_DIR}"
 echo "BANNER_FILE:          ${BANNER_FILE}"
 echo
 echo "bld_version_number=${bld_version_number}"
@@ -185,12 +189,12 @@ cat "${WORKSPACE}/${JOB_NAME}.properties"
 
 header2 "CLOBBER WORK AREA"
 if [ "${BUILD_CLOBBER}" == "false" ]; then
-    echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make clean CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 else
     export PATH=$PATH:/usr/bin:/sbin
-    echo "make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
     RET_CODE=$((${RET_CODE} + $?))
     [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to make clobber"
 fi
@@ -234,8 +238,8 @@ repo manifest -r  > build_manifest.xml
 
 header2 "MAKE pull and compile latest"
 export PATH=$PATH:/usr/bin:/sbin
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-make CAS_TARGET_HW=${CAS_TARGET_HW}
+echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$((${RET_CODE} + $?))
 
 header2 "Populate package list"
@@ -247,11 +251,11 @@ if [ ${RET_CODE} -eq 0 ]; then
         header1 "UPDATING BANNER"
         if [ "${BUILD_CLOBBER}" == "false" ]; then
             # If conti-fs was nos built we won't have the correct timestap
-            echo "make conti-fs"
-            make conti-fs
+            echo "make conti-fs ${PROD_STR}"
+            make conti-fs ${PROD_STR}
         fi
-            echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false"
-            bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false
+            echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}"
+            bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}
     fi
 
     # Appends for Ford's banner.
@@ -273,13 +277,13 @@ if [ ${RET_CODE} -eq 0 ]; then
 
     header2 "Building EXTERNAL PACKAGE"
         export PATH=$PATH:/usr/bin:/sbin
-        echo "make conti-dcm-clobber V=1"
-        make conti-dcm-clobber V=1
-        echo "make conti-drsensor-clobber V=1"
-        make conti-drsensor-clobber V=1
-	    echo "make  V=1"
-	    make conti-drsensor V=1
-        make conti-dcm V=1
+        echo "make conti-dcm-clobber ${PROD_STR} V=1"
+        make conti-dcm-clobber ${PROD_STR} V=1
+        echo "make conti-drsensor-clobber ${PROD_STR} V=1"
+        make conti-drsensor-clobber ${PROD_STR} V=1
+	    echo "make ${PROD_STR} V=1"
+	    make conti-drsensor ${PROD_STR} V=1
+        make conti-dcm ${PROD_STR} V=1
         RET_CODE=$?
     fi
 
@@ -290,8 +294,8 @@ if [ ${RET_CODE} -eq 0 ]; then
      if [ ${RET_CODE} -eq 0 ]; then
          header2 "MAKE image"
          export PATH=$PATH:/usr/bin:/sbin
-         echo "make image V=1"
-         make image V=1
+         echo "make image ${PROD_STR} V=1"
+         make image ${PROD_STR} V=1
          RET_CODE=$((${RET_CODE} + $?))
       else
           bail "unable to fetch modem images ret_code=${RET_CODE}"
@@ -302,7 +306,7 @@ if [ ${RET_CODE} -eq 0 ]; then
         # version will be detected and cause warning during compilation and run
         # time.
         header2 "Check for multiple kernel presence"
-        check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW}
+        check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW} ${FLAVOR}
         RET_CODE=$((${RET_CODE} + $?))
 
      if [ ${RET_CODE} -eq 0 ]; then

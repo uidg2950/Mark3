@@ -17,7 +17,7 @@
 from functools import reduce
 
 from cmlib.confluence.heatmap import HEADER, ROW_TEMPLATE
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.django.query import DjangoQuery
 from cmlib.util.util import html_template, confluence_css_style, COMMIT_HASH_PATTERN
 
@@ -55,7 +55,7 @@ def main():
         tr_lines += ROW_TEMPLATE.format(**args)
 
     html_content = html_template.format(header=HEADER, rows=tr_lines, style=confluence_css_style)
-    write_artifactory(page_name, html_content)
+    write_confluence(page_name, html_content)
 
 
 if __name__ == '__main__':  # pragma: no cover

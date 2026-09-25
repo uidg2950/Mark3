@@ -108,8 +108,10 @@ copy_modem_elf(){
             echo "${dry_run:+[DRY RUN] } tar -czvf ${workspace}/${modem_compressed_elf} ${modem_elf_files[*]}"
             [[ -z "${dry_run}" ]] && tar -czvf "${workspace}/${modem_compressed_elf}" "${modem_elf_files[@]}"
 
-            echo "${dry_run:+[DRY RUN] } cp -rv ${workspace}/${modem_compressed_elf} ${build_share}"
-            [[ -z "${dry_run}" ]] && cp -rv "${workspace}/${modem_compressed_elf}" "${build_share}"
+            echo "${dry_run:+[DRY RUN] } rsync -avh ${workspace}/${modem_compressed_elf} ${build_share}  &&" \
+                                   " rsync -avhc ${workspace}/${modem_compressed_elf} ${build_share}"
+            [[ -z "${dry_run}" ]] && rsync -avh "${workspace}/${modem_compressed_elf}" "${build_share}"  && \
+                                    rsync -avhc "${workspace}/${modem_compressed_elf}" "${build_share}"
         popd
     else
         echo "No files available for ELF storage"
@@ -159,9 +161,11 @@ copy_modem_qshrink(){
                         tar -czf "${workspace}/${modem_compressed_qshrink}" "${modem_qshrink_files[@]}"
                     fi
                     # Store the results
-                    echo "${dry_run:+[DRY RUN] } cp -rv ${workspace}/${modem_compressed_qshrink} ${destination}"
+                    echo "${dry_run:+[DRY RUN] } rsync -avh ${workspace}/${modem_compressed_qshrink} ${destination} &&" \
+                                                 "rsync -avhc ${workspace}/${modem_compressed_qshrink} ${destination}"
                     if [[ -z "${dry_run}" ]]; then
-                        cp -rv "${workspace}/${modem_compressed_qshrink}" "${destination}"
+                        rsync -avh "${workspace}/${modem_compressed_qshrink}" "${destination}" && \
+                           rsync -avhc "${workspace}/${modem_compressed_qshrink}" "${destination}"
                     fi
                 else
                     echo "> ${FUNCNAME}: No files available for QShrink storage"
@@ -172,6 +176,52 @@ copy_modem_qshrink(){
             fi
         popd || return 2
     done  # modem_proc_directories
+}
+
+# The function copy km_lite headers and TZ application
+copy_trustzone(){
+    local workspace=${1?workspace is needed}
+    local destination=${2?destination is needed}
+
+    local tz_dir="${workspace}/package/qualcomm/qcom-tz/SA515M_tz"
+    local trustzone_images_dir="trustzone_images"
+    local securemsm_dir="${workspace}/package/qualcomm/qcom-bsp/SA515M_apps/apps_proc/security/securemsm"
+    local km_lite_dir="km_lite"
+    local tz_uncompressed="tz_images.tar"
+
+    pushd "${tz_dir}" || return 1
+        if [[ -d "${trustzone_images_dir}" ]]; then
+          tar -cf "${workspace}/${tz_uncompressed}" "${trustzone_images_dir}"
+        else
+          echo "> ${FUNCNAME}: ${trustzone_images_dir} folder not found"
+        fi
+    popd || return 1
+    pushd "${securemsm_dir}" || return 1
+        if [[ -d "${km_lite_dir}" ]]; then
+          tar -rf "${workspace}/${tz_uncompressed}" "${km_lite_dir}"
+        else
+          echo "> ${FUNCNAME}: ${km_lite_dir} folder not found"
+        fi
+    popd || return 1
+    pushd "${workspace}" || return 1
+      gzip ${tz_uncompressed}
+    popd || return 1
+}
+
+# The function copy debug_symbols for Continental packages
+copy_debug_symbols(){
+    local workspace=${1?workspace is needed}
+    local build_share=${2?build_share is needed}
+
+    local ds_dir="${workspace}" #can be probably changed to workspace/.build/debug_symbols but right now creation of archive is part of strip-compress
+    local ds_file="${ds_dir}/debug_symbols.tar.gz"
+
+    if [ -e ${ds_file} ]; then
+      echo "rsync -avh ${ds_file} ${build_share} && rsync -avhc ${ds_file} ${build_share}"
+      rsync -avh "${ds_file}" "${build_share}" && rsync -avhc "${ds_file}" "${build_share}"
+    else
+      echo "debug symbols not present"
+    fi
 }
 
 copy_elfs(){
@@ -204,8 +254,8 @@ copy_elfs(){
 
     if [[ -f "${elfs_compressed}" ]]; then
         if [[ -z "${dry_run}" ]]; then
-            echo "cp -rv ${elfs_compressed} ${build_share}"
-            cp -rv "${elfs_compressed}" "${build_share}"
+            echo "rsync -avh ${elfs_compressed} ${build_share} && rsync -avhc ${elfs_compressed} ${build_share}"
+            rsync -avh "${elfs_compressed}" "${build_share}" && rsync -avhc "${elfs_compressed}" "${build_share}"
         fi
     else
         echo "No elf files available"
@@ -228,10 +278,12 @@ copy_kw_kb(){
 
     if [ -e "${kb_files[0]}" ]; then
         echo "${dry_run:+[DRY RUN] }tar -czf ${workspace}/${compressed} ${kb_files[*]}"
-        echo "${dry_run:+[DRY RUN] }cp -rv ${workspace}/${compressed} ${build_share}"
+        echo "${dry_run:+[DRY RUN] }rsync -avh ${workspace}/${compressed} ${build_share}/${compressed} &&" \
+                                    "rsync -avhc ${workspace}/${compressed} ${build_share}/${compressed}"
         if [[ -z "${dry_run}" ]]; then
             tar -czf "${workspace}/${compressed}" "${kb_files[@]}"
-            cp -rv "${workspace}/${compressed}" "${build_share}"
+            rsync -avh "${workspace}/${compressed}" "${build_share}/${compressed}" && \
+               rsync -avhc "${workspace}/${compressed}" "${build_share}/${compressed}"
         fi
     else
         echo "No KB files available"
@@ -277,9 +329,9 @@ copy_vmlinux(){
     if [[ "${counter}" -gt 0 ]]; then
         echo "Found [${counter}] artifacts to be achieved"
 
-        echo "${dry_run:+[DRY RUN] }cp -rv ${vmlinux_compressed} ${build_share}"
+        echo "${dry_run:+[DRY RUN] }rsync -avh ${vmlinux_compressed} ${build_share} && rsync -avhc ${vmlinux_compressed} ${build_share}"
         if [[ -z "${dry_run}" ]]; then
-            cp -rv "${vmlinux_compressed}" "${build_share}"
+            rsync -avh "${vmlinux_compressed}" "${build_share}" && rsync -avhc "${vmlinux_compressed}" "${build_share}"
             ret_code=$((ret_code + $?))
         fi
     fi
@@ -309,8 +361,8 @@ copy_fs_tarball(){
 
         if [ -z "${dry_run}" ]; then
             [ ! -d "${build_share}/release" ] && mkdir -p "${build_share}/release"
-            echo "cp -v ${fs_compressed} ${build_share}/release/"
-            cp -v "${fs_compressed}" "${build_share}/release/"
+            echo "rsync -avh ${fs_compressed} ${build_share}/release/ && rsync -avhc ${fs_compressed} ${build_share}/release/"
+            rsync -avh "${fs_compressed}" "${build_share}/release/" && rsync -avhc "${fs_compressed}" "${build_share}/release/"
         fi
         [[ -e "${fs_compressed}" ]] && rm -f "${fs_compressed}"
     popd
@@ -349,7 +401,8 @@ backup_files(){
 
     for previous_stage_file in "${previous_stage_files[@]}"; do
         if [[ -f "${doc_dir}/${previous_stage_file}" ]]; then
-            cp "${doc_dir}/${previous_stage_file}" "${previous_stage_file}_${baseline}"
+            rsync -avh "${doc_dir}/${previous_stage_file}" "${previous_stage_file}_${baseline}" && \
+               rsync -avhc "${doc_dir}/${previous_stage_file}" "${previous_stage_file}_${baseline}"
         fi
     done
 }

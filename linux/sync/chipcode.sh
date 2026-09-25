@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -38,7 +38,7 @@ case "${REPOSITORY}" in
         ;;
 esac
 ORGANIZATION="continental-automotive-${SUFFIX}"
-CHIPCODE="https://qpm-git.qualcomm.com/home2/git/${ORGANIZATION}"
+CHIPCODE="https://chipcode.qti.qualcomm.com/${ORGANIZATION}"
 BUIC_QCOM_BASE="p1/package/qualcomm"
 BUIC_QCOM_REPO="${BUIC_QCOM_BASE}/${REPOSITORY}.git"
 CODEX_REPO=`echo p1/package/qualcomm/${REPOSITORY}.git | tr '/' '-'`
@@ -124,26 +124,12 @@ if [ 0 -eq 1 ]; then
 
     if [[ ${REPOSITORY} =~ mdm9650-le-2-1 ]]; then
         header2 "PUSH HEADS"
-        echo "time git -c core.askpass=false push --all codex -v"
-        PUSH_START=$(date +%s)
-        time git -c core.askpass=false push --all codex -v
+        echo "git -c core.askpass=false push --all codex -v"
+        git -c core.askpass=false push --all codex -v
 
         header2 "PUSH TAGS"
-        echo "time git -c core.askpass=false push --tags codex -v"
-        time git -c core.askpass=false push --tags codex -v
-        PUSH_END=$(date +%s)
-        PUSH_TIME=$((PUSH_END - PUSH_START))
-        echo "Push took ${PUSH_TIME} seconds"
-        if [ $PUSH_TIME -le 60 ] ; then
-            echo "Waiting 1 minute before next push..."
-            sleep 1m
-        elif [ $PUSH_TIME -le 900 ] ; then
-            echo "Waiting 15 minutes before next push..."
-            sleep 15m
-        else
-            echo "Waiting $((PUSH_TIME * 2 / 60)) minutes before next push..."
-            sleep $((PUSH_TIME * 2))s
-        fi
+        echo "git -c core.askpass=false push --tags codex -v"
+        git -c core.askpass=false push --tags codex -v
 
         header2 "FETCH"
         echo "git -c core.askpass=false fetch --tags codex refs/heads/*:refs/heads/*"
@@ -158,27 +144,12 @@ fi
 #################################### BUIC-SCM #################################
 header1 "${BUIC_HOST}"
 header2 "PUSH HEADS"
-echo "time git push --force --all ${BUIC_HOST} -v"
-PUSH_START=$(date +%s)
-time git push --force --all ${BUIC_HOST} -v
+echo "git push --force --all ${BUIC_HOST} -v"
+git push --force --all ${BUIC_HOST} -v
 
 header2 "PUSH TAGS"
-echo "time git push --force --tags ${BUIC_HOST} -v"
-time git push --force --tags ${BUIC_HOST} -v
-PUSH_END=$(date +%s)
-PUSH_TIME=$((PUSH_END - PUSH_START))
-echo "Push took ${PUSH_TIME} seconds"
-if [ $PUSH_TIME -le 60 ] ; then
-    echo "Waiting 1 minute before next push..."
-    sleep 1m
-elif [ $PUSH_TIME -le 900 ] ; then
-    echo "Waiting 15 minutes before next push..."
-    sleep 15m
-else
-    echo "Waiting $((PUSH_TIME * 2 / 60)) minutes before next push..."
-    sleep $((PUSH_TIME * 2))s
-fi
-
+echo "git push --force --tags ${BUIC_HOST} -v"
+git push --force --tags ${BUIC_HOST} -v
 
 
 ############################### BSP AND MODEM #################################
@@ -188,12 +159,6 @@ case "${REPOSITORY}" in
         ;;
     mdm9607-le-2-0-1_amss_standard_oem )
         PUSH_BSP="qcom-mdm9x28"
-        ;;
-    mdm9607-le-2-2_amss_standard_oem )
-        PUSH_BSP="qcom-mdm9x28-le-2-2"
-        ;;
-    mdm9607-le-2-4_amss_standard_oem )
-        PUSH_BSP="qcom-mdm9x28-le-2-4"
         ;;
     mdm9640-le-3-1_amss_standard_oem )
         PUSH_BSP="qcom-mdm9x40"
@@ -222,18 +187,6 @@ case "${REPOSITORY}" in
     sa515m-le-2-1_amss_standard_oem_eap )
         PUSH_BSP="qcom-sa515m-le-2-1-eap"
         ;;
-    sa515m-le-2-1-1_amss_standard_oem )
-        PUSH_BSP="qcom-sa515m-le-2-1-1"
-        ;;
-    sa515m-le-2-1-1_amss_standard_oem_eap )
-        PUSH_BSP="qcom-sa515m-le-2-1-1-eap"
-        ;;
-    sa515m-le-2-1-3_amss_standard_oem )
-        PUSH_BSP="qcom-sa515m-le-2-1-3"
-        ;;
-    sa515m-le-2-1-3_amss_standard_oem_eap )
-        PUSH_BSP="qcom-sa515m-le-2-1-3-eap"
-        ;;
 esac
 
 if [ ! -z "${PUSH_BSP}" ]; then
@@ -261,22 +214,8 @@ if [ ! -z "${PUSH_BSP}" ]; then
                 hash=$(git rev-parse --verify "${local_tag}"^{commit})
 
                 if ! git ls-remote --exit-code --tags ${remote} refs/tags/${local_tag} &>/dev/null; then
-                    echo "time git push -v --force ${remote} refs/tags/${local_tag}:refs/tags/${local_tag}"
-                    PUSH_START=$(date +%s)
-                    time git push -v --force "${remote}" "refs/tags/${local_tag}:refs/tags/${local_tag}"
-                    PUSH_END=$(date +%s)
-                    PUSH_TIME=$((PUSH_END - PUSH_START))
-                    echo "Push took ${PUSH_TIME} seconds"
-                    if [ $PUSH_TIME -le 60 ] ; then
-                        echo "Waiting 1 minute before next push..."
-                        sleep 1m
-                    elif [ $PUSH_TIME -le 900 ] ; then
-                        echo "Waiting 15 minutes before next push..."
-                        sleep 15m
-                    else
-                        echo "Waiting $((PUSH_TIME * 2 / 60)) minutes before next push..."
-                        sleep $((PUSH_TIME * 2))s
-                    fi
+                    echo "git push -v --force ${remote} refs/tags/${local_tag}:refs/tags/${local_tag}"
+                    git push -v --force "${remote}" "refs/tags/${local_tag}:refs/tags/${local_tag}"
                 fi
 
                 # Push the continenta development branch if it does not exist
@@ -293,22 +232,8 @@ if [ ! -z "${PUSH_BSP}" ]; then
                         local_cas_tag="${local_tag}-${suffix}_cas"
 
                         if ! git ls-remote --exit-code ${remote} refs/heads/${local_cas_tag} &>/dev/null; then
-                            echo "time git push -v ${remote} ${hash}:refs/heads/${local_cas_tag}"
-                            PUSH_START=$(date +%s)
-                            time git push -v "${remote}" "${hash}:refs/heads/${local_cas_tag}"
-                            PUSH_END=$(date +%s)
-                            PUSH_TIME=$((PUSH_END - PUSH_START))
-                            echo "Push took ${PUSH_TIME} seconds"
-                            if [ $PUSH_TIME -le 60 ] ; then
-                                echo "Waiting 1 minute before next push..."
-                                sleep 1m
-                            elif [ $PUSH_TIME -le 900 ] ; then
-                                echo "Waiting 15 minutes before next push..."
-                                sleep 15m
-                            else
-                                echo "Waiting $((PUSH_TIME * 2 / 60)) minutes before next push..."
-                                sleep $((PUSH_TIME * 2))s
-                            fi
+                            echo "git push -v ${remote} ${hash}:refs/heads/${local_cas_tag}"
+                            git push -v "${remote}" "${hash}:refs/heads/${local_cas_tag}"
                         fi
                     done
                 fi

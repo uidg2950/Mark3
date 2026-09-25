@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# * (c) 2016-2025 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -37,7 +37,7 @@
 import sys
 import urllib
 import http.client
-from time import mktime, strptime, time
+from time import mktime,strptime,time
 from datetime import datetime
 from itertools import groupby
 
@@ -65,7 +65,7 @@ from cmlib.util.rn_utils import fix_baseline_in_list
 from cmlib.util.rn_utils import fetch_review_links
 from cmlib.util.rn_utils import update_ticket_baselines_reviews
 from cmlib.util.rn_utils import parse_ticket_reviews
-from cmlib.util.sanitize import sanitizeString, sanitizePath
+from cmlib.util.sanitize import sanitizeString,sanitizePath
 
 try:
     buidir = os.environ['BUIDIR']
@@ -83,9 +83,17 @@ otp_baseline = sys.argv[2]          # e.g. otp-framework-2.0.0.0
                                     # or multiple separrated by comma
                                     # e.g. otp-framework-2.0.0.0,otp-framework-2.0.0.1
                                     # or otp-framework-2.0 for Major (delta)
-if len(sys.argv) > 3:
-    reqs_baseline = sys.argv[3]     # e.g. TP_RE_1810
-    otp_arch_baseline = sys.argv[4] # e.g. OTP_ARC_1801
+flavor = sys.argv[3]
+# set P make build parameter
+# set P make build parameter
+p_param = ''
+if flavor ==  'prod':
+    p_param = 'P=1'
+elif flavor == 'devel':
+    p_param = 'P=0'
+if len(sys.argv) > 4:
+    reqs_baseline = sys.argv[4]     # e.g. TP_RE_1810
+    otp_arch_baseline = sys.argv[5] # e.g. OTP_ARC_1801
 else:
     reqs_baseline = ''
     otp_arch_baseline = ''
@@ -110,7 +118,7 @@ else:
         print(r"""OTP_BASELINE={otp}
         REQ_BASELINE={req}
         OTP_ARCH_BASELINE={arch}""".format(otp=otp_baseline,
-                                           req=reqs_baseline, arch=otp_arch_baseline))
+        req=reqs_baseline,arch=otp_arch_baseline))
 #end else
 
 # Fixed name resources
@@ -200,7 +208,7 @@ section_13    = '<!-- CM_INSERT_POINT_SECTION_13 -->'
 TEST_CONFIGURATIONS_TEXT = ""
 SECOND_REPO_SYNC = ""
 OTP_TARGET = "M=3D1 bootstrap CAS_TARGET_HW=3Dmdm9x28"
-SECOND_MAKE = make_code.format(cas_target_hw="CAS_TARGET_HW=3Dmdm9x28")
+SECOND_MAKE = make_code.format(p_param=p_param, cas_target_hw="CAS_TARGET_HW=3Dmdm9x28")
 HW_COMPONENT_NAME = ""
 HW_CONFIG_VUC_INFO = ""
 HW_SUPPLIER_COMMENTS = "NA"
@@ -260,12 +268,6 @@ VUC_BUILD_CONFIG = "NA"
 SHELL_COMMAND = "NA"
 FLASHING_TOOL = "NA"
 DEFECTS_DISCLAIMER = defects_disclaimer_code
-
-#Customizable Tables
-unsupported_functionalities = ""
-system_limitation = ""
-integration_observation = ""
-COMPONENTS_ROWS_TEMPLATE = generate_platform_component_row('OTP', "yes")
 
 # Main execution
 util.header("GETTING OTP SOFTWARE VERSIONS")
@@ -624,7 +626,7 @@ for defect in jira_querier.get_remaining_tickets(variant,aOtpRelease=otp_release
             if defect_number not in [pr.get_display() for pr in new_defect]:
                 new_defect.append(defect)
                 util.debug("Appending new Defects {}:{}".format(defect_number,defect_head))
-    if defect.get_status().lower() == "approval":
+    if defect.get_status().lower() == "verifying":
         all_merged_defects.append(defect)
         util.debug("Appending merged Defect {}:{}".format(defect_number,defect_head))
     else:
@@ -666,7 +668,7 @@ if cps:
         if status_lower not in closed_state and status_lower not in epic_closed_state:
             customer_ticket.determine_customer(jira_project)
             if customer_ticket.get_customer() in cps:
-                if status_lower in ["in progress"]:
+                if status_lower in ["working"]:
                     if customer_ticket not in ongoing_customer_problem:
                         ongoing_customer_problem.append(customer_ticket)
                         util.debug("Appending Ongoing Customer {}".format(customer_ticket.get_display()))
@@ -702,7 +704,7 @@ for a_ticket in all_tickets:
     request_type = a_ticket.get_request_type()
     if "Epic" in request_type:
         all_included_epic.append(a_ticket)
-    elif "Problem Report" in request_type:
+    elif "Defect" in request_type:
         all_included_defects.append(a_ticket)
     elif "Sub-task" in request_type:
         all_included_subtasks.append(a_ticket)
@@ -797,9 +799,6 @@ for tag, baseline in baselines:
         except http.client.RemoteDisconnected:
             util.warning("Remote end closed connection without response, skipping")
             kpi_static = kpi_sccd(actual=-1, comments=comments)
-        except urllib.error.URLError:
-            util.warning("Something happened, please check the upper queries")
-            kpi_static = kpi_sccd(actual=-1, comments=comments)
 
         kpi_list.append(kpi_static)
 
@@ -814,7 +813,7 @@ HTP_rn = tp_rn_doc(template_doc, otp_versions[0])
 
 rel_baseline_base = OTP_VERSION
 testing_href = testing_href.format(base=sharepoint_base, release=rel_baseline_base)
-TESTING_SHAREPOINT = gen_anchord(testing_href, rel_baseline_base)
+TESTING_SHAREPOINT = gen_anchord(testing_href, 'Testing Report in SharePoint: ' + rel_baseline_base)
 
 OTP_TARGET = OTP_TARGET.format(LAST_HOST_VERSION)
 oss_packages_href = oss_packages_href.format(base=sharepoint_base, oss_packages_docname=oss_packages_docname)
@@ -839,12 +838,7 @@ if not API_FW_VERSION == "-":
 else:
     API_FW_VERSION_CODE = ""
 
-UNSUPPORTED_FUNCTIONALITIES_ROWS = fill_row_content_framework(COMPONENTS_ROWS_TEMPLATE,
-                                                              unsupported_functionalities)
-SYSTEM_LIMITATION_ROWS = fill_row_content_framework(COMPONENTS_ROWS_TEMPLATE,
-                                                    system_limitation)
-INTEGRATION_OBSERVATIONS_ROWS = fill_row_content_framework(COMPONENTS_ROWS_TEMPLATE,
-                                                           integration_observation)
+
 util.header2('Section 9.6: External Documents')
 util.debug('External documents not for Framework Only. Removing section!')
 HTP_rn.remove_external_documents()
@@ -894,8 +888,8 @@ HTP_rn.update_tokens("TITLE.TVIP_ICD_RH850_LINK", "")
 HTP_rn.update_tokens("TITLE.OTP_ARCH_LINK", OTP_ARCH_LINK)
 HTP_rn.update_tokens("TITLE.OTP_ARCH_DESCRIPTION", OTP_ARCH_DESCRIPTION)
 HTP_rn.update_tokens("TITLE.OTP_ARCH_VER", OTP_ARCH_VER)
-HTP_rn.update_tokens("TITLE.SECOND_REPO_SYNC", SECOND_REPO_SYNC)
-HTP_rn.update_tokens("TITLE.SECOND_MAKE", SECOND_MAKE)
+HTP_rn.update_tokens("TITLE.SECOND_REPO_SYNC" , SECOND_REPO_SYNC)
+HTP_rn.update_tokens("TITLE.SECOND_MAKE" , SECOND_MAKE)
 HTP_rn.update_tokens("TITLE.SHELL_COMMAND", SHELL_COMMAND)
 HTP_rn.update_tokens("TITLE.OSS_PACKAGE_LINK", OSS_PACKAGE_LINK)
 HTP_rn.update_tokens("TITLE.BUILD_CONFIG", VUC_BUILD_CONFIG)
@@ -907,9 +901,7 @@ HTP_rn.update_tokens("TITLE.API_FW_VERSION_CODE", API_FW_VERSION_CODE)
 HTP_rn.update_tokens("TITLE.OTP_NAME", OTP_NAME)
 HTP_rn.update_tokens("TITLE.OTP_REPO_NAME", LAST_OTP_VERSION)
 HTP_rn.update_tokens("TITLE.OTP_RELEASE_ID", OTP_NAME)
-HTP_rn.update_tokens("TABLE.UNSUPPORTED_FUNCIONALITY_ROWS", UNSUPPORTED_FUNCTIONALITIES_ROWS)
-HTP_rn.update_tokens("TABLE.SYSTEM_LIMITATIONS_ROWS", SYSTEM_LIMITATION_ROWS)
-HTP_rn.update_tokens("TABLE.INTEGRATION_OBSERVATIONS_ROWS", INTEGRATION_OBSERVATIONS_ROWS)
+HTP_rn.update_tokens("TITLE.OTP_SYSTEM_LIMITATION","")
 
 util.header2('Filtering unwanted projects from all sets')
 all_customer_problem = list(filter(filter_db, all_customer_problem))
@@ -1064,7 +1056,7 @@ for key, group in groupby(all_included_defects, key=lambda change: change.get_se
     for defect in sorted(group, key=lambda s_change: s_change.get_status(), reverse=True):
         defect_id = defect.get_display()
         defect_head = defect.get_summary()
-        defect_status = defect.get_status() if defect.iResponsible_organization == 'Telematics Platform' else "{} <br> ({})".format(defect.get_status(), defect.iResponsible_organization)
+        defect_status = defect.get_status() if defect.iResponsible_project == 'Telematics Platform' else "{} <br> ({})".format(defect.get_status(), defect.iResponsible_project)
         defect_severity = str(defect.get_severity())
         defect_baseline = ','.join(sorted(defect.get_free_string_c(),reverse=True))
 
@@ -1092,7 +1084,7 @@ for key, group in groupby(all_included_defects, key=lambda change: change.get_se
         defect_review = '&lt;void&gt;' if defect_review == util.VOID else defect_review
 
         if defect_status != 'rejected':
-            row_color = None if defect.get_status().lower() in closed_state or defect.get_status().lower() == 'in progress' else 'red'
+            row_color = None if defect.get_status().lower() in closed_state or defect.get_status().lower() == 'working' else 'red'
             included_row = HTP_rn.get_included_txt(defect_id, defect_head, defect_status, defect_review, defect_baseline, row_color, severity = defect_severity, section = 'Defect')
             HTP_rn.insert_text(included_row, section_9_2)
             length += 1
@@ -1111,10 +1103,10 @@ for key, group in groupby(all_included_epic, key=lambda change: sort_free_string
     for epic in sorted(group, key=lambda sub_change: sub_change.get_status()):
         epic_id = epic.get_display()
         epic_head = epic.get_summary()
-        if epic.iResponsible_organization == 'Telematics Platform':
+        if epic.iResponsible_project == 'Telematics Platform':
             epic_status = epic.get_status()
         else:
-            epic_status = "{} <br> ({})".format(epic.get_status(), epic.iResponsible_organization)
+            epic_status = "{} <br> ({})".format(epic.get_status(), epic.iResponsible_project)
         epic_baseline = ','.join(sorted(epic.get_free_string_c(),reverse=True))
         epic_ftr_str = epic.get_review_link()
         if not epic_ftr_str:
@@ -1138,7 +1130,7 @@ for key, group in groupby(all_included_epic, key=lambda change: sort_free_string
         epic_review = '&lt;void&gt;' if epic_review == util.VOID else epic_review
 
         if epic.get_status().lower() != 'rejected':
-            row_color = None if epic.get_status().lower() in epic_closed_state or epic.get_status().lower() == 'in progress' else 'red'
+            row_color = None if epic.get_status().lower() in epic_closed_state or epic.get_status().lower() == 'working' else 'red'
             included_epic_row = HTP_rn.get_included_txt(epic_id, epic_head, epic_status, epic_review, epic_baseline, row_color, section='Epic')
             HTP_rn.insert_text(included_epic_row, section_9_1)
             length += 1
@@ -1187,13 +1179,16 @@ for key, group in groupby(all_remaining_defects, key=lambda jira_ticket: jira_ti
         defect_summary = defect.get_summary()
         defect_status = defect.get_status()
         defect_severity = str(defect.get_severity())
+        if defect.get_fix_versions():
+            defect_fix_versions = ','.join(defect.get_fix_versions())
+        else:
+            defect_fix_versions = ""
         if defect.get_affects_versions():
             defect_affects_versions = ','.join(defect.get_affects_versions())
         else:
             defect_affects_versions = ""
 
-        critical_row = HTP_rn.get_open_defect_txt(defect_id, defect_summary, defect_status,
-                                                  defect_severity, defect_affects_versions)
+        critical_row = HTP_rn.get_open_defect_txt(defect_id, defect_summary, defect_status, defect_severity, defect_fix_versions, defect_affects_versions)
         HTP_rn.insert_text(critical_row, section_11_1)
         length += 1
 
@@ -1228,8 +1223,7 @@ for key, group in groupby(all_merged_defects, key=lambda jira_ticket: jira_ticke
                     if baseline < first_baseline:
                         defect_id = '*' + defect_id if not defect_id.startswith("*") else defect_id
 
-        critical_row = HTP_rn.get_open_defect_txt(defect_id, defect_summary, defect_status,
-                                                  defect_severity, defect_affects_versions)
+        critical_row = HTP_rn.get_open_defect_txt(defect_id, defect_summary, defect_status, defect_severity, defect_fix_versions, defect_affects_versions)
         HTP_rn.insert_text(critical_row, section_11_2)
         length += 1
 

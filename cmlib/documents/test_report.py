@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# *  (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -23,7 +23,6 @@
 # *         E. Bernal        23/08/2016   Add test reference notification
 # *         E. Bernal        23/03/2017   Remove sinergy report
 # * TP-2842 E. Bernal        31/03/2017   Add test report jira notification
-# *         C. Quintanar     23/02/2023   Add fermi banner handling
 # *****************************************************************************
 import os
 import re
@@ -39,7 +38,6 @@ from cmlib.util import util
 from cmlib.documents.build_report import generate_artifact_template
 from cmlib.documents.document import BuildDocument
 from cmlib.documents.test_case_parser import test_case_parser
-from cmlib.util.release import fermi_releases
 
 not_available = "Not Available"
 
@@ -51,9 +49,7 @@ class TestDocument(BuildDocument):
     insertion_point_body = '<!-- CM_BODY_INSERT_POINT -->'
     insertion_point_artifacts = '<!-- CM_INSERTION_ARTIFACTS -->'
 
-    def __init__(self, file_template, release_id, baseline,
-                 aDomain, source_report_dir, test_result,
-                 test_success_rate=None, source_sub_dir=None):
+    def __init__(self, file_template, release_id, baseline, aDomain, source_report_dir, test_result, test_success_rate=None, source_sub_dir=None):
         """
 
         :param file_template:
@@ -74,11 +70,8 @@ class TestDocument(BuildDocument):
 
         # To parse the results
         test_success_results = configparser.ConfigParser()
-        self.is_fermi_report = True if fermi_releases.match(release_id) else False
+
         self.gmr_filename = 'gmr.txt'
-        self.nad_banner_filename = 'NAD_banner.txt'
-        self.app_banner_filename = 'APP_banner.txt'
-        self.vuc_banner_filename = 'M4_banner.txt'
         self.banner_filename = 'banner.txt'
         self.banner_vuc_filename = 'banner_vuc.txt'
         self.test_success_rate_filename = 'test_success_rate.txt'
@@ -96,28 +89,14 @@ class TestDocument(BuildDocument):
 
         if self.iSource_Report:
             self.gmr_filename = os.path.join(self.iSource_Report, self.gmr_filename)
-            if self.is_fermi_report:
-                self.nad_banner_filename = os.path.join(self.iSource_Report,
-                                                        self.nad_banner_filename)
-                self.app_banner_filename = os.path.join(self.iSource_Report,
-                                                        self.app_banner_filename)
-                self.vuc_banner_filename = os.path.join(self.iSource_Report,
-                                                        self.vuc_banner_filename)
-            else:
-                self.banner_filename = os.path.join(self.iSource_Report,
-                                                    self.banner_filename)
-                self.banner_vuc_filename = os.path.join(self.iSource_Report,
-                                                        self.banner_vuc_filename)
-            self.test_success_rate_filename = os.path.join(self.iSource_Report,
-                                                           self.test_success_rate_filename)
-            self.failed_test_cases_filename = os.path.join(self.iSource_Report,
-                                                           self.failed_test_cases_filename)
+            self.banner_filename = os.path.join(self.iSource_Report, self.banner_filename)
+            self.banner_vuc_filename = os.path.join(self.iSource_Report, self.banner_vuc_filename)
+            self.test_success_rate_filename = os.path.join(self.iSource_Report, self.test_success_rate_filename)
+            self.failed_test_cases_filename = os.path.join(self.iSource_Report, self.failed_test_cases_filename)
             self.test_type = os.path.basename(str(Path(source_report_dir).parents[1]))
             self.suite_type = os.path.basename(str(Path(source_report_dir).parents[0]))
-            self.test_cases_number_filename = os.path.join(self.iSource_Report,
-                                                           self.test_cases_number_filename)
-            self.atp_execution_rates_filename = os.path.join(self.iSource_Report,
-                                                             self.atp_execution_rates_filename)
+            self.test_cases_number_filename = os.path.join(self.iSource_Report, self.test_cases_number_filename)
+            self.atp_execution_rates_filename = os.path.join(self.iSource_Report, self.atp_execution_rates_filename)
 
             # This particular value has to be find since the TC is returning
             # a custom filename with the build as part of the filename
@@ -179,9 +158,6 @@ class TestDocument(BuildDocument):
         else:
             self.banner_filename = None
             self.banner_vuc_filename = None
-            self.nad_banner_filename = None
-            self.app_banner_filename = None
-            self.vuc_banner_filename = None
             self.failed_test_cases_filename = None
             self.filesystem_usage_filename = None
             self.gmr_filename = None
@@ -214,13 +190,8 @@ class TestDocument(BuildDocument):
         self._add_title()
         # self._add_filesystem_usage()
         self._add_traces()
-        if self.is_fermi_report:
-            self._add_fermi_banner('NAD')
-            self._add_fermi_banner('APP')
-            self._add_fermi_banner('VUC')
-        else:
-            self._add_bellwatson_banner(is_vuc=True)
-            self._add_bellwatson_banner()
+        self._add_banner_vuc()
+        self._add_banner()
         self._add_gmr()
         self._add_failed_test_cases()
         self._add_body() if self.iTestResult == "stable" else None
@@ -268,7 +239,7 @@ class TestDocument(BuildDocument):
 
         report_img = r'''<img src="{path}" class="responsive-image" />'''
 
-        # TO DO: exception when the folder doesn't contain html files
+        # TODO: exception when the folder doesn't contain html files
         if self.iSource_Report:
             only_files = [f for f in listdir(self.iSource_Report) if isfile(join(self.iSource_Report, f))]
 
@@ -278,7 +249,7 @@ class TestDocument(BuildDocument):
             if html_file:
                 # Although we check for the html page, we only send the images because Lotus...
                 test_report_dir = os.path.basename(self.iSource_Report)
-                # FIX ME: check file presence
+                # FIXME: check file presence
                 merged_report = os.path.join(self.iSource_Report, 'MergedReport_files', 'image001.png')
                 merged_report = merged_report.replace(self.docdir, self.docdir)
                 report_img = report_img.format(path=merged_report)
@@ -335,7 +306,7 @@ class TestDocument(BuildDocument):
         test_report_url = parse.urljoin(build_url, 'testReport')
 
         if self.iSource_Report:
-            # TO DO: exception when the folder doesn't contain xlsx files
+            # TODO: exception when the folder doesn't contain xlsx files
             only_files = [f for f in listdir(self.iSource_Report) if isfile(join(self.iSource_Report, f))]
 
             excel_file = [f for f in only_files if '.xlsx'in f]
@@ -390,85 +361,50 @@ class TestDocument(BuildDocument):
         """.format(artifacts_list_txt=artifacts_list_txt)
         self.insert_text(self.insertion_point_artifacts, artifacts_text)
 
-
-    def _add_fermi_banner(self, device):
-        """
-
-        :rtype : None
-        """
-        if not device:
-            return
-        banner_filenames = {
-            'NAD': self.nad_banner_filename,
-            'APP': self.app_banner_filename,
-            'VUC': self.vuc_banner_filename}
+    def _add_banner(self):
         banner_text = r'''
         <div class="content">
                <div class="container">
-                    <h2>{0} BANNER:</h2>
+                    <h2>BANNER:</h2>
                         <ul style="list-style-type:none;font-family: Courier New, Courier, monospace;">
-                                {1}
+                                {0}
                         </ul>
                </div>
         </div><br>
         '''
-        banner_info = None
-        if os.path.exists(banner_filenames[device]):
-            with open(banner_filenames[device]) as banner_file:
-                banner_info = banner_file.read()
 
+        banner_info = self.get_banner_info()
         if banner_info:
             banner_info = banner_info.replace(' ', util.NBSP)
-            if device == 'VUC':
-                banner_info = (re.sub(r'(Platform|Program|Built)(.+?):(.+)', r'\1\2:<font color="blue">\3</font>', line) for line in banner_info.splitlines())
-            else:
-                banner_info = (re.sub(r'(Platform|Linux|Build)(.+?):(.+)', r'\1\2:<font color="blue">\3</font>', line) for line in banner_info.splitlines())
+            banner_info = (re.sub(r'(Platform|Linux|Build)(.+?):(.+)', r'\1\2:<font color="blue">\3</font>', line) for line in banner_info.splitlines())
             banner_info = ''.join('<li>{}</li>\n'.format(banner_line) for banner_line in banner_info)
-            banner_text = banner_text.format(device, banner_info)
+            banner_text = banner_text.format(banner_info)
 
             self.insert_text(self.insertion_point_body, banner_text)
         else:
-            util.debug('No {} BANNER info available'.format(device))
+            util.debug('No BANNER info available')
 
-
-    def _add_bellwatson_banner(self, is_vuc=False):
-        """
-
-        :rtype : None
-        """
+    def _add_banner_vuc(self):
         banner_text = r'''
         <div class="content">
                <div class="container">
-                    <h2>BANNER{0}:</h2>
+                    <h2>BANNER VUC:</h2>
                         <ul style="list-style-type:none;font-family: Courier New, Courier, monospace;">
-                                {1}
+                                {0}
                         </ul>
-               </div>
-        </div><br>
-        '''
-        if is_vuc:
-            banner_info = self.get_banner_vuc_info()
-            vuc_text = 'VUC '
-        else:
-            banner_info = self.get_banner_info()
-            vuc_text = ''
+                </div>
+        </div>'''
 
+        banner_info = self.get_banner_vuc_info()
         if banner_info:
             banner_info = banner_info.replace(' ', util.NBSP)
-            if is_vuc:
-                banner_info = (re.sub(r'(Platform|Program|Built)(.+?):(.+)', r'\1\2:<font color="blue">\3</font>', line) for line in banner_info.splitlines())
-            else:
-                banner_info = (re.sub(r'(Platform|Linux|Build)(.+?):(.+)', r'\1\2:<font color="blue">\3</font>', line) for line in banner_info.splitlines())
+            banner_info = (re.sub(r'(Platform|Program|Built)(.+?):(.+)', r'\1\2:<font color="blue">\3</font>', line) for line in banner_info.splitlines())
             banner_info = ''.join('<li>{}</li>\n'.format(banner_line) for banner_line in banner_info)
-            if is_vuc:
-                banner_text = banner_text.format(' VUC', banner_info)
-            else:
-                banner_text = banner_text.format('', banner_info)
+            banner_text = banner_text.format(banner_info)
 
             self.insert_text(self.insertion_point_body, banner_text)
         else:
-            util.debug('No {}BANNER info available'.format(vuc_text))
-
+            util.debug('No VUC BANNER info available')
 
     def _add_gmr(self):
         """
@@ -544,7 +480,7 @@ class TestDocument(BuildDocument):
             if tc_tickets_opened:
                 tc_tickets_opened = tc_tickets_opened.replace(' ', util.NBSP)
                 tc_tickets_opened = (re.sub(r'(TP-\d{1,5}:)', r'<b>\1</b>', line) for line in
-                                     tc_tickets_opened.splitlines())
+                                 tc_tickets_opened.splitlines())
                 tc_tickets_opened = (
                 re.sub(r'(Status:)(.+)(Priority:)(.+)(Affected\&nbsp\;versions:)(.+)(Fix\&nbsp;versions:)(.+)',
                    r'\1<b>\2</b>\3<b>\4</b>\5<b>\6</b>\7<b>\8</b>', line) for line in tc_tickets_opened)
@@ -565,8 +501,7 @@ class TestDocument(BuildDocument):
                              tc_steps_text.splitlines())
             tc_steps_text = ''.join('<li>{}</li>\n'.format(gmr_line) for gmr_line in tc_steps_text)
 
-            failed_test_cases_txt = failed_test_cases_txt.format(tc_tickets_opened,
-                                                                 tc_tickets_to_be_submitted,
+            failed_test_cases_txt = failed_test_cases_txt.format(tc_tickets_opened, tc_tickets_to_be_submitted,
                                                                  tc_steps_text)
             self.insert_text(self.insertion_point_body, failed_test_cases_txt)
 
@@ -629,11 +564,8 @@ class TestDocument(BuildDocument):
                 walk_dir = os.path.realpath(self.traces_dir)
                 for root, subdirs, files in os.walk(walk_dir):
                     for filename in files:
-                        if filename.endswith('.txt'):
-                            file_path = os.path.join(root, filename)
-                            trace_files.append((filename, file_path))
-                        else:
-                            print('Skipping file: {}'.format(filename))
+                        file_path = os.path.join(root, filename)
+                        trace_files.append((filename, file_path))
             except FileNotFoundError as ex:
                 print('traces not found', ex.errno)
                 trace_files = None
@@ -654,7 +586,7 @@ class TestDocument(BuildDocument):
                     for filename in files:
                         file_path = os.path.join(root, filename)
                         test_case_files.append((filename, file_path))
-                test_case_files.sort()
+                test_case_files.sort();
             except FileNotFoundError as ex:
                 print('tests cases not found', ex.errno)
                 test_case_files = None

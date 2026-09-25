@@ -2,7 +2,7 @@
 '''
 # *****************************************************************************
 # *
-# *  (c) 2020 - 2025 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2020 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *   Any reproduction of this material without written consent from
@@ -23,15 +23,15 @@ import time as _time
 import subprocess as _subprocess
 WINDOWS_DIR = _path.abspath(_path.join(_path.dirname(__file__), "..\.."))
 _sys.path.append(WINDOWS_DIR)
-from datetime import date
 from cmlib.util.util import header
+from datetime import date
 
 KLOCWORK_VERSION = "21.4"
 SCC_VERSION = "SCCWin10"
 LOCAL_KLOCWORK = _path.join("C:\\", "klocwork")
 KLOCWORK_USER = _path.join(LOCAL_KLOCWORK, "User", KLOCWORK_VERSION)
 KLOCWORK_BMGR = _path.join(LOCAL_KLOCWORK, "BuildManager", KLOCWORK_VERSION)
-REMOTE_KLOCWORK = r"\\zufs01p2.automotive-wan.com\cax_data\{}\klocwork".format(SCC_VERSION)
+REMOTE_KLOCWORK = r"\\zufs01p2.cw01.contiwan.com\cax_data\{}\klocwork".format(SCC_VERSION)
 REMOTE_KLOCWORK_USER = r"{}\User\{}".format(REMOTE_KLOCWORK, KLOCWORK_VERSION)
 REMOTE_KLOCWORK_BMGR = r"{}\BuildManager\{}".format(REMOTE_KLOCWORK, KLOCWORK_VERSION)
 REPORT_HEADER_DETECTOR = _re.compile(r"-{50,}")
@@ -41,35 +41,6 @@ KW_LOCK_PATH = _path.join(APPDATA_PATH, "kw_working.lck")
 KW_DOWNLOAD_LOCK_PATH = _path.join(APPDATA_PATH, "KW_DOWNLOAD.lck")
 LAST_KW_DOWNLOAD_PATH = _path.join(APPDATA_PATH, "latest_kw_download.log")
 TODAY_DATE_STR = str(date.today())
-
-M4_KW_CONFIG = {
-    "IGNORE_LIST":{
-        "MICROSAR": ["ThirdParty", "BSW"],
-        "TRESOS": ["EB_tresos","tools","conti-tvip-autogen", "generated"],
-        "OSEK": [],
-        "OSEK_BOOT": []
-    },
-    "BUILD_AREA":{
-        "MICROSAR": ["TVIP", "tvip_microsar", "StartApplication", "Appl"],
-        "TRESOS": ["package", "conti", "conti-tvip-eb", "tvip_eb", "util"],
-        "OSEK": ["Vehicle_Micro"],
-        "OSEK_BOOT": ["Vehicle_Micro"]
-    },
-    "BUILD_SCRIPT":{
-        "MICROSAR": ["b.bat"],
-        "TRESOS": ["tresos_kw.bat"],
-        "OSEK": ["KW_build", "KW_tvip_build.bat"],
-        "OSEK_BOOT": ["KW_build", "KW_tvip_rh850_build.bat"]
-    },
-    "PREPARE_SCRIPT":{
-        "MICROSAR": [],
-        "TRESOS": ["launch_cfg.bat&launch.bat /c make clean",
-            "echo call launch_cfg.bat > tresos_kw.bat",
-            "echo call launch.bat /c make -j 5 -O >> tresos_kw.bat"],
-        "OSEK": [],
-        "OSEK_BOOT": []
-    }
-}
 
 def main():
     print("   run_tvip_klocwork.py")
@@ -87,8 +58,11 @@ def main():
         gerrit_patchset_number = _sys.argv[9]
         gerrit_project = _sys.argv[10]
 
-    dpass_url = "https://{}".format(klocwork_server)
+    build_scripts = _path.join(workspace, "telematics-cm")
+    m4_build_scripts = _path.join(workspace, "TVIP", "tvip_microsar")
     kw_check_path = _path.join(KLOCWORK_USER, "bin", "kwcheck.exe")
+    build_area = _path.join(workspace, "Vehicle_Micro")
+    dpass_url = "https://{}".format(klocwork_server)
     ret_code = 0
 
     header("JENKINS ENVIRONMENT")
@@ -106,32 +80,12 @@ def main():
     print("KLOCWORK_PROJECT={}".format(klocwork_project))
 
     if _re.search(r'TVIP_VUC_MICROSAR', klocwork_project):
-        m4_kw_key = "MICROSAR"
-    elif klocwork_project == "TVIP_VUC_TRESOS_XL":
-        m4_kw_key = "TRESOS"
+        build_area = _path.join(m4_build_scripts, "StartApplication", "Appl")
+        kw_build_script = _path.join(build_area, "b.bat")
     elif klocwork_project == "TVIP_HTP":
-        m4_kw_key = "OSEK"
+        kw_build_script = _path.join(build_scripts, "KW_build", "KW_tvip_build.bat")
     else:
-        m4_kw_key = "OSEK_BOOT"
-
-    #set build work path
-    build_area = workspace
-    for directory in M4_KW_CONFIG["BUILD_AREA"][m4_kw_key]:
-        build_area = _path.join(build_area, directory)
-
-    #set build script
-    kw_build_script = build_area
-    for script in M4_KW_CONFIG["BUILD_SCRIPT"][m4_kw_key]:
-        kw_build_script = _path.join(kw_build_script, script)
-
-    #set ignore patterns
-    if len(M4_KW_CONFIG["IGNORE_LIST"][m4_kw_key]) > 0:
-        kw_ignorefiles = []
-        for pattern in M4_KW_CONFIG["IGNORE_LIST"][m4_kw_key]:
-            kw_ignorefiles.append(_path.join("*", pattern, "*"))
-        kw_ignorefiles = "-I {} ".format(",".join(kw_ignorefiles))
-    else:
-        kw_ignorefiles = ""
+        kw_build_script = _path.join(build_scripts, "KW_build", "KW_tvip_rh850_build.bat")
 
     print("Prepare local tools")
     if _klocwork_needs_update():
@@ -157,6 +111,7 @@ def main():
     while _path.exists(KW_LOCK_PATH):
         print("Another Klocwork instance is currently working. Waiting 1 minute to continue...")
         _time.sleep(60)
+
     with open(KW_LOCK_PATH, 'w') as kw_lockfile:
         kw_lockfile.write('\n')
 
@@ -185,19 +140,18 @@ def main():
 
     #switch to build area
     _os.chdir(build_area)
-
-    # run prepare commands on the build area
-    if len(M4_KW_CONFIG["PREPARE_SCRIPT"][m4_kw_key]) > 0:
-        for prep_cmd in M4_KW_CONFIG["PREPARE_SCRIPT"][m4_kw_key]:
-            _os.system("{}".format(prep_cmd))
-
-    #run with kwinject
+    #set ignore files
+    kw_ignorefiles = ""
+    if _re.search(r'TVIP_VUC_MICROSAR', klocwork_project):
+        kw_ignorefiles = "-I {},{} ".format(_path.join("*", "ThirdParty", "*"),\
+            _path.join("*", "BSW", "*"))
+    #run kwinject
     code = _os.system("{} -o {} {}{}".format(_path.join(KLOCWORK_USER, "bin", "kwinject.exe"),\
         _path.join(workspace, ".kwlp", "buildspec.txt"), kw_ignorefiles, kw_build_script))
     #switch back to workspace
     _os.chdir(workspace)
 
-    header("START BUILD ANALYSIS")
+    header("START BUILD")
 
     if ci_check:
         misra_codes = "MISRA.ASSIGN.OVERLAP,MISRA.BASE.VIRTUAL.NOTVIRTUAL,MISRA.CTOR.DYNAMIC," +\
@@ -210,12 +164,11 @@ def main():
         kw_report = "kw_report"
         # Defer status was removed in order to let the developer continue with well know issues
         kw_status = '"Analyze,Fix"'
-        baseline_doc_dir = _path.join(r"\\dpfs02p001", "didt6639", "TELEMATICS_PLATFORM",\
-                                      "Jenkins", "Documents", release_id, job_name,\
-                                      gerrit_change_number, gerrit_patchset_number)
+        baseline_doc_dir = _path.join(r"\\dpfs01p1", "didt6639", "TELEMATICS_PLATFORM", "Jenkins",\
+             "Documents", release_id, job_name, gerrit_change_number, gerrit_patchset_number)
 
         #Buildshare should be assembled from environment
-        build_share = _path.join(r"\\dpfs02p001", "didt6639", "TELEMATICS_PLATFORM", "Jenkins",\
+        build_share = _path.join(r"\\dpfs01p1", "didt6639", "TELEMATICS_PLATFORM", "Jenkins",\
              "Builds", "ZUD6265G", job_name, gerrit_change_number, gerrit_patchset_number)
 
         print("Deleting previous klocwork contents...")
@@ -241,6 +194,7 @@ def main():
         code = _os.system("{} run --verbose -F detailed -pd .kwlp -sd .kwps --report {}.txt ".\
             format(kw_check_path, kw_report_c_cpp) + "--output-encoding=UTF-8 --lang en " +\
             '--severity 1,2,3 --status {} --taxonomy "C and C++"'.format(kw_status))
+
         print("{} list --verbose -F scriptable -pd .kwlp -sd .kwps --report {} ".format(\
             kw_check_path, kw_report_c_cpp) + "--output-encoding=UTF-8 --lang en --severity " +\
             '1,2,3 --status {} --taxonomy "C and C++"'.format(kw_status))
@@ -255,6 +209,7 @@ def main():
         code = _os.system("{} list --verbose -F detailed -pd .kwlp -sd .kwps --report {}.txt ".\
             format(kw_check_path, kw_report_misra_c) + "--output-encoding=UTF-8 --lang en " +\
             '--status {} --taxonomy "MISRA C" --issue {}'.format(kw_status, misra_codes))
+
         print("{} list --verbose -F scriptable -pd .kwlp -sd .kwps --report {} ".format(\
             kw_check_path, kw_report_misra_c) + "--output-encoding=UTF-8 --lang en --status {} ".\
             format(kw_status) + '--taxonomy "MISRA C" --issue {}'.format(misra_codes))
@@ -262,11 +217,10 @@ def main():
             format(kw_check_path, kw_report_misra_c) + "--output-encoding=UTF-8 --lang en " +\
             '--status {} --taxonomy "MISRA C" --issue {}'.format(kw_status, misra_codes))
 
-        #remove invalid modules
-        header("Remove invalid/ignore module entries")
-        for pattern in M4_KW_CONFIG["IGNORE_LIST"][m4_kw_key]:
-            _clean_report(pattern, "{}.txt".format(kw_report_c_cpp), "detailed")
-            _clean_report(pattern, kw_report_c_cpp, "scriptable")
+        invalid_module = 'ThirdParty'
+        header("Remove {} module entries".format(invalid_module))
+        _clean_report(invalid_module, "{}.txt".format(kw_report_c_cpp), "detailed")
+        _clean_report(invalid_module, kw_report_c_cpp, "scriptable")
 
         header("Concatenate reports")
         c_cpp_report_content = ""
@@ -296,10 +250,12 @@ def main():
 
         with open("{}".format(kw_report_c_cpp)) as c_cpp_report_file:
             c_cpp_report_content = c_cpp_report_file.read()
+
         kw_issues = len(c_cpp_report_content.splitlines())
 
         with open("{}".format(kw_report_misra_c)) as misra_report_file:
             misra_report_content = misra_report_file.read()
+
         kw_issues += len(misra_report_content.splitlines())
 
         with open("{}".format(kw_report), "w") as kw_report_file:
@@ -433,10 +389,10 @@ def _clean_report(module, filepath, report_type="detailed"):
             cleaned_lines.extend(content[-2:]) # just summary
 
         # Correct the summary
-        issue_summary = _re.search(r'(\d+)', content[-1])
+        m = _re.search(r'(\d+)', content[-1])
 
-        if issue_summary:
-            total_issues = int(issue_summary.group(1)) - removed_entries
+        if m:
+            total_issues = int(m.group(1)) - removed_entries
             cleaned_lines[-1] = _re.sub(r'\d+', str(total_issues), cleaned_lines[-1])
             cleaned_lines[-2] = _re.sub(r'\d+', str(total_issues), cleaned_lines[-2])
 

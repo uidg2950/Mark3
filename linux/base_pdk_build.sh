@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -33,10 +33,11 @@ export BASE_VERSION=${3}
 export BASELINE_NAME=${4}
 export PREVIOUS_BASELINE=${5}
 export CAS_TARGET_HW=${6}
-export UPDATE_BANNER=${7}
-export BUILD_RPM=${8}
-export BUILD_CLOBBER=${9}
-export PUSH_RESULTS=${10}
+export FLAVOR=${7}
+export UPDATE_BANNER=${8}
+export BUILD_RPM=${9}
+export BUILD_CLOBBER=${10}
+export PUSH_RESULTS=${11}
 
 echo "Import external libraries"
 source ${WORKSPACE}/.launchers/linux/base.lib
@@ -47,6 +48,8 @@ if [ "${BUILD_RPM}" == "false" ] && [ "${PUSH_RESULTS}" == "true" ]; then
     echo "Building RPM is required to PUSH RESULTS"
     exit 1
 fi
+
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
 
 # SCRIPT VARIABLES
 FRAMEWORK_MANIFEST_DIR="${WORKSPACE}/platform-framework/manifest"
@@ -78,6 +81,7 @@ echo "BASE_VERSION:         ${BASE_VERSION}"
 echo "BASELINE_NAME:        ${BASELINE_NAME}"
 echo "PREVIOUS_BASELINE:    ${PREVIOUS_BASELINE}"
 echo "CAS_TARGET_HW:        ${CAS_TARGET_HW}"
+echo "FLAVOR:               ${FLAVOR}"
 echo "UPDATE_BANNER:        ${UPDATE_BANNER}"
 echo "BUILD_RPM:            ${BUILD_RPM}"
 echo "BUILD_CLOBBER:        ${BUILD_CLOBBER}"
@@ -138,12 +142,12 @@ cat "${WORKSPACE}/${JOB_NAME}.properties"
 
 header2 "CLOBBER WORK AREA"
 if [ "${BUILD_CLOBBER}" == "false" ]; then
-    echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make clean CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 else
     export PATH=$PATH:/usr/bin:/sbin
-    echo "make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
     RET_CODE=$?
     if [ ${RET_CODE} -ne 0 ]; then
         echo "ERROR: unable to commit results due to make clobber"
@@ -153,8 +157,8 @@ fi
 
 header2 "MAKE pull and compile latest"
 export PATH=$PATH:/usr/bin:/sbin
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-make CAS_TARGET_HW=${CAS_TARGET_HW}
+echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$?
 
 header2 "Populate package list"
@@ -165,17 +169,17 @@ if [ ${RET_CODE} -eq 0 ]; then
     if [ "${UPDATE_BANNER}" == "true" ]; then
         if [ "${BUILD_CLOBBER}" == "false" ]; then
             # If conti-fs was nos built we won't have the correct timestamp
-            echo "make conti-fs"
-            make conti-fs
+            echo "make conti-fs ${PROD_STR}"
+            make conti-fs ${PROD_STR}
         fi
-        echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false"
-        bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false
+        echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}"
+        bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}
     fi
 
     header2 "MAKE image"
     export PATH=$PATH:/usr/bin:/sbin
-    echo "make image V=1"
-    make image V=1
+    echo "make image ${PROD_STR} V=1"
+    make image ${PROD_STR} V=1
     RET_CODE=$?
 
     if [ ${RET_CODE} -eq 0 ]; then
@@ -183,7 +187,7 @@ if [ ${RET_CODE} -eq 0 ]; then
         # version will be detected and cause warning during compilation and run
         # time.
         header2 "check for multiple kernel presence"
-        check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW}
+        check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW} ${FLAVOR}
         RET_CODE=$?
     else
         echo "ERROR: unable to commit results due to 'make image' ret_code=${RET_CODE}"

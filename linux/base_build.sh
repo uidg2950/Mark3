@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2017-2023 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2017-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -28,22 +28,22 @@ export BASE_VERSION=${3}
 export BASELINE_NAME=${4}
 export PREVIOUS_BASELINE=${5}
 export CAS_TARGET_HW=${6}
-export UPDATE_BANNER=${7}
-export BUILD_RPM=${8}
-export BUILD_CLOBBER=${9}
-export PUSH_RESULTS=${10}
-export MODEM_TAG=${11}
-export BUILD_NUMBER=${12}
-export RELEASE_ID=${13}
-export REFACTORING=${14}
+export FLAVOR=${7}
+export UPDATE_BANNER=${8}
+export BUILD_RPM=${9}
+export BUILD_CLOBBER=${10}
+export PUSH_RESULTS=${11}
+export MODEM_TAG=${12}
+export BUILD_NUMBER=${13}
+export RELEASE_ID=${14}
+export POINT_RELEASE=${15}
 
 echo "Import external libraries"
 source "${WORKSPACE}/.launchers/linux/base.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/modem.lib"
-source "${WORKSPACE}/.launchers/linux/baselineplan_storage.lib"
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 14 ]; then
+if [ "$#" -lt 7 ] || [ "$#" -gt 15 ]; then
     bail "Illegal number of parameters: $#"
 fi
 
@@ -51,9 +51,12 @@ if [ "${BUILD_RPM}" == "false" ] && [ "${PUSH_RESULTS}" == "true" ]; then
     bail "Building RPM is required to PUSH RESULTS"
 fi
 
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
 ## SCRIPT VARIABLES
 SCRIPT_NAME=$(basename "${0}")
 JOB_NAME=$(basename "${WORKSPACE}" | cut -d@ -f1)
+RELEASE_STAGING_DIR="/u01/app/jenkins/releases"
 # MANIFEST SOURCES
 # These are the default locations used by the 3.y lines, however previous release lines used a
 # different location that can only be checked after the first repo sync is executed for them.
@@ -66,6 +69,7 @@ MANIFESTS_DIR="${WORKSPACE}/.repo/manifests"
 # PACKAGE SOURCES
 LINUX_DIR="${WORKSPACE}/package/opensource/linux"
 SCFW_DIR="${WORKSPACE}/package/nxp/imx-scfw-porting-kit"
+SECO_DIR="${WORKSPACE}/package/nxp/imx-seco"
 QCOM_BASE_DIR="${WORKSPACE}/package/qualcomm"
 QCOM_BOOT_DIR="${QCOM_BASE_DIR}/qcom-boot"
 QCOM_BSP_DIR="${QCOM_BASE_DIR}/qcom-bsp"
@@ -96,35 +100,6 @@ REPO_URL="buic-scm:IIC_SW_Tools/git-repo"
 # Default values
 fw_hal_target_hw_pattern=$(get_fw_hal_target_hw_pattern)
 
-# Calculated values
-# Variant changes the behavior on modem and fetch along with FW and HAL
-# but at this moment we have two different variant for the FW and HAL
-# so we can say that we have FW variant and HAL variant,
-# therefore we  need to take the correct variant target to get then
-# the correct varint for the APPROVED_MODEM_PUSH function
-# for now, it seems that we're validating this function by the HAL variant
-# so we will pass the HAL target for its calculation
-# otherwise we would need to separate the variants
-# respectively for which target it's calculated and evaluate the resulted
-# APPROVED_MODEM_PUSH response through logical OR gate, when one is true then output is true,
-# like this:
-# VARIANT=$(get_variant "${BASE_VERSION}" "${CAS_TARGET_HW}" "HAL")
-# APPROVED_MODEM_PUSH_LARG="$(approved_modem_push "${VARIANT}")"
-# VARIANT=$(get_variant "${BASE_VERSION}" "${CAS_TARGET_HW}" "FRAMEWORK")
-# APPROVED_MODEM_PUSH_RARG="$(approved_modem_push "${VARIANT}")"
-# if [ "${APPROVED_MODEM_PUSH_LARG}" == "yes" ] || [ "${APPROVED_MODEM_PUSH_RARG}" == "yes" ]; then
-#     APPROVED_MODEM_PUSH = "yes"
-# else
-#    APPROVED_MODEM_PUSH = ""
-# fi
-# where the APPROVED_MODEM_PUSH_LARG branch is to evaluete the response from the HAL variant
-# and the APPROVED_MODEM_PUSH_RARG branch is to evaluete the response from the FW variant
-VARIANT=$(get_variant "${BASE_VERSION}" "${CAS_TARGET_HW}" "HAL")
-APPROVED_MODEM_PUSH="$(approved_modem_push "${VARIANT}")"                           # Only approved variants are allowed to save modem images
-IS_RELEASE_CANDIDATE=$([[ "${BASE_VERSION}" =~ ^rc-.*$ ]] && echo "yes")            # release candidates do not re-generate values.
-IS_TOOLCHAIN_PROJECT=$([[ "${PROJECT}" =~ ^otp-toolchain ]] && echo "true")  # Conditional to skip full build features
-IMG_SZ=$(get_image_size "${RELEASE_ID}")                                            # make "image" creates only 2K images by default
-
 # Handle exit codes to always promote variables
 function on_exit {
     local BUILD_EXIT_CODE=$?
@@ -149,17 +124,18 @@ trap on_exit EXIT
 RET_CODE=0
 
 # BUILD VARIABLES
-if [ "${PUSH_RESULTS}" == "true" ]; then
-    if [[ -z "${IS_TOOLCHAIN_PROJECT}" ]]; then
-        export bld_version_number=$(echo "${BASELINE_NAME}" | rev | cut -d- -f1 | rev)
-    fi
-fi
+export bld_version_number="${BASELINE_NAME}"
 
-export BUILD_INFO="${BASELINE_NAME}"  # Required for persistence verification
+export BUILD_INFO="${BASELINE_NAME}"  #Required for persistence verification
 
-if [[ -z "${IS_TOOLCHAIN_PROJECT}" ]]; then
-    EFS_SHARED_DRIVE=$(get_efs_shared_drive "${CAS_TARGET_HW}" "${WORKSPACE}")
-fi
+[[ ! "${PROJECT}" =~ otp-toolchain ]] && EFS_SHARED_DRIVE=$(get_efs_shared_drive "${CAS_TARGET_HW}" "${WORKSPACE}")
+
+# Calculated values
+VARIANT=$(get_variant "${BASE_VERSION}" "${CAS_TARGET_HW}")                 # Variant changes the behavior on modem and fetch along with FW and HAL
+APPROVED_MODEM_PUSH="$(approved_modem_push "${VARIANT}")"                   # Only approved variants are allowed to save modem images
+IS_RELEASE_CANDIDATE=$([[ "${BASE_VERSION}" =~ ^rc-.*$ ]] && echo "yes")    # release candidates do not re-generate values.
+IMG_SZ=$(get_image_size "${RELEASE_ID}")                                    # make "image" creates only 2K images by default
+
 
 echo "##################################################################"
 echo "                               DETAILS"
@@ -172,13 +148,14 @@ echo "BASE_VERSION:         ${BASE_VERSION}"
 echo "BASELINE_NAME:        ${BASELINE_NAME}"
 echo "PREVIOUS_BASELINE:    ${PREVIOUS_BASELINE}"
 echo "CAS_TARGET_HW:        ${CAS_TARGET_HW}"
+echo "FLAVOR:               ${FLAVOR}"
 echo "UPDATE_BANNER:        ${UPDATE_BANNER}"
 echo "BUILD_RPM:            ${BUILD_RPM}"
 echo "BUILD_CLOBBER:        ${BUILD_CLOBBER}"
 echo "PUSH_RESULTS:         ${PUSH_RESULTS}"
 echo "MODEM_TAG:            ${MODEM_TAG}"
 echo "RELEASE_ID:           ${RELEASE_ID}"
-echo "REFACTORING:          ${REFACTORING}"
+echo "POINT_RELEASE:        ${POINT_RELEASE}"
 echo ""
 echo "EFS_SHARED_DRIVE       ${EFS_SHARED_DRIVE}"
 echo "RELEASE_DIR:          ${RELEASE_DIR}"
@@ -198,7 +175,7 @@ header1 "BUILD AREA"
 pushd "${WORKSPACE}" >/dev/null
 
 # Base Dev Branch or Refactoring Branch
-MANIFEST_BRANCH=$(get_manifest_branch "${PROJECT}" "${BASE_VERSION}" "${CAS_TARGET_HW}" "${REFACTORING}")
+MANIFEST_BRANCH=$(get_manifest_branch ${PROJECT} ${BASE_VERSION} ${CAS_TARGET_HW} ${POINT_RELEASE} ${BASELINE_NAME})
 
 if [ -n "${WORKSPACE}" ]; then
     # Force bootstrap
@@ -212,48 +189,42 @@ if [ -n "${WORKSPACE}" ]; then
     echo "Deleting previous contents"
     for FILE in "${ERASE[@]}"; do
         echo "rm -rf ${WORKSPACE}/${FILE}"
-        rm -rf "${WORKSPACE:?}/${FILE:?}"
+        rm -rf ${WORKSPACE}/${FILE}
 
         #Verify artifacts got removed
-        ls "${WORKSPACE}/${FILE}" 2>/dev/null
+        ls ${WORKSPACE}/${FILE} 2>/dev/null
     done
 fi
 
 # If .repo is present this is not the first time we initialize the project
 [[ -d "${MANIFESTS_DIR}" ]] || FIRST_SYNC="x"
 
+# FIXME: Workaround for conmod-sa515m-3.y hosted in OTP Repositories
+PROJECT_NEST="${PROJECT}"
+[[ ${RELEASE_ID} =~ conmod-sa515m ]] && PROJECT_NEST="otp"
+
+# FIXME: Temp fix for conmod-sa515m-r18003.1-3.y
+[[ "${RELEASE_ID}" == "conmod-sa515m-r18003.1-3.y" ]] && MANIFEST_BRANCH="${RELEASE_ID}"
+
 header1 "New Repository for ${MANIFEST_BRANCH} will be created"
-repo_init "${PROJECT}" "${MANIFEST_BRANCH}" all "${REPO_BRANCH}" "${REPO_URL}"
+repo_init "${PROJECT_NEST}" "${MANIFEST_BRANCH}" all "${REPO_BRANCH}" "${REPO_URL}"
 
 # otp-oss.* release are tracking a release line based on an otp product which needs to get
-# updated for every weekly execution. Since the map is arbitrarily created we need to maintain the
+# updated for every weekly execution. Since the map is arbitrarly created we need to maintain the
 # steps for each otp-oss
-if [[ "${MANIFEST_BRANCH}" =~ ${PROJECT}-oss.* ]]; then
+if [[ "${MANIFEST_BRANCH}" =~ otp-oss.* ]]; then
     echo "> update_oss_release ${MANIFESTS_DIR} ${MANIFEST_BRANCH}"
     update_oss_release "${MANIFESTS_DIR}" "${MANIFEST_BRANCH}"
     RET_CODE=$((RET_CODE + $?))
-
-
-    echo "> Generating empty area for release"
-    PUSH_RESULTS=""
-    [[ -d "${RELEASE_DIR}" ]] && rm -rf "${RELEASE_DIR}"
-    mkdir -pv "${RELEASE_DIR}"
-    pushd "${RELEASE_DIR}" || bail "${RELEASE_DIR} not present"
-        git init
-    popd
 fi
 
 header2 "GET PREVIOUS_BASELINE"
 MANIFEST_REMOTE=$(git --git-dir="${MANIFESTS_DIR}/.git" config --get remote.origin.url)
 RELEASE_REMOTE=$(git --git-dir="${MANIFESTS_DIR}/.git" config --get remote.origin.url | sed 's/manifest/release/')
-RELEASE_REMOTE="${RELEASE_REMOTE}-${CAS_TARGET_HW}"
-case "${CAS_TARGET_HW}" in
-    "sa415m"|"sa515m"|"imx8-xl-gm"|"imx8")    RELEASE_REMOTE="${RELEASE_REMOTE}-lfs"    ;;
-esac
-
+RELEASE_REMOTE="${RELEASE_REMOTE}-${CAS_TARGET_HW}-lfs"
 if [ -z "${PREVIOUS_BASELINE}" ] ||  [ "${PREVIOUS_BASELINE}" == "-" ]; then
     echo "get_latest_remote_baseline ${CAS_TARGET_HW} ${PROJECT} ${BASE_VERSION} ${RELEASE_REMOTE}"
-    PREVIOUS_BASELINE=$(get_latest_remote_baseline "${CAS_TARGET_HW}" "${PROJECT}" "${BASE_VERSION}" "${RELEASE_REMOTE}")
+    PREVIOUS_BASELINE=$(get_latest_remote_baseline ${CAS_TARGET_HW} ${PROJECT} ${BASE_VERSION} ${RELEASE_REMOTE})
 fi
 echo "PREVIOUS_BASELINE=${PREVIOUS_BASELINE}"
 [ "${PREVIOUS_BASELINE}" == "${BASELINE_NAME}" ] && bail "PREVIOUS_BASELINE and BASELINE_NAME are the same"
@@ -301,16 +272,11 @@ if [[ "${CAS_TARGET_HW}" =~ ${fw_hal_target_hw_pattern} ]]; then
         # Complete the history of the manifests
         git_update_remote "${MODULE_MANIFEST_DIR}"
 
-        # we need to re-calculate VARIANT each time when we changing the module value
-        # for framework and for hal we have different predefined output values
-        VARIANT=$(get_variant "${BASE_VERSION}" "${CAS_TARGET_HW}" "${module}")
-
         # Calculate remote repositories
         MODULE_MANIFEST_REMOTE=$(git --git-dir="${MODULE_MANIFEST_DIR}/.git" config --get remote.origin.url)
         RET_CODE=$((RET_CODE + $?))
 
         # Calculate the branch to push
-        # Original conception assumed the CAS_TARGET_HW not listed in the framework branch name
         target=$([[ ${module} == 'HAL' ]] && echo "${module,,}-${CAS_TARGET_HW}${VARIANT}" || echo "${module,,}${VARIANT}")
         echo "> get_alive_branch ${MODULE_MANIFEST_REMOTE} ${PROJECT} ${target} ${BASE_VERSION}"
         MODULE_FETCH_BRANCH=$(get_alive_branch "${MODULE_MANIFEST_REMOTE}" "${PROJECT}" "${target}" "${BASE_VERSION}")
@@ -333,7 +299,7 @@ else
     [[ ! "${BASE_VERSION}" =~ 1.y ]] && echo "${CAS_TARGET_HW} is not a valid CAS_TARGET_HW. Consider to add it to the fw_hal_target_hw_pattern"
 fi
 
-# Disable the SUB-MODULE processes in case of a Product Build (PD like)
+# Disable the SUB-MODULE proccesses in case of a Product Build (PD like)
 # In the future we might need to enable it so we can track the Functional Center addition
 [[ -d "${PLATFORM_MANIFEST_DIR}" ]] && MODULES=()
 
@@ -349,11 +315,11 @@ fi
 
 header2 "CLOBBER WORK AREA"
 if [[ "${BUILD_CLOBBER}" == "false" ]]; then
-    echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make clean CAS_TARGET_HW="${CAS_TARGET_HW}"
+    echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make clean ${PROD_STR} CAS_TARGET_HW="${CAS_TARGET_HW}"
 else
-    echo "make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make M=1 clobber CAS_TARGET_HW="${CAS_TARGET_HW}"
+    echo "make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make M=1 clobber ${PROD_STR} CAS_TARGET_HW="${CAS_TARGET_HW}"
     RET_CODE=$((RET_CODE + $?))
     [[ ${RET_CODE} -ne 0 ]] && bail "unable to commit results due to make clobber"
 fi
@@ -369,9 +335,8 @@ if [[ -d "${PROJECT_DIR}" ]]; then
 
     # Get SVN version
     qcom_modem_config=($(find "${PROJECT_DIR}/" -name qcom-modem.config))
-    [[ -n "${qcom_modem_config[*]}" ]] && qcom_modem_config=${qcom_modem_config[-1]}
+    qcom_modem_config=${qcom_modem_config[-1]}
     [[ -f "${qcom_modem_config}" ]] && NAD_SVN_VERSION=$(grep SVN "${qcom_modem_config}" | sed 's@.*=@@g')
-    #NAD_SVN_VERSION=$((8#$NAD_SVN_VERSION))
 
 fi
 
@@ -380,7 +345,7 @@ if [[ -d "${LINUX_DIR}" ]]; then
     pushd "${LINUX_DIR}"
         LINUX_VERSION=$(git describe --tags --always --dirty 2>/dev/null)
         echo "LINUX_VERSION=${LINUX_VERSION}"
-        LINUX_KERNEL_VERSION=$(make -s kernelversion)
+        LINUX_KERNEL_VERSION=$(make ${PROD_STR} -s kernelversion)
         echo "LINUX_KERNEL_VERSION=${LINUX_KERNEL_VERSION}"
     popd
 fi
@@ -427,7 +392,7 @@ if [[ -d "${MODEM_DIR}" ]]; then
 
     [[ -z "${QCOM_VERSION_FILE}" ]] && bail "No QCOM_VERSION_FILE is defined"
 
-    QCOM_METABUILD_STRING="$(grep -i METABUILD_ID ${QCOM_VERSION_FILE} | cut -d '"' -f2)"
+    QCOM_METABUILD_STRING=$(grep -i METABUILD_ID ${QCOM_VERSION_FILE} | cut -d '"' -f2)
     echo "QCOM_METABUILD_STRING=${QCOM_METABUILD_STRING}"
 
     # Lets compare that metabuild matches
@@ -450,7 +415,44 @@ else
 fi
 
 header2 "GENERATE CHANGE-LOG FILES"
-generate_change_log "${WORKSPACE}" "${PREVIOUS_BASELINE}" "${MANIFEST_BRANCH}"
+# cluster dev lines should be cl<ID>-3.y
+# feature lines ( QC integrations ) should be r<#id>-3.y
+if [[ ${BASE_VERSION} =~ cl.*-3.y ]]; then
+    generate_change_log "${WORKSPACE}" "${PREVIOUS_BASELINE}" "${MANIFEST_BRANCH}"
+else
+    # FIXME: Workaround to pass verify_release function in feature baselines.
+    echo "Workaround for feature lines"
+    touch change-log.txt change-summary.txt
+fi
+
+# SVN Verification
+# Paths
+PREV_BASELINE_DIR="${RELEASE_STAGING_DIR}/${RELEASE_ID}/${PREVIOUS_BASELINE}-devel"
+PREV_VERS_FILE="${PREV_BASELINE_DIR}/otp_versions.txt"
+
+if [[ -f "${PREV_VERS_FILE}" ]]; then
+    # Previous Versions
+    PREV_QCOM_METABUILD_STRING=$(grep QCOM_METABUILD_STRING "${PREV_VERS_FILE}" | sed 's@.*=@@g')
+    PREV_NAD_SVN_VERSION=$(grep SVN "${PREV_VERS_FILE}" | sed 's@.*=@@g')
+
+    if [[ -n  "${PREV_QCOM_METABUILD_STRING}" ]]; then
+        header2 "SVN Version Verification"
+
+        echo "> Metabuild Version -> ${PREV_QCOM_METABUILD_STRING} - ${QCOM_METABUILD_STRING}"
+        echo "> SVN Version -> ${PREV_NAD_SVN_VERSION} - ${NAD_SVN_VERSION}"
+
+        # Verification
+        if [[ "${PUSH_RESULTS}" == "true" ]]; then 
+            [[ -z "${PREV_QCOM_METABUILD_STRING}" ]] && echo "Warning: Previous METABUILD string not found. Is not possible to verify SVN"
+
+            if [[ -n  "${PREV_QCOM_METABUILD_STRING}" ]]; then
+                if  [[ "${PREV_QCOM_METABUILD_STRING}" != "${QCOM_METABUILD_STRING}" ]] && [[ "${PREV_NAD_SVN_VERSION}" == "${NAD_SVN_VERSION}" ]]; then
+                    bail "SVN version should be updated"
+                fi
+            fi # VERIFICATION
+        fi # PUSH_RESULT 
+    fi # METABUILD_STRING
+fi # SVN Verification
 
 header2 "Get manifesto"
 echo "repo manifest -r  > build_manifest.xml"
@@ -459,13 +461,13 @@ RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to get a manifest file"
 
 header2 "MAKE pull and compile latest"
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-make CAS_TARGET_HW=${CAS_TARGET_HW}
+echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$((RET_CODE + $?))
 
 header2 "Populate package list"
 PACKAGES=$(get_package_list ${WORKSPACE})
-echo "PACKAGES=${PACKAGES}" | tee -a "${PROPERTIES_FILE}"
+echo "PACKAGES=${PACKAGES}" | tee -a ${PROPERTIES_FILE}
 [ ${RET_CODE} -ne 0 ] && bail "unable to compile"
 
 header2 "Check untracked files"
@@ -483,7 +485,7 @@ if [ -d "${RELEASE_HOST_DIR}" ] || [ -d "${RELEASE_TOOLCHAIN_DIR}" ]; then
 
     if [ -d "${RELEASE_TOOLCHAIN_DIR}" ]; then
         echo "Get/Update release-toolchain"
-        OTP_TOOLCHAIN_VERSION=$(git --git-dir="${RELEASE_TOOLCHAIN_DIR}"/.git log -1 --oneline | cut -d " " -f2)
+        OTP_TOOLCHAIN_VERSION=$(git --git-dir=${RELEASE_TOOLCHAIN_DIR}/.git log -1 --oneline | cut -d " " -f2)
         [ $? -ne 0 ] && bail "while getting OTP_TOOLCHAIN_VERSION"
     fi
 
@@ -516,7 +518,7 @@ if [ -d "${RELEASE_HOST_DIR}" ] || [ -d "${RELEASE_TOOLCHAIN_DIR}" ]; then
         if [[ -z "${IS_RELEASE_CANDIDATE}" ]]; then
             # compare the current value against the new one to see if an update is required
             if [ "${OTP_HOST_VERSION}" != "${otp_host_version}" ]; then
-                echo "${PROJECT}-host needs to be updated [${OTP_HOST_VERSION} != ${otp_host_version}]"
+                echo "otp-host needs to be updated [${OTP_HOST_VERSION} != ${otp_host_version}]"
                 # Copy original file to .build
                 cp -v ${platform_config} ${platform_config_build}
 
@@ -525,11 +527,11 @@ if [ -d "${RELEASE_HOST_DIR}" ] || [ -d "${RELEASE_TOOLCHAIN_DIR}" ]; then
                 sed -i "s/${otp_host_version}/${OTP_HOST_VERSION}/g" ${platform_config_build}
                 grep 'OTP_HOST_VERSION' ${platform_config_build}
             else
-                echo "NOTE: no changes on ${PROJECT}-host found"
+                echo "NOTE: no changes on otp-host found"
             fi
 
             if [ "${OTP_TOOLCHAIN_VERSION}" != "${otp_toolchain_version}" ]; then
-                echo "${PROJECT}-toolchain needs to be updated [${OTP_TOOLCHAIN_VERSION} != ${otp_toolchain_version}]"
+                echo "otp-toolchain needs to be updated [${OTP_TOOLCHAIN_VERSION} != ${otp_toolchain_version}]"
 
                 # Copy original file to .build
                 cp -v ${platform_config} ${platform_config_build}
@@ -539,7 +541,7 @@ if [ -d "${RELEASE_HOST_DIR}" ] || [ -d "${RELEASE_TOOLCHAIN_DIR}" ]; then
                 sed -i "s/${otp_toolchain_version}/${OTP_TOOLCHAIN_VERSION}/g" "${platform_config_build}"
                 grep 'OTP_TOOLCHAIN_VERSION' ${platform_config_build}
             else
-                echo "NOTE: no changes on ${PROJECT}-toolchain found"
+                echo "NOTE: no changes on otp-toolchain found"
             fi
         else
             echo "NOTE: release candidates do not update versions"
@@ -560,8 +562,8 @@ fi
 # If conti-fs was nos built we won't have the correct timestamp
 if [ "${UPDATE_BANNER}" == "true" ]; then
     header2 "Update banner"
-    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false"
-    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false
+    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}"
+    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}
     RET_CODE=$((RET_CODE + $?))
 fi
 
@@ -607,40 +609,19 @@ fi
 [ ${RET_CODE} -ne 0 ] && bail "unable to process modem images"
 
 # Prepare image delivery
-if [[ -z "${IS_TOOLCHAIN_PROJECT}" ]]; then
+if [[ ! "${PROJECT}" =~ otp-toolchain ]]; then
 
     # Update M4_DEMO_IMAGE so version can be tracked
     if [[ "${CAS_TARGET_HW}" =~ imx8 ]]; then
         header1 "Retrieve M4-version"
         M4_DEMO_IMAGE=$(get_current_m4_version "${WORKSPACE}")
         echo "M4_DEMO_IMAGE=${M4_DEMO_IMAGE}"
-        if [[ -z "${M4_DEMO_IMAGE}" ]]; then
-            bail "Unable to retrieve M4 version"
-        else
-            # Compare the M4 version with the version in the Release Plan
-            header1 "Compare M4-version"
-            M4_COMPARISON_RESULT=$(get_m4_comparison_result "${M4_DEMO_IMAGE}" "${BASELINEPLAN_URL}" "${BASELINEPLAN_TIMEOUT}" "${BASELINEPLAN_MAX_RETRIES}" "${BASELINE_NAME}")
-            M4_COMPARISON_RESULT_CODE=$(echo "${M4_COMPARISON_RESULT}" | cut -d "*" -f1)
-            M4_COMPARISON_RESULT_VALUE=$(echo "${M4_COMPARISON_RESULT}" | cut -d "*" -f2)
-            M4_COMPARISON_RESULT_MESSAGE=$(echo "${M4_COMPARISON_RESULT}" | cut -d "*" -f3)
-
-            echo "${M4_COMPARISON_RESULT_MESSAGE}"
-            echo "${M4_COMPARISON_RESULT_VALUE}"
-
-            case ${M4_COMPARISON_RESULT_CODE} in
-                "-1")
-                    bail "There is no response from the Release Plan database!"
-                    ;;
-                "-2")
-                    bail "M4 version in binary and in the Release Plan does not match!"
-                    ;;
-            esac
-        fi
+        [[ -z "${M4_DEMO_IMAGE}" ]] && bail "Unable to retrieve M4 version"
     fi
 
     header2 "MAKE image${IMG_SZ}"
-    echo "make image${IMG_SZ}"
-    make "image${IMG_SZ}"
+    echo "make image${IMG_SZ} ${PROD_STR}"
+    make "image${IMG_SZ}" ${PROD_STR}
     RET_CODE=$((RET_CODE + $?))
     [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to 'make image'"
 fi
@@ -649,22 +630,20 @@ fi
 # version will be detected and cause warning during compilation and run
 # time.
 header2 "Check for multiple kernel presence"
-check_multiple_kernel "${WORKSPACE}" "${CAS_TARGET_HW}"
+check_multiple_kernel "${WORKSPACE}" "${CAS_TARGET_HW}" ${FLAVOR}
 RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to multiple kernel failure"
 
-# Update the OTP_HOST_VERSION for daily builds (not for refactoring mode)
-if [[ $RELEASE_ID != *"sa515m-le-2-1"* ]]; then
-    if [[ "${BASELINE_NAME}}" =~ .*JENKINS.*  ]] && [[ "${REFACTORING}" == "-" ]]; then
-        if [ -n "${platform_config}" ]; then
-            header1 "Update OTP_HOST_VERSION in ${MANIFEST_BRANCH} manifest"
-            echo "update_otp_versions ${WORKSPACE} ${PROJECT} ${MANIFEST_BRANCH} ${platform_config_build}"
-            update_otp_versions "${WORKSPACE}" "${PROJECT}" "${MANIFEST_BRANCH}" "${platform_config_build}"
-        fi
+# Update the OTP_HOST_VERSION for daily builds.
+if [[ "${BASELINE_NAME}}" =~ .*JENKINS.*  ]]; then
+    if [ -n "${platform_config}" ]; then
+        header1 "Update OTP_HOST_VERSION in ${MANIFEST_BRANCH} manifest"
+        echo "update_otp_versions ${WORKSPACE} ${PROJECT} ${MANIFEST_BRANCH} ${platform_config_build}"
+        update_otp_versions "${WORKSPACE}" "${PROJECT}" "${MANIFEST_BRANCH}" "${platform_config_build}"
     fi
 fi
 
-if [[ "${REFACTORING}" == "-" ]]; then
+if [[ "${POINT_RELEASE}" == "false" ]]; then
     # NOTE: This area affects the manifest contents
     # For rc-2.y version, there is already a manifest.
     if [[ "${CAS_TARGET_HW}" =~ ${fw_hal_target_hw_pattern} ]] && [[ -z "${IS_RELEASE_CANDIDATE}" ]]; then
@@ -693,7 +672,7 @@ if [[ "${REFACTORING}" == "-" ]]; then
 
             if [[ -d "${MODULE_MANIFEST_DIR}" ]]; then
                 echo "> commit_hal_fw_manifest '${WORKSPACE}' '${PROJECT}' '${MODULE_MANIFEST_DIR}' '${MODULE_MANIFEST_REMOTE}' '${PREVIOUS_MODULE_BASELINE}' '${MODULE_FETCH_BRANCH}' '${PUSH_RESULTS}' '${BUILD_NUMBER}' '${BASELINE_NAME}' '${VARIANT}'"
-                commit_hal_fw_manifest "${WORKSPACE}" "${PROJECT}" "${MODULE_MANIFEST_DIR}" "${MODULE_MANIFEST_REMOTE}" "${PREVIOUS_MODULE_BASELINE}" "${MODULE_FETCH_BRANCH}" "${PUSH_RESULTS}" "${BUILD_NUMBER} ${BASELINE_NAME}" "${VARIANT}"
+                commit_hal_fw_manifest "${WORKSPACE}" "${PROJECT}" "${MODULE_MANIFEST_DIR}" "${MODULE_MANIFEST_REMOTE}" "${PREVIOUS_MODULE_BASELINE}" "${MODULE_FETCH_BRANCH}" "${PUSH_RESULTS}" "${BUILD_NUMBER}" "${BASELINE_NAME}" "${VARIANT}"
                 RET_CODE=$((RET_CODE + $?))
             fi
         done
@@ -703,7 +682,7 @@ fi # No committing manifest changes due refactoring #
 # Now commit the main manifest
 # NOTE (1): Builds created from Stable branch doesn't need modifications on the manifest
 # NOTE (2): Don't do this for Refactoring executions.
-if [[ -z "${IS_RELEASE_CANDIDATE}" ]] && [[ "${REFACTORING}" == "-" ]] ; then
+if [[ -z "${IS_RELEASE_CANDIDATE}" ]] && [[ "${POINT_RELEASE}" == "false" ]] ; then
     header2 "Committing manifest"
     echo "> commit_manifest ${WORKSPACE} ${MANIFESTS_DIR} ${RELEASE_DIR} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${MANIFEST_BRANCH} ${PUSH_RESULTS}"
     commit_manifest "${WORKSPACE}" "${MANIFESTS_DIR}" "${RELEASE_DIR}" "${BASELINE_NAME}" "${PREVIOUS_BASELINE}" "${MANIFEST_BRANCH}" "${PUSH_RESULTS}"
@@ -715,7 +694,7 @@ fi
 
 # Skip this verification for rc-2.y builds.
 # NOTE: Don't do this for Refactoring executions.
-if [[ -z "${IS_RELEASE_CANDIDATE}" ]] && [[ "${REFACTORING}"  == "-" ]] ; then
+if [[ -z "${IS_RELEASE_CANDIDATE}" ]] && [[ "${POINT_RELEASE}"  == "false" ]] ; then
     header2 "Verifying manifest"
     echo "> verify_manifest ${WORKSPACE} ${MANIFESTS_DIR} ${PREVIOUS_BASELINE} ${MANIFEST_BRANCH} ${PUSH_RESULTS}"
     verify_manifest "${WORKSPACE}" "${MANIFESTS_DIR}" "${PREVIOUS_BASELINE}" "${MANIFEST_BRANCH}" "${PUSH_RESULTS}"
@@ -746,7 +725,7 @@ if [[ ! "${BASE_VERSION}" =~ .*(oss|framework).* ]]; then
 fi
 # END: release manipulation area
 
-if [[ "${REFACTORING}" == "-" ]]; then
+if [[ "${POINT_RELEASE}" == "false" ]]; then
     # All set for pushing
     if [[ "${CAS_TARGET_HW}" =~ ${fw_hal_target_hw_pattern} ]] && [[ -z "${IS_RELEASE_CANDIDATE}" ]]; then
         for module in "${MODULES[@]}"; do
@@ -787,24 +766,25 @@ if [[ "${REFACTORING}" == "-" ]]; then
             "^p1/package/conti/conti-psapcall$"
             "^p1/package/conti/conti-swl.*$"
             "^p1/package/conti/conti-vcs$"
-            "^p1/package/conti/conti-v2x-apps$"
-            "^p1/package/conti/conti-v2x-mgr$"
             "^p1/project"
         )
         header2 "TAG BASELINE"
         for regex in "${regexes[@]}"; do
             echo "tag_baseline ${WORKSPACE} ${BASELINE_NAME} ${regex}"
             tag_baseline "${WORKSPACE}" "${BASELINE_NAME}" "${regex}"
-            RET_CODE=$((RET_CODE + $?))
+            #RET_CODE=$((RET_CODE + $?))
         done
 
         # Finally tag telematics-cm
         tag_telematics_cm "${WORKSPACE}/.launchers" "${BASELINE_NAME}"
 
     fi
-fi # No pushing manifest changes due refactoring #
+fi # No pushing manifest changes for point releases #
 
-if [[ "${PUSH_RESULTS}" == "true" ]] || [[ "${REFACTORING}" == "${BASELINE_NAME}" ]]; then
+if [[ "${PUSH_RESULTS}" == "true" ]] || [[ "${POINT_RELEASE}" == "true" ]]; then
+    # Pushing release binaries only for releases and point releseas.
+    
+    # Verifying Manifest Remote Reference
     echo "> verify_reference ${MANIFESTS_DIR} ${MANIFEST_REMOTE} ${BASELINE_NAME}"
     verify_reference "${MANIFESTS_DIR}" "${MANIFEST_REMOTE}" "${BASELINE_NAME}"
     RET_CODE=$((RET_CODE+$?))
@@ -812,19 +792,21 @@ if [[ "${PUSH_RESULTS}" == "true" ]] || [[ "${REFACTORING}" == "${BASELINE_NAME}
 
     header2 "PUSHING RELEASE"
     # Toolchain build also push to a development branch so they can be used by developers
-    [[ -n "${IS_TOOLCHAIN_PROJECT}" ]] && _MANIFEST_BRANCH="${MANIFEST_BRANCH}"
+    [[ "${PROJECT}" =~ otp-toolchain ]] && _MANIFEST_BRANCH="${MANIFEST_BRANCH}"
 
     push_release "${WORKSPACE}" "${RELEASE_DIR}" "${RELEASE_REMOTE}" "${BASELINE_NAME}" "${_MANIFEST_BRANCH}"
 
-    echo "> verify_reference ${RELEASE_DIR} ${RELEASE_REMOTE} ${BASELINE_NAME}"
-    verify_reference "${RELEASE_DIR}" "${RELEASE_REMOTE}" "${BASELINE_NAME}"
-    RET_CODE=$((RET_CODE+$?))
-    [[ ${RET_CODE} -ne 0 ]] && bail "unable to find release reference"
+    # Verifying Release Remote Reference
+    #FIXME: Temporary disabled - due changes in dpk server
+    #echo "> verify_reference ${RELEASE_DIR} ${RELEASE_REMOTE} ${BASELINE_NAME}"
+    #verify_reference "${RELEASE_DIR}" "${RELEASE_REMOTE}" "${BASELINE_NAME}"
+    #RET_CODE=$((RET_CODE+$?))
+    #[[ ${RET_CODE} -ne 0 ]] && bail "unable to find release reference"
 fi
 # End packaging steps
 
 header2 "SAVE versions"
-OTP_VERSION=$(git --git-dir="${RELEASE_DIR}/.git" log | grep -i otp- | head -n1 | sed -e 's/^[ \t]*//' | cut -d " " -f1)
+OTP_VERSION=$(git --git-dir="${RELEASE_DIR}/.git" log | grep -i conmod- | head -n1 | sed -e 's/^[ \t]*//' | cut -d " " -f1)
 LAST_REL_DATE=$(git --git-dir="${MANIFESTS_DIR}/.git" log "origin/${PREVIOUS_BASELINE}" -1 --format=%ad)
 echo "OTP_VERSION=${OTP_VERSION}" | tee "${WORKSPACE}/otp_versions.txt"
 echo "PREVIOUS_BASELINE=${PREVIOUS_BASELINE}" | tee -a "${WORKSPACE}/otp_versions.txt"

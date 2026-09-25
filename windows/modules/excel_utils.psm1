@@ -86,27 +86,6 @@ function Get-Spreadsheet
 	}
 }
 
-function Get-SpreadsheetCount
-{
-    Param
-    (
-		[Parameter(Mandatory=$true,  Position=0)] $workbook
-    )
-
-	Begin
-	{
-		try
-		{
-			$count = $workbook.Sheets.Count
-		}
-		Catch {
-			Write-Error "Could not get Spreadheets count!"
-			$count = 0
-		}
-		return $count
-	}
-}
-
 function Get-SpreadsheetRowsCount
 {
     Param

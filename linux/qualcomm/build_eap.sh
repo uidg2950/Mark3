@@ -46,7 +46,8 @@ source "${BASE_DIR}/.launchers/linux/qualcomm/poky.lib"
 echo "Adding proxy variables"
 export http_proxy="cntlm:3128"
 export https_proxy="cntlm:3128"
-export CAF_URL="https://source.codeaurora.org/quic/le/le/manifest.git"
+#export CAF_URL="https://source.codeaurora.org/quic/le/le/manifest.git"
+export CAF_URL="https://git.codelinaro.org/clo/le/le/manifest.git"
 
 # Download local repo if not already available
 header1 "Install repo tool"
@@ -121,6 +122,12 @@ pushd "${apps_proc_dir}"
     sed -i 's@--no-tags@--quiet@g' syncbuild.sh                             ## In order to promote in buic server we need to download all the tags
     sed -i 's@--repo-url=[^ ][^ ]*@@g' syncbuild.sh                         ## Remove repo variants
     sed -i 's@--repo-branch=[^ ][^ ]*@@g' syncbuild.sh                      ## Remove repo variants
+    
+    # Disable sslVerify as a workaround to avoid "Unable to get local issuer certificate"
+    match_pattern='${REPO} init'
+    inject_sslVerify_false="export GIT_SSL_NO_VERIFY=true"
+    sed -i "/${match_pattern}/ a ${inject_sslVerify_false}" syncbuild.sh
+
 
     # Remove references to git protocol
     match_pattern="\${REPO} init"
@@ -151,8 +158,8 @@ pushd "${apps_proc_dir}"
     export LANG=en_US.UTF-8
     export LANGUAGE=en_US.UTF-8
 
-    echo "bash -x syncbuild.sh ${BUILDID}"
-    bash -x syncbuild.sh "${BUILDID}"
+    echo "bash -x syncbuild.sh ${BUILDID} ${TARGET:-unknown} ${CAF_URL}"
+    bash -x syncbuild.sh "${BUILDID}" "${TARGET:-unknown}" "${CAF_URL}"
     RET_CODE=$((RET_CODE + $?))
     set +x;
 

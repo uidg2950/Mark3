@@ -24,38 +24,25 @@ source "${PWD}/linux/common.lib"
 JOB_NAME=${JOB_NAME}
 WORKSPACE=${WORKSPACE}
 
-three_weeks=21
-one_month=30
-
 header1 "JENKINS ENVIRONMENT"
 echo "JOB_NAME=${JOB_NAME}"
 echo "WORKSPACE=${WORKSPACE}"
 echo ""
 
 header2 "Clean reviews older than 1 day"
-find /u01/app/jenkins/builds/DSU/HTP*-CI*/* /u01/app/jenkins/builds/ZUD6265G/TVIP_*_CI/ /u01/app/jenkins/builds/ZUD6265G/XL_CI/ -maxdepth 1 -mindepth 1 -type d -mtime +1 -exec du -hs {} \;
-find /u01/app/jenkins/builds/DSU/HTP*-CI*/* /u01/app/jenkins/builds/ZUD6265G/TVIP_*_CI/ /u01/app/jenkins/builds/ZUD6265G/XL_CI/ -maxdepth 1 -mindepth 1 -type d -mtime +1 -exec rm -rfv {} \;
-
-find /u01/app/jenkins/releases/TVIP/tvip_tresos/TVIP_IMXEB_PSV_*  -maxdepth 1 -mindepth 1 \( -type d -o -type f \) -mtime +1 -exec du -hs {} \;
-find /u01/app/jenkins/releases/TVIP/tvip_tresos/TVIP_IMXEB_PSV_*  -maxdepth 1 -mindepth 1 \( -type d -o -type f \) -mtime +1 -exec rm -rfv {} \;
-# Cleanup older TVIP microsar CI builds | e.g. matches builds like: 
-# TEST_SW/TVIP/tvip_microsar/TVIP_IMXM4_XL_V03.1.4.17-3-g9f648b106
-find /u01/app/jenkins/releases/TVIP/tvip_microsar -maxdepth 1 -mindepth 1 -type d -mtime +1 -name '*-g*' -exec du -hs {} \;
-find /u01/app/jenkins/releases/TVIP/tvip_microsar -maxdepth 1 -mindepth 1 -type d -mtime +1 -name '*-g*' -exec rm -rfv {} \;
-
-find /u01/app/jenkins/releases/TVIP/tvip_tresos -maxdepth 1 -mindepth 1 -type d -mtime +1 -name '*PSV*' -exec du -hs {} \;
-find /u01/app/jenkins/releases/TVIP/tvip_tresos -maxdepth 1 -mindepth 1 -type d -mtime +1 -name '*PSV*' -exec rm -rfv {} \;
+find /u01/app/jenkins/builds/DSU/HTP*-CI*/* /u01/app/jenkins/builds/ZUD6265G/TVIP_*_CI/ -maxdepth 1 -mindepth 1 -type d -mtime +1 -exec du -hs {} \;
+find /u01/app/jenkins/builds/DSU/HTP*-CI*/* /u01/app/jenkins/builds/ZUD6265G/TVIP_*_CI/ -maxdepth 1 -mindepth 1 -type d -mtime +1 -exec rm -rfv {} \;
 
 header2 "Clean empty folders"
-find /u01/app/jenkins/builds/DSU/HTP*-CI* /u01/app/jenkins/builds/ZUD6265G/TVIP_*_CI/ /u01/app/jenkins/builds/ZUD6265G/XL_CI/ /u01/app/jenkins/releases/TVIP/tvip_tresos/ -maxdepth 1 -mindepth 1 -type d -empty
-find /u01/app/jenkins/builds/DSU/HTP*-CI* /u01/app/jenkins/builds/ZUD6265G/TVIP_*_CI/ /u01/app/jenkins/builds/ZUD6265G/XL_CI/ /u01/app/jenkins/releases/TVIP/tvip_tresos/ -maxdepth 1 -mindepth 1 -type d -empty -exec rm -rfv {} \;
-
-header2 "Clean documents older than 21 days (conmod, otp and tvip)"
-find /u01/app/jenkins/documents/* -maxdepth 1 -mindepth 1 -type d -name '*PSV*' -mtime +${three_weeks} -exec du -hs {} \;
-find /u01/app/jenkins/documents/* -maxdepth 1 -mindepth 1 -type d -name '*PSV*' -mtime +${three_weeks} -exec rm -rfv {} \;
+find /u01/app/jenkins/builds/DSU/HTP*-CI* /u01/app/jenkins/builds/ZUD6265G/TVIP*_CI_* -maxdepth 1 -mindepth 1 -type d -empty
+find /u01/app/jenkins/builds/DSU/HTP*-CI* /u01/app/jenkins/builds/ZUD6265G/TVIP*_CI_* -maxdepth 1 -mindepth 1 -type d -empty -exec rm -rfv {} \;
 
 header2 "Clean documents older than 30 days"
-find /u01/app/jenkins/documents/Tvip_Vuc -maxdepth 1 -mindepth 1 -type d -name '*-g*' -mtime +${one_month} -exec du -hs {} \;
-find /u01/app/jenkins/documents/Tvip_Vuc -maxdepth 1 -mindepth 1 -type d -name '*-g*' -mtime +${one_month} -exec rm -rfv {} \;
+days="30"
+find /u01/app/jenkins/documents/otp* -maxdepth 1 -mindepth 1 -type d -name '*PSV*' -mtime +${days} -exec du -hs {} \;
+find /u01/app/jenkins/documents/otp* -maxdepth 1 -mindepth 1 -type d -name '*PSV*' -mtime +${days} -exec rm -rfv {} \;
+
+find /u01/app/jenkins/documents/Tvip_Vuc -maxdepth 1 -mindepth 1 -type d -name '*-g*' -mtime +${days} -exec du -hs {} \;
+find /u01/app/jenkins/documents/Tvip_Vuc -maxdepth 1 -mindepth 1 -type d -name '*-g*' -mtime +${days} -exec rm -rfv {} \;
 
 echo "END: ${BASENAME} [${RET_CODE}]: $(date)"

@@ -9,7 +9,7 @@
  D:
  REM --------------------------------------------------------------------------------------------------
 
- SET SHARED_DRIVE=dpfs02p001.automotive-wan.com\didt6639
+ SET SHARED_DRIVE=dpfs01p1.auto.contiwan.com\didt6639
 
  cd %WORKSPACE%
  FOR /F "DELIMS=/ TOKENS=1,2" %%i IN ("%RELEASE%") DO (SET RELEASE=%%i)

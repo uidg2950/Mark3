@@ -2,7 +2,7 @@
 """
 # ***********************************************************************************************
 # *
-# *   (c) 2017-2025 Continental Automotive Systems, Inc., all rights reserved
+# *   (c) 2017-2020 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *   Any reproduction of this material without written consent from
@@ -28,13 +28,10 @@ from cmlib.util import sanitize, util
 from cmlib.util.sanitize import sanitizeString
 
 SORT_ORDER = {
-    #'S-Showstopper':4,
-    #'A-Severe':     3,
-    'Critical':     3,
-    #'B-Medium':     2,
-    'Major':        2,
-    #'C-Minor':      1,
-    'Minor':        1,
+    'S-Showstopper':4,
+    'A-Severe':     3,
+    'B-Medium':     2,
+    'C-Minor':      1,
     'N/A (for CR)': 0,
     None:           -1
 }
@@ -70,10 +67,10 @@ class jira_ticket:
         self.iIssuelinks = set()
         self.iCreated = None
         self.iRequesting_project = None
-        self.iResponsible_organization = None
+        self.iResponsible_project = None
         self.iSubmitting_team = None
         self.iReported_by_customer = None
-        self.iStatusNotes = ""
+        self.iStatusSummary = ""
         self.iFix_versions = []
         self.iAffects_versions = []
         self.iFml = None
@@ -81,7 +78,6 @@ class jira_ticket:
         self.iCr = ""
         self.time_spent = 0
         self.updated = None
-        self.iCustomer = None
 
     def add_issuelinks(self, links=None):
         """ Add IssueLinks to the iIssuelinks
@@ -178,11 +174,11 @@ class jira_ticket:
         """
         return self.iStatus
 
-    def get_status_notes(self):
+    def get_status_summary(self):
         """
-        get the status notes of a ticket
+        get the status summary of a ticket
         """
-        return self.iStatusNotes
+        return self.iStatusSummary
 
     def get_priority(self):
         """
@@ -301,8 +297,8 @@ class jira_ticket:
     def get_reported_by_customer(self):
         return self.iReported_by_customer
 
-    def get_responsible_organization(self):
-        return self.iResponsible_organization
+    def get_responsible_project(self):
+        return self.iResponsible_project
 
     def get_customer(self):
         return self.iCustomer if self.iCustomer else "None"
@@ -355,11 +351,11 @@ class jira_ticket:
         """
         self.iStatus = aStatus
 
-    def set_status_notes(self, aStatusNotes):
+    def set_status_summary(self, aStatusSummary):
         """
-        set the status notes of a Defect
+        set the status summary of a Defect
         """
-        self.iStatusNotes = aStatusNotes
+        self.iStatusSummary = aStatusSummary
 
     def set_priority(self, aPriority):
         """
@@ -407,8 +403,6 @@ class jira_ticket:
         self.iFree_string_a = aString
 
     def set_free_string_c(self, aList: []):
-        if aList is None:
-            aList = []
         self.iFree_string_c = aList
 
     def set_review_link(self, aString):
@@ -460,10 +454,14 @@ class jira_ticket:
         self.iReported_by_customer = aReported
 
     def determine_customer(self, aInternalProject):
-        if self.iRequesting_project:
+        if self.iSubmitting_team == self.iRequesting_project:
             self.iCustomer = self.iRequesting_project
+        elif self.iSubmitting_team == aInternalProject:
+            self.iCustomer = self.iRequesting_project
+        elif self.iSubmitting_team:
+            self.iCustomer = self.iSubmitting_team
         else:
-            self.iCustomer = self.iResponsible_organization
+            self.iCustomer = self.iRequesting_project
 
     def __lt__(self, other):
         return SORT_ORDER[self.get_severity()] < SORT_ORDER[other.get_severity()]

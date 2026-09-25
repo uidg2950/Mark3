@@ -11,7 +11,7 @@ REM ----------------------------------------------------------------------------
 
 cd %WORKSPACE%
 FOR /F "DELIMS=/ TOKENS=1,2" %%i IN ("%RELEASE%") DO (SET RELEASE=%%i)
-SET STAGE_DIR=\\dpfs02p001.automotive-wan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\Documents\%RELEASE%\%BASELINE_NAME%\
+SET STAGE_DIR=\\dpfs01p1.auto.contiwan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\Documents\%RELEASE%\%BASELINE_NAME%\
 
 XCOPY %WORKSPACE%\%SYNERGY_PROJECT%\tools\Doxygen\ETP_ICD\ETP_ICD.chm %WORKSPACE%\%BASELINE_NAME%\ /i /s /r /y
 "C:\Program Files\7-Zip\7z.exe" a -r %BASELINE_NAME%_ICD.7z %WORKSPACE%\%BASELINE_NAME%\ETP_ICD.chm

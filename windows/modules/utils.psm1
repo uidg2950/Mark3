@@ -4,7 +4,7 @@
 #>
 
 $telematics_sharepoint = "https://continental.sharepoint.com/teams/ext_10001455"
-$telematics_sharedir = "\\dpfs02p001.automotive-wan.com\didt6639"
+$telematics_sharedir = "\\dpfs01p1.auto.contiwan.com\didt6639"
 $telematics_docdir = "$telematics_sharedir\TELEMATICS_PLATFORM\Jenkins\Documents"
 $telematics_reldir = "$telematics_sharedir\TELEMATICS_PLATFORM\TEST_SW"
 #$release_plan = "$($telematics_sharepoint)/Project%20Documents/Project%20Management/Schedule/TP_SI_Baseline_ReleasePlan.xlsm"
@@ -14,11 +14,10 @@ $release_plan = "$($telematics_docdir)\Release_Plan\TP_SI_Baseline_ReleasePlan.x
 $week_column=1
 $platform_label_column=2
 $build_date_column=3
-$start_test_date_column=4
-$test_report_date_column=5
-$rrr_date_column=6
-$release_to_pds_column=7
-# Removed otp_framework_label_column
+$test_report_date_column=4
+$rrr_date_column=5
+$release_to_pds_column=6
+$otp_framework_label_column=7
 $otp_hal_label_column=8
 $app_release_label_column=9
 $modem_label_column=10
@@ -34,118 +33,50 @@ $first_release_row=2
 Set-Variable blue -option Constant -value 15773696 #Released
 Set-Variable purple -option Constant -value 14381296 #Engineering Release
 
-# Sharepoint Columns mapping
-$item_name_column=1
-$modified_column=2
-$modified_by_column=3
-$checkedout_to_column=4
-# Removed column: $status_column=5
-$comment_column=5
-$sensivity_column=6
-# Removed column: $signoff_status_column=7
-$item_type_column=7
-$item_path_column=8
-
-# Sharepoint stuff
-$first_sharepoint_row=2
-$sharepoint_basepath="teams/ext_10001455/Project Documents"
-$sharepoint_address="https://continental.sharepoint.com"
-
 #Dates
 $basedate = '01/01/1900' | Get-Date
 $today = Get-Date | Select -ExpandProperty Date
 
 $variant = @{
-			   "conmod-sa515m-cl46-3.y" = "TP_FERMI_5G";
+			   "conmod-sa515m-3.y" = "TP_FERMI_5G"; # FIXME: Still needed?
+			   "conmod-sa515m-cl46-3.y" = "TP_FERMI_5G"; # FIXME: Still needed?
 			   "otp-1.y" = "TP_HIGH";
 			   "otp-mdm9x28-2.y" = "TP_BELL";
-			   "otp-mdm9x28-le-2-4-2.y" = "TP_BELL_NGECALL_LE_2.4";
-			   "otp-mdm9x28-le-2-4-2.34.y" = "TP_BELL_NGECALL_LE_2.4_CPL";
 			   "otp-mdm9x28-2.50.2.y" = "TP_BELL_CPL3";
-			   "otp-mdm9x28-rc-2.50.2.y" = "TP_BELL_CPL3";
 			   "otp-mdm9x28-2.64.1.y" = "TP_BELL_CPL4";
 			   "otp-mdm9x28-2.69.0.y" = "TP_BELL_CPL5";
-			   "otp-mdm9x28-ngecall-toyota-2.y" = "TP_BELL_NGECALL_TOYOTA";
-			   "otp-mdm9x28-ngecall-aivc-2.y" = "TP_BELL_NGECALL_AIVC";
-			   "otp-mdm9x28-hmc-2.y" = "TP_BELL_HMC";
 			   "otp-mdm9x50-2.y" = "TP_WATSON";
-			   "otp-mdm9x50-rc-2.y" = "TP_WATSON";
 			   "otp-mdm9x50-sop1-2.y" = "TP_WATSON_SOP1";
 			   "otp-mdm9x50-sop-2.y" = "TP_WATSON_SOP";
-			   "otp-mdm9x50-sop-rc-2.y" = "TP_WATSON_SOP";
 			   "otp-framework-2.y" = "TP_FRAMEWORK";
 			   "otp-sa415m-2.y" = "TP_FERMI_VUC_4.5G";
 			   "otp-sa415m-3.y" = "TP_FERMI_AP_4.5G";
-			   "otp-sa415m-sop-3.y" = "TP_FERMI_SOP_AP_4.5G";
-			   "otp-sa415m-sop2-3.y" = "TP_FERMI_SOP2_AP_4.5G";
-			   "otp-sa415m-sop3-3.y" = "TP_FERMI_SOP3_AP_4.5G";
-			   "otp-sa415m-sop4-3.y" = "TP_FERMI_SOP4_AP_4.5G";
 			   "otp-sa515m-3.y" = "TP_FERMI_AP_5G";
 			   "otp-sa515m-le-2-1-3.y" = "TP_FERMI_LE2.1_AP_5G";
-			   "otp-sa515m-le-2-1-sop-3.y" = "TP_FERMI_LE2.1_SOP_AP_5G";
-			   "otp-sa515m-le-2-1-sop2-3.y" = "TP_FERMI_LE2.1_SOP2_AP_5G";
-			   "otp-sa515m-le-2-1-sop3-3.y" = "TP_FERMI_LE2.1_SOP3_AP_5G";
-			   "otp-sa515m-le-2-1-sop4-3.y" = "TP_FERMI_LE2.1_SOP4_AP_5G";
-			   "otp-sa515m-le-2-1-sop5-3.y" = "TP_FERMI_LE2.1_SOP5_AP_5G";
 			   "otp-imx8-3.y" = "TP_FERMI_AP_4.5G";
 			   "otp-imx8-sa515m-3.y" = "TP_FERMI_AP_5G";
 			   "otp-sa515m-thick-le-2-1-3.y" = "TP_FERMI_LE2.1_5G";
-			   "tvip_tresos" = "TP_FERMI_AP_4.5G";
-			   "tvip_tresos_le_2_1" = "TP_FERMI_LE2.1_AP_5G";
 			}
 $platform = @{
-			   "conmod-sa515m-cl46-3.y" = "CONMOD_5_G";
+			   "conmod-sa515m-3.y" = "CONMOD_5_G";  # FIXME: Still needed?
+			   "conmod-sa515m-cl46-3.y" = "CONMOD_5_G"; # FIXME: Still needed?
 			   "otp-1.y" = "High";
 			   "otp-mdm9x28-2.y" = "BELL";
-			   "otp-mdm9x28-le-2-4-2.y" = "BELL";
-			   "otp-mdm9x28-le-2-4-2.34.y" = "BELL";
 			   "otp-mdm9x28-2.50.2.y" = "BELL";
-			   "otp-mdm9x28-rc-2.50.2.y" = "BELL";
 			   "otp-mdm9x28-2.64.1.y" = "BELL";
 			   "otp-mdm9x28-2.69.0.y" = "BELL";
-			   "otp-mdm9x28-ngecall-toyota-2.y" = "BELL";
-			   "otp-mdm9x28-ngecall-aivc-2.y" = "BELL";
-			   "otp-mdm9x28-hmc-2.y" = "BELL";
 			   "otp-mdm9x50-2.y" = "WATSON";
-			   "otp-mdm9x50-rc-2.y" = "WATSON";
 			   "otp-mdm9x50-sop1-2.y" = "WATSON";
 			   "otp-mdm9x50-sop-2.y" = "WATSON";
-			   "otp-mdm9x50-sop-rc-2.y" = "WATSON";
 			   "otp-framework-2.y" = "FRAMEWORK";
 			   "otp-sa415m-2.y" = "FERMI_VUC_4_5_G";
 			   "otp-sa415m-3.y" = "FERMI_AP_4_5_G";
-			   "otp-sa415m-sop-3.y" = "FERMI_SOP_AP_4_5_G";
-			   "otp-sa415m-sop2-3.y" = "FERMI_SOP2_AP_4_5_G";
-			   "otp-sa415m-sop3-3.y" = "FERMI_SOP3_AP_4_5_G";
-			   "otp-sa415m-sop4-3.y" = "FERMI_SOP4_AP_4_5_G";
 			   "otp-sa515m-3.y" = "FERMI_AP_5_G";
 			   "otp-sa515m-le-2-1-3.y" = "FERMI_LE2.1_AP_5_G";
-			   "otp-sa515m-le-2-1-sop-3.y" = "FERMI_LE2.1_SOP_AP_5_G";
-			   "otp-sa515m-le-2-1-sop2-3.y" = "FERMI_LE2.1_SOP2_AP_5_G";
-			   "otp-sa515m-le-2-1-sop3-3.y" = "FERMI_LE2.1_SOP3_AP_5_G";
-			   "otp-sa515m-le-2-1-sop4-3.y" = "FERMI_LE2.1_SOP4_AP_5_G";
-			   "otp-sa515m-le-2-1-sop5-3.y" = "FERMI_LE2.1_SOP5_AP_5_G";
 			   "otp-sa515m-thick-le-2-1-3.y" = "FERMI_LE2.1_5_G";
-			   "tvip_tresos" = "FERMI_EB_AP_4_5_G";
-			   "tvip_tresos_le_2_1" = "FERMI_EB_LE2.1_AP_5_G";
 			}
 
-$approved_fermi_tab_releases = @(
-				"TP_FERMI_AP_4.5G"
-				"TP_FERMI_SOP_AP_4.5G"
-				"TP_FERMI_SOP2_AP_4.5G"
-				"TP_FERMI_SOP3_AP_4.5G"
-				"TP_FERMI_SOP4_AP_4.5G"
-				"TP_FERMI_AP_5G"
-				"TP_FERMI_5G"
-				"TP_FERMI_LE2.1_AP_5G"
-				"TP_FERMI_LE2.1_5G"
-				"TP_FERMI_LE2.1_SOP_AP_5G"
-				"TP_FERMI_LE2.1_SOP2_AP_5G"
-				"TP_FERMI_LE2.1_SOP3_AP_5G"
-				"TP_FERMI_LE2.1_SOP4_AP_5G"
-				"TP_FERMI_LE2.1_SOP5_AP_5G"
-                                )
+$approved_fermi_tab_releases = "TP_FERMI_AP_4.5G", "TP_FERMI_AP_5G", "TP_FERMI_5G", "TP_FERMI_LE2.1_AP_5G", "TP_FERMI_LE2.1_5G"
 
 $global:width = 80
 $global:width2 = 60
@@ -355,7 +286,7 @@ Export-ModuleMember -Function *
 Export-ModuleMember -Variable release_plan, basedate, today, variant, platform, approved_fermi_tab_releases
 Export-ModuleMember -Variable first_release_row, blue, purple
 # Columns mapping
-Export-ModuleMember -Variable week_column, platform_label_column, build_date_column, start_test_date_column
+Export-ModuleMember -Variable week_column, platform_label_column, build_date_column
 Export-ModuleMember -Variable release_to_pds_column, test_report_date_column, rrr_date_column
 Export-ModuleMember -Variable otp_framework_label_column, otp_hal_label_column
 Export-ModuleMember -Variable app_release_label_column, modem_label_column
@@ -365,8 +296,3 @@ Export-ModuleMember -Variable architecture_baseline_column, reqs_arch_baseline_d
 Export-ModuleMember -Variable metrics_due_date_column
 Export-ModuleMember -Variable telematics_sharepoint
 Export-ModuleMember -Variable telematics_docdir, telematics_reldir
-# Sharepoint baseline mapping
-Export-ModuleMember -Variable item_name_column, modified_column, modified_by_column
-Export-ModuleMember -Variable checkedout_to_column, comment_column
-Export-ModuleMember -Variable sensivity_column, item_type_column, item_path_column
-Export-ModuleMember -Variable first_sharepoint_row, sharepoint_basepath, sharepoint_address

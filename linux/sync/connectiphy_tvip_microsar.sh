@@ -27,7 +27,6 @@ export AUTH=${4}
 
 export http_proxy="http://cntlm:3128"
 export https_proxy="https://cntlm:3128"
-export GIT_SSL_NO_VERIFY=1
 
 echo "Import external libraries"
 source "${WORKSPACE}/.launchers/linux/common.lib"
@@ -84,8 +83,8 @@ pushd "${local_dir}"
     EXIT_CODE=$((EXIT_CODE + $?))
     git push --force "https://${AUTH}@${SERVER}/${remote}" refs/tags/*:refs/tags/*
     EXIT_CODE=$((EXIT_CODE + $?))
-    #git push origin --tags
-    #EXIT_CODE=$((EXIT_CODE + $?))
+    git push origin --tags
+    EXIT_CODE=$((EXIT_CODE + $?))
     [[ "${EXIT_CODE}" -ne 0 ]] && bail "unable to push M4 Tags"
 
 popd >/dev/null

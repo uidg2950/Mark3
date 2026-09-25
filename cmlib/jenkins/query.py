@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2016 - 2025 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -65,34 +65,21 @@ class JenkinsAPI:
         try:
             self.domain = os.environ['USERDOMAIN']
         except KeyError:
-            self.domain = 'AUTOMOTIVE-WAN'
+            self.domain = 'CW01'
         self.home_dir = r'C:\Users\{0}'.format(self.user) if os.name == 'nt' else os.path.expanduser('~')
         http_ports = [8080, 80, 9081]
         self.jenkins_host = jenkins_host if jenkins_host else util.jenkins_host
         self.jenkins_port = jenkins_port if jenkins_port else util.jenkins_port
         # Future integrator, port needs to be included for jenkins requests
         prefix = 'https' if self.jenkins_port not in http_ports else 'http'
-        self.base_url = '{prefix}://{host}:{port}'.format(
-            prefix=prefix,
-            host=self.jenkins_host,
-            port=self.jenkins_port
-        )
-        self.crumb_url = urljoin(
-            self.base_url,
-            'crumbIssuer/api/xml?xpath=concat(//crumbRequestField,":",//crumb)'
-        )
+        self.base_url = '{prefix}://{host}:{port}'.format(prefix=prefix, host=self.jenkins_host, port=self.jenkins_port)
+        self.crumb_url = urljoin(self.base_url, 'crumbIssuer/api/xml?xpath=concat(//crumbRequestField,":",//crumb)')
         self.base_api_url = urljoin(self.base_url, 'api')
         self.base_api_json_url = urljoin(self.base_api_url, 'api/json')
 
         self._userid, self._jtoken = self.get_token()
-        self.base_curl_url = '{prefix}://{user}:{token}@{host}:{port}'.format(\
-            prefix=prefix, \
-            host=self.jenkins_host,\
-            port=self.jenkins_port, \
-            user=self._userid, \
-            token=self._jtoken)
-        format_scrumb = 'crumbIssuer/api/xml?xpath=concat(//crumbRequestField,\\":\\",//crumb)'
-        self.curl_crumb_url = urljoin(self.base_curl_url, format_scrumb)
+        self.base_curl_url = '{prefix}://{user}:{token}@{host}:{port}'.format(prefix=prefix, host=self.jenkins_host, port=self.jenkins_port, user=self._userid, token=self._jtoken)
+        self.curl_crumb_url = urljoin(self.base_curl_url, 'crumbIssuer/api/xml?xpath=concat(//crumbRequestField,\\":\\",//crumb)')
 
         # Queries Objects
         self.opener = None
@@ -109,8 +96,8 @@ class JenkinsAPI:
         # Proxy causes KW queries to fail
         util.remove_proxy(self.jenkins_host)
 
-        self.max_retries = 8
-        self.sleep_time_seconds = 10
+        self.MAX_RETRIES = 8
+        self.SLEEP_TIME_SECONDS = 10
 
         # Initialization
         if self.jenkins_port not in http_ports:
@@ -159,16 +146,12 @@ class JenkinsAPI:
             raise BaseException(error_msg)
 
     def get_crumb(self):
-        """
-        :return:
-        """
         return self._send_post(url=self.crumb_url)
 
-    def _send_post(self, values=None, url=None, plain_text=True, **kwargs):
+    def _send_post(self, values=None, url=None, plain_text=True):
         """
         :param values:
         :param url:
-        :method str:
         :return:
         """
         response_string = ''
@@ -188,9 +171,9 @@ class JenkinsAPI:
 
         print('DEBUG: POST {}'.format(url))
         for _ in range(1):
-            for attempt in range(self.max_retries):
+            for attempt in range(self.MAX_RETRIES):
                 try:
-                    request = urllib.request.Request(url, binary_data, **kwargs)
+                    request = urllib.request.Request(url, binary_data)
                     response = urllib.request.urlopen(request)
                     response_bytes = response.read()
                     response_string = response_bytes.decode('UTF-8', 'ignore') if plain_text else response_bytes
@@ -199,15 +182,15 @@ class JenkinsAPI:
                         util.debug('Attempt {} after an {}'.format(attempt + 1, e))
                         break
                     util.debug('Retry {} after an {}'.format(attempt + 1, e))
-                    time.sleep(self.sleep_time_seconds)
+                    time.sleep(self.SLEEP_TIME_SECONDS)
                     last_exception = e
                 except urllib.error.URLError as e:
                     util.debug('Retry {} after an {}'.format(attempt + 1, e))
-                    time.sleep(self.sleep_time_seconds)
+                    time.sleep(self.SLEEP_TIME_SECONDS)
                     last_exception = e
                 except http.client.IncompleteRead as e:
                     util.debug('Retry {} after an {}'.format(attempt + 1, e))
-                    time.sleep(self.sleep_time_seconds)
+                    time.sleep(self.SLEEP_TIME_SECONDS)
                     last_exception = e
                 else:
                     break  # Normal flow to not enter last else
@@ -261,8 +244,7 @@ class JenkinsAPI:
         proxy = 'http_proxy=' if os.name == 'posix' else ''
 
         # Add CRUMB, thanks to Jenkins 2.0
-        # -k, --insecure:  (SSL) This option explicitly allows curl to perform
-        # "insecure" SSL connections and transfer
+        # -k, --insecure:  (SSL) This option explicitly allows curl to perform "insecure" SSL connections and transfer
         curl_crumb_template_cmd = """{proxy} curl -s -k "{url}" """
         curl_cmd = curl_crumb_template_cmd.format(url=self.curl_crumb_url, proxy=proxy)
         print('DEBUG: CMD {}'.format(curl_cmd))
@@ -333,8 +315,7 @@ class JenkinsAPI:
         """
         job_list = self.job_map.get(job_name, None)
         if job_list and len(job_list) > 1:
-            message = 'WARNING: multiple occurrences {} for {} were found, using the last one'
-            print(message.format(job_list, job_name))
+            print('WARNING: multiple occurrences {} for {} were found, using the last one'.format(job_list, job_name))
 
         try:
             job_full_url = job_list[-1]['url']
@@ -366,8 +347,7 @@ class JenkinsAPI:
                 # Since job['name'] is not unique we need to check one mor level in case there are
                 # multiple instances for the same job. Later it's consumer responsibility to check
                 # which one of the jobs is required.
-                if job not in self.job_map[job['name']]:
-                    self.job_map[job['name']].append(job)
+                self.job_map[job['name']].append(job)
             else:
                 # Add the job with name as the key
                 self.job_map.update({job['name']: [job]})

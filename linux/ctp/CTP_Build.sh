@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2018 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -20,14 +20,15 @@ WORKSPACE=${1}
 RELEASE_ID=${2}
 PROJECT=${3}
 CAS_TARGET_HW=${4}
-BUILD_CLOBBER=${5}
-UPDATE_BANNER=${6}
-PUSH_RESULTS=${7}
-BUILD_NUMBER=${8}
-BUILD_RPM=${9}
-OTP_PROJECT=${10}
-OTP_VERSION=${11}
-PRODUCT_VERSION=${12}
+FLAVOR=${5}
+BUILD_CLOBBER=${6}
+UPDATE_BANNER=${7}
+PUSH_RESULTS=${8}
+BUILD_NUMBER=${9}
+BUILD_RPM=${10}
+OTP_PROJECT=${11}
+OTP_VERSION=${12}
+PRODUCT_VERSION=${13}
 
 # To create separated artifacts
 POSTFIX="-ctp"
@@ -41,6 +42,7 @@ echo "WORKSPACE=${WORKSPACE}"
 echo "RELEASE_ID=${RELEASE_ID}"
 echo "PROJECT=${PROJECT}"
 echo "CAS_TARGET_HW=${CAS_TARGET_HW}"
+echo "FLAVOR=${FLAVOR}"
 echo "BUILD_CLOBBER=${BUILD_CLOBBER}"
 echo "BUILD_RPM=${BUILD_RPM}"
 echo "UPDATE_BANNER=${UPDATE_BANNER}"
@@ -77,8 +79,8 @@ check_remote_availability localhost || bail "SSH connection is not available"
 
 header1 "START BUILD"
 RET_CODE=0
-echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASELINE_NAME} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID} ${OTP_PROJECT} ${OTP_VERSION} ${PRODUCT_VERSION}\""
-ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASELINE_NAME} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID} ${OTP_PROJECT} ${OTP_VERSION} ${PRODUCT_VERSION}"
+echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASELINE_NAME} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID} ${OTP_PROJECT} ${OTP_VERSION} ${PRODUCT_VERSION}\""
+ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASELINE_NAME} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID} ${OTP_PROJECT} ${OTP_VERSION} ${PRODUCT_VERSION}"
 RET_CODE=$?
 
 if [ "${RET_CODE}" -eq 0 ]; then

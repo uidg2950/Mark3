@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# *  (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -34,34 +34,9 @@ from cmlib.documents.release_notes_combined_tp import parse_collaborator_url
 from cmlib.documents.release_notes_combined_tp import parse_gerrit_url
 from cmlib.documents.release_notes_combined_tp import parse_collaborator_review
 from cmlib.documents.release_notes_combined_tp import parse_review
-from cmlib.documents.release_notes_combined_tp import generate_platform_component_row
 from cmlib.gerrit.query import fetch_merged_revs_by_ticket
 from cmlib.util.util import commit_delimiter_pattern
 
-#Gerrit release areas
-release_projects = {
-    "sa415m":"release-sa415m-lfs",
-    "sa515m":"release-sa515m-lfs",
-    "imx8":"release-imx8-xl-gm-lfs",
-    "mdm9x28":"release-mdm9x28",
-    "mdm9x50":"release-mdm9x50"
-}
-
-def get_gerrit_release_area(baseline):
-    """
-    Function to generate the gerrit release area link of a baseline
-
-    @param baseline: string
-    @return: string
-    """
-    release_project=release_projects[baseline.split('-')[1]]
-    gerrit_release_href = '{base}/gitweb?p=3Dp1/project/otp/{release_project}.git;\
-        h=3Drefs/heads/{baseline}'
-    gerrit_release_href = gerrit_release_href.format(base=util.gerrit_url,
-                                                     release_project=release_project,
-                                                     baseline=baseline)
-    release_area_url = generate_anchord(gerrit_release_href, gerrit_release_href)
-    return release_area_url
 
 def no_merge(baseline_obj: synergy_baseline):
     baseline_name = baseline_obj.get_name()
@@ -242,7 +217,7 @@ def date_from_change_log(change_log):
     if re.search(r'\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+$', change_list_header):
         # time format for TVIP change-log
         date_list_header = re.split('\s+', change_list_header)[-3:]
-    elif re.search(r'\w{3}\s+\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\w{3,4}\s+\d{4}\s*$', change_list_header):
+    elif re.search(r'\w{3}\s+\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\w{3}\s+\d{4}\s*$', change_list_header):
         date_list_header = re.split('\s+', change_list_header)[-7:]
     else:
         unidentified_text = change_list_header.split('Change log since ')[-1]
@@ -576,7 +551,7 @@ def fetch_review_links(a_ticket):
     Fetches gerrit reviews related to a_ticket, example
     >>> fetch_review_links('TP-35030') #doctest: +ELLIPSIS
     GET: ...
-    'https://buic-scm-dpk.automotive-wan.com:8443/#/c/731316/'
+    'https://buic-scm-dpk.contiwan.com:8443/#/c/731316/'
 
     :param a_ticket:str
     :return: string with a list of web links to gerrit reviews
@@ -603,7 +578,7 @@ def update_ticket_baselines_reviews(ticket_id, baselines, review_link, aList):
     Update a ticket within a list with the given baselines and review_links
     :param ticket_id:str e.g. TP-31944
     :param baselines:str list of baselines, e.g. 'otp-mdm9x50-2.39.0.1,otp-host-1.84.0'
-    :param review_link:str list of review links, e.g. 'https://buic-scm-dpk.automotive-wan.com:8443/#/c/712607/ https://buic-scm-dpk.automotive-wan.com:8443/#/c/708493'
+    :param review_link:str list of review links, e.g. 'https://buic-scm-dpk.contiwan.com:8443/#/c/712607/ https://buic-scm-dpk.contiwan.com:8443/#/c/708493'
     :param aList: list of jira tickets
     """
     for index, ticket in enumerate(aList):
@@ -627,14 +602,14 @@ def parse_ticket_reviews(review_link):
 
     e.g.
     >>> parse_ticket_reviews("685657")
-    DEBUG:  Checking if https://buic-scm-dpk.automotive-wan.com:8443/685657/ exists
-    https://buic-scm-dpk.automotive-wan.com:8443/685657/ exists!
-    "<a href=3D'https://buic-scm-dpk.automotive-wan.com:8443/685657/'>685657</a>"
+    DEBUG:  Checking if https://buic-scm-dpk.contiwan.com:8443/685657/ exists
+    https://buic-scm-dpk.contiwan.com:8443/685657/ exists!
+    "<a href=3D'https://buic-scm-dpk.contiwan.com:8443/685657/'>685657</a>"
 
-    >>> parse_ticket_reviews("https://buic-scm-zu.automotive-wan.com:8443/685657")
-    DEBUG:  Checking if https://buic-scm-dpk.automotive-wan.com:8443/685657/ exists
-    https://buic-scm-dpk.automotive-wan.com:8443/685657/ exists!
-    "<a href=3D'https://buic-scm-dpk.automotive-wan.com:8443/685657/'>685657</a>"
+    >>> parse_ticket_reviews("https://buic-scm-zu.contiwan.com:8443/685657")
+    DEBUG:  Checking if https://buic-scm-dpk.contiwan.com:8443/685657/ exists
+    https://buic-scm-dpk.contiwan.com:8443/685657/ exists!
+    "<a href=3D'https://buic-scm-dpk.contiwan.com:8443/685657/'>685657</a>"
 
     >>> parse_ticket_reviews("http://collab-ic.conti.de/ui#review:id=32648")
     DEBUG:  Checking if http://collab-ic.conti.de/ui#review:id=32648 exists
@@ -650,13 +625,13 @@ def parse_ticket_reviews(review_link):
     "<a href=3D'http://collab-ic.conti.de/ui#review:id=3D32648'>32648</a> (not available)"
 
     >>> parse_ticket_reviews("685657, review id=32648")
-    DEBUG:  Checking if https://buic-scm-dpk.automotive-wan.com:8443/685657/ exists
-    https://buic-scm-dpk.automotive-wan.com:8443/685657/ exists!
+    DEBUG:  Checking if https://buic-scm-dpk.contiwan.com:8443/685657/ exists
+    https://buic-scm-dpk.contiwan.com:8443/685657/ exists!
     DEBUG:  review did not match any option!
     DEBUG:  Checking if http://collab-ic.conti.de/ui#review:id=32648 exists
     DEBUG:  Error 404
     http://collab-ic.conti.de/ui#review:id=32648 not available
-    "<a href=3D'https://buic-scm-dpk.automotive-wan.com:8443/685657/'>685657</a> <a href=3D'http://collab-ic.conti.de/ui#review:id=3D32648'>32648</a> (not available)"
+    "<a href=3D'https://buic-scm-dpk.contiwan.com:8443/685657/'>685657</a> <a href=3D'http://collab-ic.conti.de/ui#review:id=3D32648'>32648</a> (not available)"
 
     """
     gerrit_host = util.gerrit_host
@@ -711,60 +686,19 @@ def parse_ticket_reviews(review_link):
 def get_banner_gmr_variant(release_id=None):
     variants = {
         'otp-mdm9x28-2.50.2.y': "_CPL3",
-        'otp-mdm9x28-le-2-4-2.34.y': "_CPL1",
         'otp-mdm9x28-2.64.1.y': "_CPL4",
         'otp-mdm9x28-2.69.0.y': "_CPL3",
-        'otp-mdm9x28-ngecall-toyota-2.y': "_CPL3",
         'otp-mdm9x50-sop-2.y':  "_SOP",
     }
     return variants.get(release_id, "")
 
-def get_is_fermi(platform):
-    """
-    :param platform: str
-
-    :return: boolean
-    """
-    if re.compile(r'FERMI_').match(platform):
-        return True
-    else:
-        return False
-
-def get_platform_components(platform):
-    """
-    :param is_fermi: boolean
-
-    :return: a list with the components for FERMI or BELL/WATSON
-    """
-    if not get_is_fermi(platform):
-        platform_components = ['OTP', 'NAD', 'TVIP']
-    else:
-        platform_components = ['OTP-SA', 'OTP-IMX', 'MODEM', 'M4']
-    return platform_components
-
-def generate_rows(platform_components):
-    """
-    :param platform_component: list
-
-    :return: list, [str, dictionary]
-    """
-    component_dictionary = {}
-    ROWS_TEMPLATE = ""
-    for component in platform_components:
-        last_row = "yes" if component == platform_components[-1] else "no"
-        ROWS_TEMPLATE += generate_platform_component_row(component, last_row)
-        component_dictionary[component] = ""
-    return [ROWS_TEMPLATE, component_dictionary]
 
 def get_sharepoint_platform(release_id=None):
     platforms = {
         'otp-mdm9x28-2.y': "BELL_9x28",
         'otp-mdm9x28-2.50.2.y': "BELL_9x28_CPL3",
-        'otp-mdm9x28-le-2-4-2.34.y': "BELL_9x28_CPL1",
         'otp-mdm9x28-2.64.1.y': "BELL_9x28_CPL4",
         'otp-mdm9x28-2.69.0.y': "BELL_9x28_CPL5",
-        'otp-mdm9x28-ngecall-toyota-2.y': "BELL_9x28_NGECALL_TOYOTA",
-        'otp-mdm9x28-hmc-2.y': "BELL_9x28_HMC",
         'otp-mdm9x50-2.y':  "WATSON",
         'otp-mdm9x50-sop-2.y':  "WATSON_SOP",
     }

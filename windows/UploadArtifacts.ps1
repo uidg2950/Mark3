@@ -9,9 +9,8 @@
 [String] $RELEASE = $Env:RELEASE.split('/')[0]
 [String] $BASELINE_NAME = $Env:BASELINE_NAME
 [String] $WORKSPACE = $Env:WORKSPACE
-[String] $SOURCE = "\\dpfs02p001.automotive-wan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\Documents\$($RELEASE)\$($BASELINE_NAME)"
-# Internal or public depending of the release
-[String] $SCOPE = if($Release -in $InternalScope) { "Internal" } else { "Public" }
+[String] $SOURCE = "\\dpfs01p1.auto.contiwan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\Documents\$($RELEASE)\$($BASELINE_NAME)"
+[String] $SCOPE = if($Release -in $InternalScope) { "Internal" } else { "Public" }              # Internal or public depending of the release
 [String] $DESTINATION = "Z:\Project Documents\Releases\$($SCOPE)\$($RELEASE)\$($BASELINE_NAME)"
 
 Write-Host

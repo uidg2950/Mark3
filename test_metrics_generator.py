@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# * (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2013-2016 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -22,9 +22,6 @@ import itertools
 from cmlib.util import util, encoding
 from cmlib.documents.test_report import TestDocument
 from cmlib.jira.query import Query
-from cmlib.jira.util import get_platform_from_release
-from cmlib.util.release import fermi_releases
-from cmlib.util.release import fermi_tvip_releases
 
 try:
     buidir = os.environ['BUIDIR']
@@ -45,11 +42,6 @@ def main():
     job_url = sys.argv[6]
     test_type = sys.argv[7] if len(sys.argv) > 7 else 'all'
 
-    if release_id in util.FERMI_MAINLINES and domain == "CAP":
-        m4_type = sys.argv[8] if len(sys.argv) > 8 else 'Vector'
-    else:
-        m4_type = ""
-
     # Local usage
     end_line = util.end_line
 
@@ -60,8 +52,6 @@ def main():
     test_report_domain = 'test_reports_{}'.format(domain)
     baseline_dir = os.path.join(docdir, release_id, baseline)
     report_dir = os.path.join(baseline_dir, test_report_domain)
-    if m4_type:
-        report_dir = os.path.join(report_dir, m4_type)
 
     if test_type == 'all':
         if not os.path.exists(report_dir):
@@ -98,16 +88,10 @@ def main():
                 latest_test_dir = [latest_dir]
             # Properties
             for sub_dir in latest_test_dir:
-                is_fermi_metric = True if (fermi_releases.match(release_id) or
-                                           fermi_tvip_releases.match(release_id))  else False
-                test_report = TestDocument(template_doc, release_id, baseline, domain,
-                                           sub_dir, test_result, is_fermi_metric)
+                test_report = TestDocument(template_doc, release_id, baseline, domain, sub_dir, test_result)
                 gmr_filename = test_report.gmr_filename
                 banner_filename = test_report.banner_filename
                 banner_vuc_filename = test_report.banner_vuc_filename
-                nad_banner_filename = test_report.nad_banner_filename
-                app_banner_filename = test_report.app_banner_filename
-                vuc_banner_filename = test_report.vuc_banner_filename
                 test_success_filename = test_report.test_success_rate_filename
                 failed_test_cases_filename = test_report.failed_test_cases_filename
                 test_cases_number_filename = test_report.test_cases_number_filename
@@ -142,36 +126,33 @@ def main():
                     with codecs.open(test_cases_number_filename, 'r', encoding, 'ignore') as test_cases_number_file:
                         total_test_cases_count = int(test_cases_number_file.read())
 
-                util.header2('Get Banner Info')
-                if is_fermi_metric:
-                    util.header3("Retrieving FERMI banners")
-                    # GET SA[45]15 BANNER
-                    nad_banner_text = util.get_banner(trace_files, 'NAD', is_fermi_metric)
+                util.header3("Get Banner info")
+                for (name, path) in trace_files:
+                    with codecs.open(path, 'r', encoding, 'ignore') as trace_file:
+                        banner_text = util.get_raw_banner_from_trace(trace_file, domain)
 
-                    # GET i.MX8 BANNER
-                    app_banner_text = util.get_banner(trace_files, 'APP', is_fermi_metric)
-
-                    # GET VUC BANNER
-                    vuc_banner_text = util.get_banner(trace_files, 'VUC', is_fermi_metric)
-
-                    util.header3("Writing FERMI banners")
-                    util.write_banner(nad_banner_text, nad_banner_filename)
-                    util.write_banner(app_banner_text, app_banner_filename)
-                    util.write_banner(vuc_banner_text, vuc_banner_filename)
-
+                    if banner_text:
+                        print('BANNER information found in {}'.format(os.path.join(name, path)))
+                        print('\n'.join(banner_text))
+                        break   # exit on first occurrence of a banner pattern
                 else:
-                    util.header3("Retrieving BELL/WATSON banners")
-                    # GET BANNER
-                    banner_text = util.get_banner(trace_files)
+                    banner_text = None
+                    print('Banner info not found')
 
-                    # GET VuC BANNER
-                    banner_vuc_text = util.get_banner(trace_files, 'VUC')
+                util.header3("Get Vuc Banner info")
+                for (name, path) in trace_files:
+                    with codecs.open(path, "r", encoding, 'ignore') as trace_file:
+                        banner_vuc_text = util.get_raw_banner_from_trace(trace_file, domain='TVIP')
 
-                    util.header3("Writing BELL/WATSON banners")
-                    util.write_banner(banner_text, banner_filename)
-                    util.write_banner(banner_vuc_text, banner_vuc_filename)
+                    if banner_vuc_text:
+                        print('BANNER VUC information found in {}'.format(name))
+                        print('\n'.join(banner_vuc_text))
+                        break   # exit on first occurrence of a banner pattern
+                else:
+                    banner_vuc_text = None
+                    print('VuC Banner not found')
 
-                util.header3("Retrieving GMR info")
+                util.header3("Get GMR info")
                 for (name, path) in trace_files:
                     with codecs.open(path, "r", encoding, 'ignore') as trace_file:
                         gmr_text = util.get_raw_gmr_from_trace(trace_file)
@@ -183,8 +164,6 @@ def main():
                         break   # exit on first occurrence of a gmr pattern
                 else:
                     gmr_text = None
-                util.header3("Writing GMR info")
-                util.write_banner(gmr_text, gmr_filename)
 
                 util.header3("Get Failed TC")
                 for (name, path) in completed_test_cases_files:
@@ -217,11 +196,34 @@ def main():
                     test_success_rate = 0  # Assume Execution is aborted if no TC execution information was available
 
                 util.header2('Write results')
+                if gmr_text:
+                    with open(gmr_filename, 'w+') as gmr_file:
+                        print('Writing gmr output to: {}'.format(gmr_filename))
+                        for line in gmr_text:
+                            gmr_file.write(line + end_line)
+                else:
+                    print('GMR not available')
+
+                if banner_text:
+                    with open(banner_filename, 'w+') as banner_file:
+                        print('Writing banner output to: {}'.format(banner_filename))
+                        for line in banner_text:
+                            banner_file.write(line + end_line)
+                else:
+                    print('Banner not available')
+
+                if banner_vuc_text:
+                    with open(banner_vuc_filename, 'w+') as banner_vuc_file:
+                        print('Writing banner output to: {}'.format(banner_vuc_filename))
+                        for line in banner_vuc_text:
+                            banner_vuc_file.write(line + end_line)
+                else:
+                    print('Banner VUC not available')
+
                 if failed_test_cases:
                     jira_querier = Query()
-                    #release_1y_pattern = re.compile(r'otp.*-1.*y')
-                    sw_variant = get_platform_from_release(release_id)
-                    #sw_variant = 'EDISON' if re.search(release_1y_pattern, release_id) else 'BELL'
+                    release_1y_pattern = re.compile(r'otp.*-1.*y')
+                    sw_variant = 'EDISON' if re.search(release_1y_pattern, release_id) else 'BELL'
 
                     with open(failed_test_cases_filename, 'w+') as failed_test_cases_file:
                         for failed_test_case in failed_test_cases:

@@ -1,7 +1,7 @@
  ECHO OFF
  REM  *************************************************************************
  REM  *
- REM  * (c) 2016 - 2025 Continental Automotive Systems, Inc., all rights reserved
+ REM  * (c) 2016 Continental Automotive Systems, Inc., all rights reserved
  REM  *
  REM  * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETA
  REM  * Any reproduction of this material without written consent from
@@ -25,7 +25,7 @@
  SET GERRIT_CHANGE_NUMBER=%4
  SET GERRIT_PATCHSET_NUMBER=%5
 
- SET SHARED_DRIVE=dpfs02p001.automotive-wan.com\didt6639
+ SET SHARED_DRIVE=dpfs01p1.auto.contiwan.com\didt6639
 
  REM PARSE THE BUILD
 
@@ -33,10 +33,10 @@
  SET STAGE_BLD_DIR=\\%SHARED_DRIVE%\TELEMATICS_PLATFORM\Jenkins\builds\DSU\%JOB_NAME%\%GERRIT_CHANGE_NUMBER%\%GERRIT_PATCHSET_NUMBER%
  SET TELEMATICS_DIR=\\%SHARED_DRIVE%\TELEMATICS_PLATFORM\TEST_SW\%RELEASE_ID%
  IF "%RELEASE_ID%" == "otp-1.y" (
-    SET GERRIT_PROJECT=ssh://uidg4627@buic-scm-dpk.automotive-wan.com:29418/p1/package/qualcomm/qcom-mdm9x15-modem-efs
+    SET GERRIT_PROJECT=ssh://uidg4627@buic-scm-zu.contiwan.com:29418/p1/package/qualcomm/qcom-mdm9x15-modem-efs
  )
  IF "%RELEASE_ID%" == "otp-mdm9x28-2.y" (
-    SET GERRIT_PROJECT=ssh://uidg4627@buic-scm-dpk.automotive-wan.com:29418/p1/package/qualcomm/qcom-mdm9x28-modem-efs
+    SET GERRIT_PROJECT=ssh://uidg4627@buic-scm-zu.contiwan.com:29418/p1/package/qualcomm/qcom-mdm9x28-modem-efs
  )
  SET MODEM_PROC_DIR=%WORKSPACE%\modem_proc
  SET MCFG_CFG_DIR=%MODEM_PROC_DIR%\mcfg\configs\mcfg_sw

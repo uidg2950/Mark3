@@ -1,7 +1,7 @@
 ECHO OFF
 REM  ******************************************************************************
 REM  *
-REM  * (c) 2016 - 2025 Continental Automotive Systems, Inc., all rights reserved
+REM  * (c) 2016 Continental Automotive Systems, Inc., all rights reserved
 REM  *
 REM  * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 REM  * Any reproduction of this material without written consent from
@@ -21,7 +21,7 @@ REM  *      SAVE_PACKAGE_TO, target directory where the package will be stored
 REM  *
 REM  ******************************************************************************
 
-SET SHARED_DRIVE=dpfs02p001.automotive-wan.com\didt6639
+SET SHARED_DRIVE=dpfs01p1.auto.contiwan.com\didt6639
 
 D:
 SET METRICS_LOG=%WORKSPACE%\Metrics.log

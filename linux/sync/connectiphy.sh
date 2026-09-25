@@ -28,7 +28,6 @@ export AUTH=${5}
 
 export http_proxy="http://cntlm:3128"
 export https_proxy="https://cntlm:3128"
-export GIT_SSL_NO_VERIFY=1
 
 echo "Import external libraries"
 source "${WORKSPACE}/.launchers/linux/base.lib"

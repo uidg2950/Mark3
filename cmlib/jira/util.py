@@ -2,7 +2,7 @@
 """
 # ******************************************************************************
 # *
-# * (c) 2017-2026 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2017-2025 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -18,9 +18,9 @@ import re
 
 from cmlib.jira.structures import JiraLink
 from cmlib.util import util
-from cmlib.jira.structures import jira_ticket
 
-jira_project = "TP"
+consumer_key = "python_jira"
+jira_project = "Telematics Platform"
 jira_server = 'https://ix.jira.automotive.cloud:443'
 TICKET_FORMAT_PATTERN = re.compile(r'(\w+-[1-9]\d*)')
 
@@ -45,12 +45,8 @@ customer_projects.update({'otp-mdm9x28-2.50.2.y': ['Toyota GDCM MY 19', 'Toyota 
                                                    'AIVC SOP3', 'Geely SPA TCAM',
                                                    'Geely SPA TCAM (DG-056585)']})
 customer_projects.update({'otp-mdm9x28-2.64.1.y': ['VCC TCAM VGM', 'PSA BSRF']})
-customer_projects.update({'otp-mdm9x28-hmc-2.y': ['HMC eCall 2']})
 customer_projects.update({'otp-mdm9x28-2.69.0.y': ['Daimler Ramses']})
-customer_projects.update({'otp-mdm9x28-ngecall-toyota-2.y': ['Toyota GDCM MY 19',
-                                                             'Toyota GDCM MY19']})
 customer_projects.update({'otp-mdm9x28-aivc-2.y': ['Renault AIVC']})
-customer_projects.update({'otp-mdm9x28-ngecall-aivc-2.y': ['Renault AIVC']})
 customer_projects.update({'otp-mdm9x50-2.y': ['Daimler Ramses']})
 customer_projects.update({'otp-mdm9x50-sop-2.y': ['Daimler Ramses']})
 customer_projects.update({'otp-mdm9x50-sop1-2.y': ['Daimler Ramses']})
@@ -73,160 +69,158 @@ def readTime(strTime):
     return intTime
 
 
-def getWorklog(a_ticket):
+def getWorklog(aTicket):
     """
     return the time logged for a ticket
     in minutes
     """
-    total_time = 0
-    for worklog in a_ticket.worklog.worklogs:
-        total_time += readTime(worklog.timeSpent)
+    totalTime = 0
+    for worklog in aTicket.worklog.worklogs:
+        totalTime += readTime(worklog.timeSpent)
 
-    return total_time
+    return totalTime
 
 
-def readTicket(a_jira_ticket, fields, jira_query):
+def readTicket(jira_ticket, fields, jira_query):
     """
 
-    :param a_jira_ticket:
+    :param jira_ticket:
     :param fields:
     :param jira_query:
     :return:
     """
-    print("Reading {}".format(a_jira_ticket.get_display()))
+    print("Reading {}".format(jira_ticket.get_display()))
 
     if not fields:
-        print('Cannot read values from {}'.format(a_jira_ticket))
-        return a_jira_ticket
+        print('Cannot read values from {}'.format(jira_ticket))
+        return jira_ticket
 
     jira_status_name = fields.status.name
+    # jira_priority_name = fields.priority.name
     jira_summary = fields.summary
     jira_custom_review_link = jira_query.field_map['Review Link']
     jira_custom_integrated_into = jira_query.field_map['Integrated into']
     jira_custom_domain = jira_query.field_map['Domain/SubDomain']
     jira_custom_sprint = jira_query.field_map['Sprint']
-    jira_custom_status_notes = jira_query.field_map['Status Notes']
+    jira_custom_status_summary = jira_query.field_map['Status Summary']
     jira_issuetype_name = fields.issuetype.name
-    a_jira_ticket.set_status(jira_status_name)
-    a_jira_ticket.set_summary(jira_summary)
+    jira_ticket.set_status(jira_status_name)
+    # jira_ticket.set_priority(jira_priority_name)
+    jira_ticket.set_summary(jira_summary)
 
 
     try:
-        a_jira_ticket.set_review_link(getattr(fields, jira_custom_review_link))
+        jira_ticket.set_review_link(getattr(fields, jira_custom_review_link))
     except Exception:
-        a_jira_ticket.iReviewLink = ""
+        jira_ticket.iReviewLink = ""
 
-    a_jira_ticket.set_request_type(jira_issuetype_name)
+    jira_ticket.set_request_type(jira_issuetype_name)
 
     # Dates
-    a_jira_ticket.set_creation_date(fields.created)
+    jira_ticket.set_creation_date(fields.created)
 
     updated_attribute = jira_query.field_map['Updated']
-    a_jira_ticket.set_update_date(getattr(fields, updated_attribute))
+    jira_ticket.set_update_date(getattr(fields, updated_attribute))
     # End: dates
 
     try:
-        a_jira_ticket.set_free_string_c(getattr(fields, jira_custom_integrated_into))
+        jira_ticket.set_free_string_c(getattr(fields, jira_custom_integrated_into))
     except Exception:
-        a_jira_ticket.set_free_string_c([])
+        jira_ticket.set_free_string_c([])
 
     try:
-        a_jira_ticket.set_domain(getattr(fields, jira_custom_domain))
+        jira_ticket.set_domain(getattr(fields, jira_custom_domain))
     except Exception:
-        a_jira_ticket.iDomain = ""
+        jira_ticket.iDomain = ""
 
     try:
-        a_jira_ticket.set_sprint(getattr(fields, jira_custom_sprint))
+        jira_ticket.set_sprint(getattr(fields, jira_custom_sprint))
     except Exception:
-        a_jira_ticket.set_sprint([])
+        jira_ticket.set_sprint([])
 
     try:
-        req_proj_cust_id = jira_query.field_map.get('Requesting Projects', None)
-        if req_proj_cust_id:
-            req_projects = getattr(fields, req_proj_cust_id)
-            if req_projects:
-                proj_list = ""
-                for a_project in req_projects:
-                    if proj_list == "":
-                        proj_list = a_project.value
-                    else:
-                        proj_list = "{}, {}".format(proj_list, a_project.value)
-                a_jira_ticket.set_requesting_project(proj_list)
-                print("Requesting Projects: {}".format(a_jira_ticket.get_requesting_project()))
+        req_proj_cust_id = jira_query.field_map.get('Requesting Project/s', None)
+        if req_proj_cust_id and getattr(fields, req_proj_cust_id):
+            jira_ticket.set_requesting_project(getattr(fields, req_proj_cust_id).value)
+        else:
+            jira_ticket.set_requesting_project('')
     except AttributeError:
-        print("AttributeError in Requesting Projects")
-        a_jira_ticket.set_requesting_project('')
+        jira_ticket.set_requesting_project('')
 
     try:
         submt_team_cust_id = jira_query.field_map.get('Submitting Team', None)
         if submt_team_cust_id and getattr(fields, submt_team_cust_id):
-            a_jira_ticket.set_submitting_team(getattr(fields, submt_team_cust_id).value)
+            jira_ticket.set_submitting_team(getattr(fields, submt_team_cust_id).value)
         else:
-            a_jira_ticket.set_submitting_team('')
+            jira_ticket.set_submitting_team('')
     except AttributeError:
         # print("AttributeError in {}".format(submt_team_cust_id))
-        a_jira_ticket.set_submitting_team('')
+        jira_ticket.set_submitting_team('')
 
     try:
         rep_by_cust_id = jira_query.field_map.get('Reported by Customer', None)
         if rep_by_cust_id and getattr(fields, rep_by_cust_id):
-            a_jira_ticket.set_reported_by_customer(getattr(fields, rep_by_cust_id).value)
+            jira_ticket.set_reported_by_customer(getattr(fields, rep_by_cust_id).value)
         else:
-            a_jira_ticket.set_reported_by_customer('')
+            jira_ticket.set_reported_by_customer('')
     except AttributeError:
-        a_jira_ticket.set_reported_by_customer('')
+        jira_ticket.set_reported_by_customer('')
 
     try:
-        a_jira_ticket.set_fix_versions(fields.fixVersions)
+        jira_ticket.set_fix_versions(fields.fixVersions)
     except Exception:
-        a_jira_ticket.iFix_versions = []
+        jira_ticket.iFix_versions = []
 
     try:
-        a_jira_ticket.set_affects_versions(fields.versions)
+        jira_ticket.set_affects_versions(fields.versions)
     except Exception:
-        a_jira_ticket.iAffects_versions = []
+        jira_ticket.iAffects_versions = []
 
     try:
         fml_id = jira_query.field_map.get('Feature Maturity Level', None)
-        a_jira_ticket.iFml = (
+        jira_ticket.iFml = (
             str(getattr(fields, fml_id))
             if fml_id and getattr(fields, fml_id)
             else None
         )
     except Exception:
         print("Error reading Feature Maturity Level")
-        a_jira_ticket.iFml = None
+        jira_ticket.iFml = None
 
     try:
         severity_id = jira_query.field_map.get('Severity', None)
         severity_value = getattr(fields, severity_id).value if severity_id else None
-        a_jira_ticket.set_severity(severity_value)
+        jira_ticket.set_severity(severity_value)
     except Exception:
         # print("Exception reading severity for {}".format(temp_change.get_display()))
-        a_jira_ticket.set_severity(None)
+        jira_ticket.set_severity(None)
 
     # Add outwardIssue
-    if hasattr(fields, "issuelinks"):
-        a_jira_ticket.add_issuelinks(fields.issuelinks)
+    jira_ticket.add_issuelinks(fields.issuelinks)
 
     if hasattr(fields, "parent"):
-        a_jira_ticket.iParent = fields.parent.key
+        jira_ticket.iParent = fields.parent.key
 
     if hasattr(fields, "subtasks"):
         if fields.subtasks:
             for subtask in fields.subtasks:
-                a_jira_ticket.add_subtask(subtask.key)
+                jira_ticket.add_subtask(subtask.key)
         else:
-            print("No subtasks for {}".format(a_jira_ticket.get_display()))
+            print("No subtasks for {}".format(jira_ticket.get_display()))
 
     epic_id = jira_query.field_map['Epic Link']
     try:
-        a_jira_ticket.iEpic = getattr(fields, epic_id)
+        jira_ticket.iEpic = getattr(fields, epic_id)
     except AttributeError:
         print("AttributeError for Epic Link:{}".format(epic_id))
-        a_jira_ticket.iEpic = ""
+        jira_ticket.iEpic = ""
 
-    a_jira_ticket.iCr = ""
+    # FIXME: Temporary "by pass" due Jira Migration
+    try:
+        cr_id = jira_query.field_map['Change Request']
+        jira_ticket.iCr = ""
+    except KeyError:
+        util.debug("No 'Change Request' field available")
 
     if jira_issuetype_name == "Epic":
         try:
@@ -234,37 +228,36 @@ def readTicket(a_jira_ticket, fields, jira_query):
             cr = getattr(fields, cr_id) if cr_id else None
             if cr:
                 for element in cr:
-                    if a_jira_ticket.iCr == "":
-                        a_jira_ticket.iCr = element.value
+                    if jira_ticket.iCr == "":
+                        jira_ticket.iCr = element.value
                     else:
-                        a_jira_ticket.iCr = ",".join([a_jira_ticket.iCr, element.value])
+                        jira_ticket.iCr = ",".join([jira_ticket.iCr, element.value])
         except AttributeError:
             print("AttributeError for Change Request")
-            a_jira_ticket.iCr = ""
+            jira_ticket.iCr = ""
 
     try:
-        resp_org = jira_query.field_map.get('Responsible Organization', None)
-        a_jira_ticket.iResponsible_organization = str(getattr(fields, resp_org)) if (
-            resp_org) else None
-        print("Responsible Organization: {}".format(a_jira_ticket.iResponsible_organization))
+        resp_proj_id = jira_query.field_map.get('Responsible Project', None)
+        jira_ticket.iResponsible_project = str(getattr(fields, resp_proj_id)) if (
+            resp_proj_id) else None
     except AttributeError:
-        print("AttributeError for Responsible Organization")
-        a_jira_ticket.iResponsible_organization = ''
+        print("AttributeError for Responsible Project")
+        jira_ticket.iResponsible_project = ''
 
     try:
         time_spent_attribute = jira_query.field_map.get('Time Spent', None)
-        a_jira_ticket.time_spent = getattr(fields, time_spent_attribute) if (
+        jira_ticket.time_spent = getattr(fields, time_spent_attribute) if (
             time_spent_attribute) else None
     except AttributeError:
-        a_jira_ticket.time_spent = 0
+        jira_ticket.time_spent = 0
 
-    #Status Notes
+    #Status Summary
     try:
-        a_jira_ticket.set_status_notes(getattr(fields, jira_custom_status_notes))
+        jira_ticket.set_status_summary(getattr(fields, jira_custom_status_summary))
     except AttributeError:
-        print("AttributeError for Status Notes:{}".format(jira_custom_status_notes))
+        print("AttributeError for Status Summary:{}".format(jira_custom_status_summary))
 
-    return a_jira_ticket
+    return jira_ticket
 
 
 def readLink(issue):
@@ -382,9 +375,8 @@ def get_parents(tickets, valid_tickets, tickets_invalid_type, tickets_to_update,
 
         for parent_id in parents:
             print("Verifying if {} already analyzed".format(parent_id))
-            ticket_analyzed, old_ticket_type = \
-                get_ticket_list_name(parent_id, tickets_invalid_type,
-                                     tickets_to_update, tickets_ready, tickets_to_review)
+            ticket_analyzed, old_ticket_type = get_ticket_list_name(parent_id, \
+                tickets_invalid_type, tickets_to_update, tickets_ready, tickets_to_review)
 
             if ticket_analyzed:
                 print("{} analyzed as {}".format(parent_id, old_ticket_type))
@@ -403,31 +395,24 @@ def get_parents(tickets, valid_tickets, tickets_invalid_type, tickets_to_update,
                     if old_ticket_type == "":
                         tickets_invalid_type.append(invalid_type)
                     else:
-                        print("WARNING: Unexpected {} previously {} now {}".format(
-                            parent_id, old_ticket_type, "invalid"))
+                        print("WARNING: Unexpected {} previously {} now {}".format(parent_id, old_ticket_type, "invalid"))
                 elif myresult['tickets_to_update']:
                     to_update = myresult['tickets_to_update']
                     if old_ticket_type == "ready":
-                        tickets_ready, tickets_to_update = \
-                            move_ticket_to(to_update, tickets_ready, tickets_to_update)
-                        print("Ticket {} to be updated for {}".format(to_update.get_display(),
-                                                                      baseline_name))
+                        tickets_ready, tickets_to_update = move_ticket_to(to_update, tickets_ready, tickets_to_update)
+                        print("Ticket {} to be updated for {}".format(to_update.get_display(), baseline_name))
                     elif old_ticket_type == "to_review":
-                        tickets_to_review, tickets_to_update = \
-                            move_ticket_to(to_update, tickets_to_review, tickets_to_update)
-                        print("Ticket {} to be updated for {}".format(to_update.get_display(),
-                                                                      baseline_name))
+                        tickets_to_review, tickets_to_update = move_ticket_to(to_update, tickets_to_review, tickets_to_update)
+                        print("Ticket {} to be updated for {}".format(to_update.get_display(), baseline_name))
                     elif old_ticket_type == "to_update":
                         for n, aTicket in enumerate(tickets_to_update):
                             if to_update.get_display() == aTicket.get_display():
                                 intInto = to_update.get_free_string_c()
                                 tickets_to_update[n].set_free_string_c(intInto)
-                        print("Ticket {} to be updated for {}".format(to_update.get_display(),
-                                                                      baseline_name))
+                        print("Ticket {} to be updated for {}".format(to_update.get_display(), baseline_name))
                     elif old_ticket_type == "":
                         tickets_to_update.append(to_update)
-                        print("Ticket {} to be updated for {}".format(to_update.get_display(),
-                                                                      baseline_name))
+                        print("Ticket {} to be updated for {}".format(to_update.get_display(), baseline_name))
                     else:
                         print("WARNING: Unexpected ticket_type {}!".format(old_ticket_type))
                 elif myresult['tickets_ready']:
@@ -445,13 +430,10 @@ def get_parents(tickets, valid_tickets, tickets_invalid_type, tickets_to_update,
                     if old_ticket_type == "":
                         tickets_to_review.append(to_review)
                     elif old_ticket_type in ["to_review", "to_update"]:
-                        print("Ticket {} to be reviewed for {}".format(to_review.get_display(),
-                                                                       baseline_name))
+                        print("Ticket {} to be reviewed for {}".format(to_review.get_display(), baseline_name))
                     elif old_ticket_type == "ready":
-                        tickets_ready, tickets_to_review = \
-                            move_ticket_to(to_review, tickets_ready, tickets_to_review)
-                        print("Ticket {} to be reviewed for {}".format(to_review.get_display(),
-                                                                       baseline_name))
+                        tickets_ready, tickets_to_review = move_ticket_to(to_review, tickets_ready, tickets_to_review)
+                        print("Ticket {} to be reviewed for {}".format(to_review.get_display(), baseline_name))
                     else:
                         print("WARNING: Unexpected ticket_type {}!".format(old_ticket_type))
                 elif myresult['not_in_db']:
@@ -461,38 +443,23 @@ def get_parents(tickets, valid_tickets, tickets_invalid_type, tickets_to_update,
                     valid_tickets.append(prospect)
             else:
                 print('Ticket {} invalid! Ignoring it'.format(parent_id))
-    return valid_tickets, tickets_invalid_type, tickets_to_update, \
-           tickets_ready, tickets_to_review, not_in_db_tickets
+    return valid_tickets, tickets_invalid_type, tickets_to_update, tickets_ready, tickets_to_review, not_in_db_tickets
 
 def get_platform_from_release(release_id=None):
     platforms_map = {
         'Tvip': "TVIP",
         'otp-mdm9x28-2.y': "BELL",
-        'otp-mdm9x28-le-2-4-2.y': "BELL",
-        'otp-mdm9x28-le-2-4-2.34.y': "BELL",
         'otp-mdm9x28-2.50.2.y': "BELL",
         'otp-mdm9x28-2.64.1.y': "BELL",
         'otp-mdm9x28-2.69.0.y': "BELL",
-        'otp-mdm9x28-ngecall-toyota-2.y': "BELL",
-        'otp-mdm9x28-ngecall-aivc-2.y': "BELL",
-        'otp-mdm9x28-hmc-2.y': "BELL",
         'otp-mdm9x28-aivc-2.y': "AIVC-SOP1",
         'otp-mdm9x50-2.y': "WATSON",
         'otp-mdm9x50-sop-2.y': "WATSON",
         'otp-mdm9x50-sop1-2.y': "WATSON",
         'otp-sa415m-2.y': "FERMI_VuC_4.5G",
         'otp-sa415m-3.y': "FERMI_AP_4.5G",
-        'otp-sa415m-sop-3.y': "FERMI_AP_4.5G",
-        'otp-sa415m-sop2-3.y': "FERMI_AP_4.5G",
-        'otp-sa415m-sop3-3.y': "FERMI_AP_4.5G",
-        'otp-sa415m-sop4-3.y': "FERMI_AP_4.5G",
         'otp-sa515m-3.y': "FERMI_AP_5G",
-        'otp-sa515m-le-2-1-3.y': "FERMI_AP_5G",
-        'otp-sa515m-le-2-1-sop-3.y': "FERMI_AP_5G",
-        'otp-sa515m-le-2-1-sop2-3.y': "FERMI_AP_5G",
-        'otp-sa515m-le-2-1-sop3-3.y': "FERMI_AP_5G",
-        'otp-sa515m-le-2-1-sop4-3.y': "FERMI_AP_5G",
-        'otp-sa515m-le-2-1-sop5-3.y': "FERMI_AP_5G",
+        'otp-sa515m-thick-3.y': "FERMI_5G",
         'otp-framework-2.y': "BELL, WATSON"
     }
     return platforms_map.get(release_id, "EDISON")
@@ -532,7 +499,7 @@ def check_jira_tickets(ticket_list):
             for ticket, status in included_changes.items():
                 issue_type = task.issuetype.name
                 if issue_type not in ['Enabler', 'EnablerStory']:
-                    if 'Subtask' in issue_type and status in ['In Work', 'In Progress']:
+                    if 'Subtask' in issue_type and status in ['In Work', 'In Progress', 'In Analysis']:
                         # Check if ticket parent is an Enabler Story
                         task_ticket = jira_ticket()
                         ticket_project, ticket_number = ticket.split('-')
@@ -547,11 +514,11 @@ def check_jira_tickets(ticket_list):
                             tickets_status += ticket + ' parent: {}, ' \
                                                        'is an Enabler Story\n'.format(task_parent[0])
                     else:
-                        if status not in ['Approval', 'In Progress']:
+                        if status not in ['Approval', 'In Progress', 'In Analysis']:
                             status_check = util.BLANK
                             accepted_review = False
                             tickets_status += ticket + ' is not in WIP [current: {}, ' \
-                                                       'expected: In Progress/Approval]\n'.format(status)
+                                                       'expected: In Progress/Approval/In Analysis]\n'.format(status)
                         else:
                             tickets_status += ticket + ' is OK\n'
                 else:
@@ -570,28 +537,51 @@ def check_jira_tickets(ticket_list):
 
     return [tickets_status, status_check, accepted_review]
 
-def get_responsible_organizations(a_project=jira_project):
-    '''
-    Get the Organizations that are responsibility of given project
+def update_jira_link(ticket_list, change_url, commit_title):
+    if ticket_list is None or change_url is None or commit_title is None:
+        tickets_status = 'Failure of init arguments'
+        status_check = util.BLANK
+        accepted_review = False
+        return [tickets_status, status_check, accepted_review]
 
-    :param aProject: Jira project to be checked
-    :return: a string with the list of organizations that are reponsibility of queried project
-    '''
-    # Telematics Platform for variable project can be used as
-    # "TP", but for variable "Responsible Project" is expected just as "Telematics Platform"
-    if a_project == "Telematics Platform" or a_project == "TP":
-        return '"Telematics Platform", "Qualcomm"'
+    from cmlib.jira.query import Query
+    import re
+
+    def normalize_gerrit_link(url_link):
+        return re.sub(r'buic-scm.*?[.]automotive-wan|buic-scm.*?[.]contiwan', 'buic-scm-###.automotive-wan', url_link)
+
+    jira_querier = Query()
+    accepted_review = True
+    tickets_status = ''
+    status_check = util.CHECK
+    if jira_querier.client:           # Verify if there's connection with JIRA
+        for ticket_id in ticket_list:
+            print('Checking for {} creating link to {} with title {}'.format(ticket_id, change_url, commit_title))
+            external_links = jira_querier.get_links_info(ticket_id)
+            found = False
+
+            for link in external_links:
+                url = link.raw["object"]["url"]
+                title = link.raw["object"]["title"]
+                print('Got link Info {} {} {}'.format(url, title, link.id))
+                if normalize_gerrit_link(url) == normalize_gerrit_link(change_url):
+                    found = True
+                    if not (title == commit_title):
+                        result = jira_querier.update_link(ticket_id, link.id, change_url, commit_title)
+                        if (result is None):
+                            tickets_status = 'Failed to update Jira link'
+                            status_check = util.BLANK
+                            accepted_review = False
+                    break;
+            if not found:
+                result = jira_querier.add_link_to_issue(ticket_id, change_url, commit_title)
+                if (result is None):
+                    tickets_status = 'Faailed to create Jira link'
+                    status_check = util.BLANK
+                    accepted_review = False
     else:
-        return a_project
+        tickets_status = 'Failed connection with JIRA'
+        status_check = util.BLANK
+        accepted_review = False
 
-def get_requesting_project(a_project=jira_project):
-    '''
-    Get the Requesting Project name of a project
-
-    :param aProject: Jira project to be checked
-    :return: a string with the list of project name as Requesting project
-    '''
-    if a_project == "Telematics Platform" or a_project == "TP":
-        return '"Telematics Platform"'
-    else:
-        return a_project
+    return [tickets_status, status_check, accepted_review]

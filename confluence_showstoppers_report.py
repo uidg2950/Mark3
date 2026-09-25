@@ -84,12 +84,12 @@ def main():
             else:
                 affects_versions = ""
             jira_ticket['Affects Version'].append(affects_version)
-            responsible_organization = ticket.get_responsible_organization()
-            jira_ticket['Responsible Organization'].append(responsible_organization)
+            responsible_project = ticket.get_responsible_project()
+            jira_ticket['Responsible Project'].append(responsible_project)
 
     table = pd.DataFrame(jira_ticket, columns=['Ticket id', 'Summary', 'Status Summary', 'Creation Date',
                                                'Last Update Date', 'Severity', 'Platform', 'Domain', 'Affects Version',
-                                               'Responsible Organization'])
+                                               'Responsible Project'])
     table.sort_values(by='Creation Date', inplace=True, ascending=False)
     # Enable pandas max width cell content
     pd.set_option('display.max_colwidth', -1)

@@ -2,7 +2,7 @@
 """
 # ******************************************************************************
 # *
-# * (c) 2021-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -15,15 +15,12 @@
 # ******************************************************************************
 """
 import json
-import os
-import re
-
 from datetime import datetime
 
 from cmlib.confluence.query import Query
 from cmlib.confluence.util import create_page, is_new_content
 from cmlib.jenkins.job_config import JobConfigProject, JobConfigProjectEncoder
-from cmlib.util.util import header, warning, execute_cmd
+from cmlib.util.util import header, warning
 
 ATTACHMENT_NAME = 'data.json'
 
@@ -77,36 +74,6 @@ def upload_attachment(handler, page_id, attachment_id, attachment: JobConfigProj
     }
     response = handler.update_attachment(page_id, attachment_id, form_data)
     print(response.text)
-
-
-def write_artifactory(confluence_page_title, html_content):
-    """
-    Uploads a Confluence page HTML content to Artifactory
-
-    :param confluence_page_title: The title of the Confluence page to be uploaded
-    :param html_content: The HTML content to be saved and uploaded
-    :return: None
-    """
-
-    # Remove parentheses or dashes
-    confluence_page_title = re.sub(r'[()\[\]-]', '', confluence_page_title)
-    confluence_page_title = "_".join(confluence_page_title.split())
-    # Dump html content to a file
-    html_filename = '{}.html'.format(confluence_page_title)
-    with open(html_filename, "w", encoding='utf-8') as html_file:
-        html_file.write(html_content)
-    # Push to Artifactory
-    workspace = os.getcwd()
-    lib_path = os.path.join(workspace, 'linux/artifactory.lib')
-    cmd = (
-        'source {} && upload_artifacts {} confluence {} {}'.format(
-            lib_path,
-            workspace,
-            confluence_page_title,
-            html_filename
-        )
-    )
-    execute_cmd(cmd, verbose=True)
 
 
 def write_confluence(title, html_content, parent_name=None, jenkins_job_projects=None):

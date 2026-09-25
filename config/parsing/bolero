@@ -30,7 +30,6 @@ info /(?i)BUB_DEBUG_ERR/
 
 # WARNING
 warning /(?i)warning$/
-warning /(?i)warning:/
 warning /(?i)file not categorized/
 warning /(?i)line [1-9][0-9]* warning/
 

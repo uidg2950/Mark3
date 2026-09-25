@@ -42,17 +42,6 @@ upload_artifacts(){
     local repository='vni_otp_generic_l'
     local artifactory_url="${ARTIFACTORY_SERVER}/${repository}/${release_id}/${baseline}"
 
-    # Control flow
-    local ret_code          # Overall return code for the function
-    local curl_ret_code     # Internal return code for the retry strategy
-    local max_retries       # Number of curl retries
-    local retry_number      # Counter for the retries
-
-    # Settings
-    ret_code=0
-    max_retries=3
-
-    # Action
     token=$(read_artifactory_credentials)
 
     if [[ -z "${token}" ]]; then
@@ -65,22 +54,10 @@ upload_artifacts(){
         for file in "${files[@]}"; do
             if [[ -e "${file}" && -s "${file}" ]]; then
                 echo "${dry_run:+[DRY RUN] } curl -s -X PUT ${artifactory_url}/${file} -T ${workspace}/${file}"
-
-                if [[ -z "${dry_run}" ]]; then
-                    retry_number=0
-                    curl_ret_code=1
-                    while [[ "${curl_ret_code}" -gt 0 && "${retry_number}" -le "${max_retries}" ]]; do
-                        curl -s -u "${token}" -X PUT "${artifactory_url}/${file}" -T "${workspace}/${file}"
-                        curl_ret_code=$?
-                        retry_number=$((retry_number + 1))
-                    done
-
-                    # Report the last execution
-                    ret_code=$((ret_code + curl_ret_code))
+                if [ -z "${dry_run}" ]; then
+                    curl -s -u "${token}" -X PUT "${artifactory_url}/${file}" -T "${workspace}/${file}"
                 fi
             fi
         done
     popd
-
-    return "${ret_code}"
 }

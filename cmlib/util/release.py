@@ -35,7 +35,7 @@ watson_releases = re.compile(r'otp-mdm9x50(?:-[\w\.\d]+)*-2(.\d+){0,2}\.y')
 framework_releases = re.compile(r'otp-framework-2.y')
 
 fermi_releases = re.compile(r"""
-    otp-                    # Starts with otp
+    ^(conmod|otp)-          # Starts with otp
     (?:imx8|sa[45]15m)      # non-matching group imx8|sa415m|sa515m
     (?:-[\w\.\d]+)*         # non-matching group optional 'variant'
     -[23](?:.\d+)*          # starts with 2 or 3 followed by optional groups of digits and dots
@@ -44,7 +44,7 @@ fermi_releases = re.compile(r"""
 
 fermi_tvip_releases = re.compile(r"""
     tvip_                    # Starts with tvip
-    (?:microsar|tresos)      # followed by microsar or tresos
+    microsar
 """, flags=re.VERBOSE)
 
 deployment_releases = re.compile(r"""
@@ -95,9 +95,4 @@ host_releases = re.compile(r"""
     (?:-[\w\.\d]+)*         # non-matching group optional 'variant'
     -\d+(?:.\d+)*           # starts with digit followed by optional groups of digits and dots
     \.y                     # ends with .y
-""", flags=re.VERBOSE)
-
-stability_lines_releases = re.compile(r"""(
-                            otp-mdm9x28(?:-[\w\.\d]+)*-2\.(50|64|69)\.[0-2]\.y
-                        |   otp-mdm9x50-sop[1|2]?-2\.y)
 """, flags=re.VERBOSE)

@@ -1,7 +1,7 @@
  ECHO OFF
  REM  *************************************************************************
  REM  *
- REM  * (c) 2016 - 2025 Continental Automotive Systems, Inc., all rights reserved
+ REM  * (c) 2016-2019 Continental Automotive Systems, Inc., all rights reserved
  REM  *
  REM  * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETA
  REM  * Any reproduction of this material without written consent from
@@ -24,7 +24,7 @@
  SET DEST_DIR[1]=EFS_mdm9x28
  SET DEST_DIR[2]=EFS_mdm9x50
  SET DEST_DIR[3]=EFS_sa415m
- SET DFS_SERVER=dpfs02p001.automotive-wan.com\didt6639
+ SET DFS_SERVER=dpfs01p1.auto.contiwan.com\didt6639
 
  REM THE FOR LOOP OBEYS FORMAT (START, STEP, END)
  FOR /l %%n in (0,1,3) do (

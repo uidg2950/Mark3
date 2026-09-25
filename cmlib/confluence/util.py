@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -39,7 +39,7 @@ from cmlib.repo.util import filter_live_refs, get_branch_priority_map, get_manif
 from cmlib.util import util, docdir
 from cmlib.util.manifest import Repository
 from cmlib.notification.notify import ReportNotification
-from cmlib.util.util import sort_by_architecture, COMMIT_HASH_PATTERN, header, execute_cmd
+from cmlib.util.util import sort_by_architecture, COMMIT_HASH_PATTERN, header
 
 # Do not split this text, confluence expects it as it is here.
 STATUS_MACRO = """
@@ -158,36 +158,6 @@ def generate_html(jenkins_projects, filename):
     report_document.save_template(save_to)
 
     return html_content
-
-
-def write_artifactory(confluence_page_title, html_content):
-    """
-    Uploads a Confluence page HTML content to Artifactory
-
-    :param confluence_page_title: The title of the Confluence page to be uploaded
-    :param html_content: The HTML content to be saved and uploaded
-    :return: None
-    """
-
-    # Remove parentheses or dashes
-    confluence_page_title = re.sub(r'[()\[\]-]', '', confluence_page_title)
-    confluence_page_title = "_".join(confluence_page_title.split())
-    # Dump html content to a file
-    html_filename = '{}.html'.format(confluence_page_title)
-    with open(html_filename, "w", encoding='utf-8') as html_file:
-        html_file.write(html_content)
-    # Push to Artifactory
-    workspace = os.getcwd()
-    lib_path = os.path.join(workspace, 'linux/artifactory.lib')
-    cmd = (
-        'source {} && upload_artifacts {} confluence {} {}'.format(
-            lib_path,
-            workspace,
-            confluence_page_title,
-            html_filename
-        )
-    )
-    execute_cmd(cmd, verbose=True)
 
 
 def write_confluence(title, html_content, parent_page=None):
@@ -920,39 +890,3 @@ def upload_attachment_binary(handler, page_id, attachment_id, attachment_name):
     }
     response = handler.update_attachment(page_id, attachment_id, form_data)
     print(response.text)
-
-def get_page_id(title):
-    """
-    :param title: string
-    :return:
-    """
-
-    query = Query()
-    page_id = None
-    try:
-        for page in query.search(limit=1, title=title, content='page').results:
-            page_id = page.id
-            break
-        if not page:
-            print("WARNING: {} not found!".format(title))
-    except:
-        print("Warning, exception when trying to find {}".format(title))
-
-    return page_id
-
-def get_page_title(page_id):
-    """
-    Get the Confluence page title by it's page id
-
-    :param page_id: string
-    :return:        string
-    """
-
-    query = Query()
-    page_title = None
-    try:
-        page_title = query.read_content(page_id=page_id).title
-    except:
-        print("Warning, exception when trying to find page with id = {}".format(page_id))
-
-    return page_title

@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2015-2021 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2015-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -28,25 +28,28 @@ export BASE_VERSION=${3}
 export BASELINE_NAME=${4}
 export PREVIOUS_BASELINE=${5}
 export CAS_TARGET_HW=${6}
-export UPDATE_BANNER=${7}
-export BUILD_RPM=${8}
-export BUILD_CLOBBER=${9}
-export PUSH_RESULTS=${10}
-export BUILD_NUMBER=${11}
-export RELEASE_ID=${12}
+export FLAVOR=${7}
+export UPDATE_BANNER=${8}
+export BUILD_RPM=${9}
+export BUILD_CLOBBER=${10}
+export PUSH_RESULTS=${11}
+export BUILD_NUMBER=${12}
+export RELEASE_ID=${13}
 
 echo "Import external libraries"
 source ${WORKSPACE}/.launchers/linux/base.lib
 source ${WORKSPACE}/.launchers/linux/common.lib
 source ${WORKSPACE}/.launchers/linux/modem.lib
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 12 ]; then
+if [ "$#" -lt 7 ] || [ "$#" -gt 13 ]; then
     bail "Illegal number of parameters: $#"
 fi
 
 if [ "${BUILD_RPM}" == "false" ] && [ "${PUSH_RESULTS}" == "true" ]; then
     bail "Building RPM is required to PUSH RESULTS"
 fi
+
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
 
 # SCRIPT VARIABLES
 JOB_NAME=$(basename ${WORKSPACE} | cut -d@ -f1)
@@ -104,6 +107,7 @@ echo "BASE_VERSION:         ${BASE_VERSION}"
 echo "BASELINE_NAME:        ${BASELINE_NAME}"
 echo "PREVIOUS_BASELINE:    ${PREVIOUS_BASELINE}"
 echo "CAS_TARGET_HW:        ${CAS_TARGET_HW}"
+echo "FLAVOR:               ${FLAVOR}"
 echo "UPDATE_BANNER:        ${UPDATE_BANNER}"
 echo "BUILD_RPM:            ${BUILD_RPM}"
 echo "BUILD_CLOBBER:        ${BUILD_CLOBBER}"
@@ -115,7 +119,7 @@ echo "RELEASE_DIR:          ${RELEASE_DIR}"
 echo "MANIFEST_DIR:         ${MANIFESTS_DIR}"
 echo "QCOM_BOOT_DIR:        ${QCOM_BOOT_DIR}"
 echo "QCOM_BSP_DIR:         ${QCOM_BSP_DIR}"
-echo "MODEM_DIR:       ${MODEM_DIR}"
+echo "MODEM_DIR:            ${MODEM_DIR}"
 echo
 echo "VARIANT:              ${VARIANT}"
 echo "bld_version_number=${bld_version_number}"
@@ -234,7 +238,7 @@ pushd "${SDK_DIR}"
 
 SDK_TARBALLS=(sdk.tar.gz sdk-internal.tar.gz toolchain.tar.gz)
 for tarball in "${SDK_TARBALLS[@]}"; do
-    wget "http://dpvx024x.qh.us.int.automotive-wan.com/builds/DSU/${JOB_NAME}/sdk/${tarball}"
+    wget "http://dpvx024x.auto.contiwan.com/builds/DSU/${JOB_NAME}/sdk/${tarball}"
     if [[ ! ${tarball}  =~ toolchain ]]; then
         tar zxf ${tarball} && rm ${tarball}
         [ -e target-fsdir ] && sh target-fsdir && rm target-fsdir
@@ -267,11 +271,11 @@ fi
 
 header2 "CLOBBER WORK AREA"
 if [ "${BUILD_CLOBBER}" == "false" ]; then
-    echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make clean CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 else
-    echo "make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
     RET_CODE=$((${RET_CODE} + $?))
     [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to make clobber"
 fi
@@ -288,15 +292,15 @@ echo "repo manifest -r  > build_manifest.xml"
 repo manifest -r  > build_manifest.xml
 
 # FIXME
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW} conti-ipc"
-make CAS_TARGET_HW=${CAS_TARGET_HW} conti-ipc
+echo "make conti-ipc ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make conti-ipc ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$((${RET_CODE} + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to 'make conti-ipc'"
 # END conti-ipc
 
 header2 "MAKE pull and compile latest"
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-make CAS_TARGET_HW=${CAS_TARGET_HW}
+echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$((${RET_CODE} + $?))
 
 header2 "Populate package list"
@@ -314,8 +318,8 @@ RET_CODE=$((${RET_CODE} + $?))
 # If conti-fs was nos built we won't have the correct timestamp
 if [ "${UPDATE_BANNER}" == "true" ]; then
     header2 "Update banner"
-    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false"
-    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false
+    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}"
+    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}
     RET_CODE=$((${RET_CODE} + $?))
 fi
 
@@ -331,8 +335,8 @@ popd
 # Create images
 if [[ ! "${PROJECT}" =~ otp-toolchain ]]; then
     header2 "MAKE image"
-    echo "make image"
-    make image
+    echo "make image ${PROD_STR}"
+    make image ${PROD_STR}
     RET_CODE=$((${RET_CODE} + $?))
 fi
 
@@ -341,19 +345,17 @@ fi
 # version will be detected and cause warning during compilation and run
 # time.
 header2 "Check for multiple kernel presence"
-check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW}
+check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW} ${FLAVOR}
 RET_CODE=$((${RET_CODE} + $?))
 
 [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to multiple kernel failure"
 
 # Update the OTP_HOST_VERSION for daily builds
-if [[ $RELEASE_ID != *"sa515m-le-2-1"* ]]; then
-    if [[ "${BASELINE_NAME}}" =~ .*JENKINS.*  ]]; then
-        if [ -n "${platform_config}" ]; then
-            header1 "Update OTP_HOST_VERSION in ${MANIFEST_BRANCH} manifest"
-            echo "update_otp_host_version ${WORKSPACE} ${PROJECT} ${MANIFEST_BRANCH} ${platform_config_build}"
-            update_otp_host_version ${WORKSPACE} ${PROJECT} ${MANIFEST_BRANCH} ${platform_config_build}
-        fi
+if [[ "${BASELINE_NAME}}" =~ .*JENKINS.*  ]]; then
+    if [ -n "${platform_config}" ]; then
+        header1 "Update OTP_HOST_VERSION in ${MANIFEST_BRANCH} manifest"
+        echo "update_otp_host_version ${WORKSPACE} ${PROJECT} ${MANIFEST_BRANCH} ${platform_config_build}"
+        update_otp_host_version ${WORKSPACE} ${PROJECT} ${MANIFEST_BRANCH} ${platform_config_build}
     fi
 fi
 

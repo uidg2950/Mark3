@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2018 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -21,13 +21,14 @@ RELEASE_ID=${2}
 PROJECT=${3}
 BASE_VERSION=${4}
 CAS_TARGET_HW=${5}
-NEW_VERSION=${6}
-PREVIOUS_BASELINE=${7}
-BUILD_CLOBBER=${8}
-BUILD_RPM=${9}
-UPDATE_BANNER=${10}
-PUSH_RESULTS=${11}
-BUILD_NUMBER=${12}
+FLAVOR=${6}
+NEW_VERSION=${7}
+PREVIOUS_BASELINE=${8}
+BUILD_CLOBBER=${9}
+BUILD_RPM=${10}
+UPDATE_BANNER=${11}
+PUSH_RESULTS=${12}
+BUILD_NUMBER=${13}
 
 # To create separated artifacts
 POSTFIX="-hal-${CAS_TARGET_HW}"
@@ -42,6 +43,7 @@ echo "RELEASE_ID=${RELEASE_ID}"
 echo "PROJECT=${PROJECT}"
 echo "BASE_VERSION=${BASE_VERSION}"
 echo "CAS_TARGET_HW=${CAS_TARGET_HW}"
+echo "FLAVOR=${FLAVOR}"
 echo "NEW_VERSION=${NEW_VERSION}"
 echo "PREVIOUS_BASELINE=${PREVIOUS_BASELINE}"
 echo "BUILD_CLOBBER=${BUILD_CLOBBER}"
@@ -78,8 +80,8 @@ check_remote_availability localhost || bail "SSH connection is not available"
 
 header1 "START BUILD"
 RET_CODE=0
-echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID}\""
-ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID}"
+echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID}\""
+ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${BUILD_NUMBER} ${RELEASE_ID}"
 RET_CODE=$?
 
 if [ "${RET_CODE}" -eq 0 ]; then

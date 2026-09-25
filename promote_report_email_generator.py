@@ -61,7 +61,7 @@ def prepend(filename, line):
 # End of email
 further_info = '''
 For further information:
-    https://buic-jenkins-dpk-1.automotive-wan.com/job/Telematics/job/{}/{}
+    https://buic-jenkins-dpk-1.contiwan.com/job/Telematics/job/{}/{}
 '''.format(job_name,build_number)
 
 # Templates

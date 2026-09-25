@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2025 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -28,28 +28,32 @@ export PROJECT=${3}
 export BASE_VERSION=${4}
 export BASELINE_NAME=${5}
 export CAS_TARGET_HW=${6}
-export BUILD_CLOBBER=${7}
-export GERRIT_PROJECT=${8}
-export GERRIT_BRANCH=${9}
-export GERRIT_CHANGE_NUMBER=${10}
-export GERRIT_PATCHSET_NUMBER=${11}
-export GERRIT_REFSPEC=${12}
-export REPO_DOWNLOAD_TYPE=${13}
-export FRAMEWORK_ONLY=${14}
+export FLAVOR=${7}
+export BUILD_CLOBBER=${8}
+export GERRIT_PROJECT=${9}
+export GERRIT_BRANCH=${10}
+export GERRIT_CHANGE_NUMBER=${11}
+export GERRIT_PATCHSET_NUMBER=${12}
+export GERRIT_REFSPEC=${13}
+export REPO_DOWNLOAD_TYPE=${14}
+export FRAMEWORK_ONLY=${15}
 # Depends-On was handled as optional here, making impossible to handle more
 # optional parameters. key=value is now introduced from this point to allow
 # empty values for Depends-On and further unlimited flags as OTP_TOOLCHAIN_VERSION=
-export DEPENDS_ON=${15#DEPENDS_ON=} # Strip is needed to pass CSV only
+export DEPENDS_ON=${16#DEPENDS_ON=} # Strip is needed to pass CSV only
 
 # The build system takes variables from the environment
-BUILD_OPTS=(${16//,/ })
+BUILD_OPTS=(${17//,/ })
 
 echo "Import external libraries"
 source "${WORKSPACE}/.launchers/linux/base.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/review.lib"
 
-if [[ "$#" -lt 13 ]] || [[ "$#" -gt 16 ]]; then
+# is able to handle FLAVOR="NOT_USED"
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
+if [[ "$#" -lt 14 ]] || [[ "$#" -gt 17 ]]; then
     bail "Illegal number of parameters: $#"
 fi
 
@@ -60,6 +64,7 @@ fi
 FRAMEWORK_MANIFEST_DIR="${WORKSPACE}/manifests/platform-framework"
 HAL_MANIFEST_DIR="${WORKSPACE}/manifests/platform-hal"
 MANIFESTS_DIR="${WORKSPACE}/.repo/manifests"
+UNITTEST_DIR="${WORKSPACE}/tools/unittest"
 # PACKAGE SOURCES
 MODEM_DIR="${WORKSPACE}/package/qualcomm/qcom-modem"
 RELEASE_DIR="${WORKSPACE}/release"
@@ -151,6 +156,7 @@ echo "WORKSPACE:            ${WORKSPACE}"
 echo ""
 echo "RELEASE_DIR:          ${RELEASE_DIR}"
 echo "MANIFEST_DIR:         ${MANIFESTS_DIR}"
+echo "UNITTEST_DIR:         ${UNITTEST_DIR}"
 echo "MODEM_DIR:            ${MODEM_DIR}"
 echo ""
 echo "Build modifiers:"
@@ -175,7 +181,7 @@ local_manifests_dir=".repo/local_manifests"
 
 if [[ -n "${WORKSPACE}" ]]; then
     echo "Deleting previous contents"
-    ERASE=('logs' '*.xml' '*.properties' '*.txt' '.build' 'kw_report*' 'sdk*' '*.gz' 'tools/unittest/fs/host/*')
+    ERASE=('logs' '*.xml' '*.properties' '*.txt' '.build' 'kw_report*' 'sdk*' '*.gz')
     for FILE in "${ERASE[@]}"; do
         echo "rm -rf ${WORKSPACE}/${FILE}"
         #Do not quote as that will break wildcards
@@ -184,6 +190,14 @@ if [[ -n "${WORKSPACE}" ]]; then
         # Verify artifacts got removed. Do not quote.
         ls ${WORKSPACE}/${FILE} 2>/dev/null
     done
+
+    #cleanup of CMake Unittest caches
+    if [[ -d "${UNITTEST_DIR}" ]]; then
+      pushd "${UNITTEST_DIR}"
+        echo "> git clean -fdx"
+        git clean -fdx
+      popd
+    fi
 
     # Just in case something is really wrong with the build ares
     clean_broken_link "${local_manifests_dir}"
@@ -209,8 +223,12 @@ if [[ -d "${MANIFESTS_DIR}" ]]; then
     [[ "${RET_MAKE}" -ne 0 ]] && bail "unable to initialize project"
 fi
 
-echo "> repo_init ${PROJECT} ${MANIFEST_BRANCH} all ${REPO_BRANCH} ${REPO_URL}"
-repo_init "${PROJECT}" "${MANIFEST_BRANCH}" all "${REPO_BRANCH}" "${REPO_URL}"
+# FIXME: Workaround for conmod-sa515m-3.y hosted in OTP Repositories
+PROJECT_NEST="${PROJECT}"
+[[ ${BASELINE_NAME} =~ conmod-sa515m ]] && PROJECT_NEST="otp"
+
+echo "> repo_init ${PROJECT_NEST} ${MANIFEST_BRANCH} all ${REPO_BRANCH} ${REPO_URL}"
+repo_init "${PROJECT_NEST}" "${MANIFEST_BRANCH}" all "${REPO_BRANCH}" "${REPO_URL}"
 
 # FW build leaves broken links:
 clean_broken_link "${local_manifests_dir}"
@@ -219,80 +237,11 @@ header2 "GET PREVIOUS_BASELINE"
 MANIFEST_REMOTE=$(git --git-dir="${MANIFESTS_DIR}/.git" config --get remote.origin.url)
 RELEASE_REMOTE=$(git --git-dir="${MANIFESTS_DIR}/.git" config --get remote.origin.url | sed 's/manifest/release/')
 RELEASE_REMOTE="${RELEASE_REMOTE}-${CAS_TARGET_HW}"
-IS_FERMI=""
-case "${CAS_TARGET_HW}" in
-    "sa415m"|"sa515m"|"imx8-xl-gm"|"imx8")
-         RELEASE_REMOTE="${RELEASE_REMOTE}-lfs"
-         IS_FERMI="YES"
-    ;;
-esac
-echo "get_latest_remote_baseline ${CAS_TARGET_HW} ${PROJECT} ${BASE_VERSION} ${RELEASE_REMOTE}"
-PREVIOUS_BASELINE=$(get_latest_remote_baseline "${CAS_TARGET_HW}" "${PROJECT}" "${BASE_VERSION}" "${RELEASE_REMOTE}")
+PREVIOUS_BASELINE=$(get_latest_remote_baseline ${CAS_TARGET_HW} ${PROJECT} ${BASE_VERSION} ${RELEASE_REMOTE})
 PREVIOUS_HOST_BASELINE=$(get_latest_remote_host_baseline "${BASE_VERSION}")
 PREVIOUS_HOST_BASELINE_HASH=$(get_latest_remote_host_baseline "${BASE_VERSION}" hash)
 echo "PREVIOUS_BASELINE=${PREVIOUS_BASELINE}"
 echo "PREVIOUS_HOST_BASELINE=${PREVIOUS_HOST_BASELINE}"
-
-header2 "OBTAIN  PREVIOUS A35 AND A7 BASELINES"
-
-touch calculated_baselines.txt
-imx_releases_label="-" # let's pass the "-" content to the file,
-nad_releases_label="-" # so we can consider it as an absense of a baseline
-if ! [[ -z ${IS_FERMI} ]]; then
-  DB_URL="http://qh00380vmx.qh.us.int.automotive-wan.com:8000/api/baselineplan/?"
-  DB=$(curl -s "${DB_URL}baseline=${PREVIOUS_BASELINE}")
-  if ! [[ ${DB} =~ line ]]; then
-    echo "the database doesn't have that baseline entry: ${PREVIOUS_BASELINE} the baselines will not be calculated"
-  else
-    platform_label=$(echo "${DB}" | tr ',' '\n' | grep 'platform_label' | cut -d ":" -f2 | tr -d '"')
-    echo "platform_label = ${platform_label}"
-    DB=$(curl -s "${DB_URL}platform_label=${platform_label}&ordering=baseline")
-    if ! [[ ${DB} =~ line ]]; then
-      echo "the database doesn't have that platform label: ${platform_label}"
-    else
-      if [[ ${PREVIOUS_BASELINE} =~ imx8 ]]; then
-        imx_releases_label=${PREVIOUS_BASELINE}
-        baselines=$(echo "${DB}" | tr ',' '\n' | grep '\"baseline\"' | cut -d ":" -f2 | tr -d '"')
-        x=1
-        while [ $x -le 10 ]
-        do
-          releases_label=$(echo "${baselines[@]}" | sed "${x}p;d")
-          x=$(( x + 1 ))
-          if ! [[  ${releases_label} =~ imx8  ]]; then
-            nad_releases_label=${releases_label}
-            break
-          fi
-        done
-        if [[ -z ${nad_releases_label} ]]; then
-          echo "the database doesn't contain the NAD baseline entry!"
-        fi
-        else
-          nad_releases_label=${PREVIOUS_BASELINE}
-          imx_releases_label=$(echo "${DB}" | tr ',' '\n' | grep 'imx_releases_label' | cut -d ":" -f2 | tr -d '["]')
-          x=1
-          while [ $x -le 10 ]
-          do
-            releases_label=$(echo "${imx_releases_label[@]}" | sed "${x}p;d")
-            x=$(( x + 1 ))
-            if ! [[  ${releases_label} =~ eb  ]]; then
-              imx_releases_label=${releases_label}
-              break
-            fi
-          done
-          if [[ -z ${imx_releases_label} ]]; then
-          echo "the database doesn't contain the IMX baseline entry!"
-          fi
-        fi
-    fi
-  fi
-else
-  echo "It's not a Fermi project, ignore that line, the default behavior is that"
-  echo "we will take the images for NAD and SoC from the latest succsefful available build"
-  echo "that is applicalbe for Bell&&Watson projects, and for those lines which are not in the DB"
-  echo "we cannot take any entries from there and thus we can only take the latest available image"
-fi
-echo "AUX_A7_VERSION=${nad_releases_label}" | tee "${WORKSPACE}/calculated_baselines.txt"
-echo "AUX_IMX8_VERSION=${imx_releases_label}" | tee -a "${WORKSPACE}/calculated_baselines.txt"
 
 header2 "REPO SYNC"
 echo "> repo_sync ${FIRST_SYNC:+hard} ${FIRST_SYNC:+full}"
@@ -600,7 +549,7 @@ if [[ -d "${RELEASE_DIR}/.git" ]]; then
     # Except when the clobber has been explicitly required, on which case it'd be called by the clobber command
     if [[ -n "${FORCE_BOOTSTRAP}" ]] && [[ "${BUILD_CLOBBER}" != "true" ]]; then
         header2 "Forced bootstrap found, manifest has changed or release is missing"
-        make_bootstrap "${CAS_TARGET_HW}"
+        make_bootstrap "${CAS_TARGET_HW}" ${PROD_STR}
     fi
 fi
 
@@ -613,11 +562,11 @@ if [[ "${BUILD_CLOBBER}" == "true" ]]; then
     # TODO: WE could speed thing up by creating a release/.git repository instead of fetching the latest release
     # TODO: However we'd need to leave the release area to an stable point at the end be deleting it.
 
-    make_clobber "${CAS_TARGET_HW}"
+    make_clobber "${CAS_TARGET_HW}" ${PROD_STR}
     RET_MAKE=$((RET_MAKE + $?))
 elif [[ "${BUILD_CLOBBER}" == "false" ]]; then
     header2 "Reestablish release to the previous known stable state"
-    make_clean "${CAS_TARGET_HW}"
+    make_clean "${CAS_TARGET_HW}" ${PROD_STR}
     RET_MAKE=$((RET_MAKE + $?))
 
     # Reset UNTRACKED_FILES state
@@ -750,7 +699,7 @@ if [[ -n "${DEPENDS_ON}" ]]; then
                 echo "Checking for [${project[*]}] ..."
                 for meta_project in "${project[@]}"; do
                     header2 "${meta_project}"
-                    make "${meta_project}-clobber" && make "${meta_project}-uninstall"
+                    make "${meta_project}-clobber" ${PROD_STR} && make "${meta_project}-uninstall" ${PROD_STR}
                     RET_MAKE=$((RET_MAKE + $?))
                 done
             else
@@ -816,11 +765,11 @@ RET_MAKE=$((RET_MAKE + $?))
 build_system_changed=$(is_build_system_changed "${PROJECT}" "${GERRIT_PROJECT}" "${DEPENDS_ON}")
 if [[ "xyes" == x"${build_system_changed}" ]]; then
     header2 "Force clobber and bootstrap build system"
-    make_clobber "${CAS_TARGET_HW}"
+    make_clobber "${CAS_TARGET_HW}" ${PROD_STR}
     RET_MAKE=$((RET_MAKE + $?))
 else
     header2 "Bootstrap the system"
-    make_bootstrap "${CAS_TARGET_HW}"
+    make_bootstrap "${CAS_TARGET_HW}" ${PROD_STR}
     RET_MAKE=$((RET_MAKE + $?))
     [[ ${RET_MAKE} -ne 0 ]] && bail "unable to bootstrap the project"
 fi
@@ -838,20 +787,6 @@ if [[ "${BUILD_CLOBBER}" == "false" ]]; then
 
         header2 "Uninstall opensource packages"
         uninstall_group_packages "${WORKSPACE}" "opensource" "linux"
-
-        # Check if linux package exists and includes cert directory (only FERMI lines contains linux/certs)
-        LINUX_DIR="${WORKSPACE}/package/opensource/linux"
-        CERTS_DIR="${LINUX_DIR}/certs"
-        SIGN_KEY_DIR="${CERTS_DIR}/conti"
-        if [[ -d "${LINUX_DIR}" ]] && [[ -d "${CERTS_DIR}" ]]; then
-            # Check if signing keys are present after linux clobbering. Perform bootstrap to generate keys again in case required
-            if [[ -z "$(ls -A "${SIGN_KEY_DIR}")" ]]; then
-                echo "Linux signing keys are not found. Bootstrap required"
-                make_bootstrap "${CAS_TARGET_HW}"
-            else
-                echo "Linux signing keys are present"
-            fi
-        fi
     fi
 
     # If conti-fs was not built we won't have the correct timestamp
@@ -860,8 +795,8 @@ if [[ "${BUILD_CLOBBER}" == "false" ]]; then
     header2 "Make conti-fs"
     pattern="(^|\s)conti-fs($|\s)"
     if [[ ${PACKAGES} =~ ${pattern} ]]; then
-        echo "make conti-fs CAS_TARGET_HW=${CAS_TARGET_HW}"
-        make conti-fs "CAS_TARGET_HW=${CAS_TARGET_HW}"
+        echo "make conti-fs ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+        make conti-fs ${PROD_STR} "CAS_TARGET_HW=${CAS_TARGET_HW}"
         RET_MAKE=$((RET_MAKE + $?))
     else
         echo "Warning: package conti-fs is not present"
@@ -873,28 +808,28 @@ if [[ "${BUILD_CLOBBER}" == "false" ]]; then
     echo "CAS_PROJECT=${CAS_PROJECT[*]}"
 
     for project in ${CAS_PROJECT}; do
-        echo "make ${project}-clobber && make ${project}-uninstall"
-        make "${project}-clobber" && make "${project}-uninstall"
+        echo "make ${project}-clobber ${PROD_STR} && make ${project}-uninstall" ${PROD_STR}
+        make "${project}-clobber" ${PROD_STR} && make "${project}-uninstall" ${PROD_STR}
     done
 
     header2 "MAKE pull and compile latest"
     for project in ${CAS_PROJECT}; do
         header2 "Building ${project}"
-        echo "make ${project} CAS_TARGET_HW=${CAS_TARGET_HW} V=1"
-        make "${project}" "CAS_TARGET_HW=${CAS_TARGET_HW}" V=1
+        echo "make ${project} ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW} V=1"
+        make "${project}" ${PROD_STR} "CAS_TARGET_HW=${CAS_TARGET_HW}" V=1
         RET_MAKE=$((RET_MAKE + $?))
 
         header2 "Building ${project} dependant packages"
-        echo "make ${project}-deps CAS_TARGET_HW=${CAS_TARGET_HW}"
-        make "${project}-deps" "CAS_TARGET_HW=${CAS_TARGET_HW}"
+        echo "make ${project}-deps ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+        make "${project}-deps" ${PROD_STR} "CAS_TARGET_HW=${CAS_TARGET_HW}"
     done
 else
     header2 "Current revisions"
     current_revisions
 
     header2 "Compile whole platform"
-    echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make CAS_TARGET_HW="${CAS_TARGET_HW}"
+    echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make ${PROD_STR} CAS_TARGET_HW="${CAS_TARGET_HW}"
     RET_MAKE=$((RET_MAKE + $?))
 fi
 [[ ${RET_MAKE} -ne 0 ]] && bail "unable to commit results due to 'make'"
@@ -902,25 +837,25 @@ fi
 # Interesting part
 if [[ "${PROJECT}" =~ ^otp-toolchain ]]; then
     header2 "Make all"
-    make CAS_TARGET_HW="${CAS_TARGET_HW}"
+    make ${PROD_STR} CAS_TARGET_HW="${CAS_TARGET_HW}"
     RET_MAKE_IMAGE=$((RET_MAKE_IMAGE + $?))
     echo "RET_MAKE_IMAGE=${RET_MAKE_IMAGE}"
 elif [[ "${BASE_VERSION}" =~ .*framework.* ]]; then
     header2 "Make sdk"
-    make sdk CAS_TARGET_HW="${CAS_TARGET_HW}"
+    make sdk ${PROD_STR} CAS_TARGET_HW="${CAS_TARGET_HW}"
     RET_MAKE_IMAGE=$((RET_MAKE_IMAGE + $?))
     echo "RET_MAKE_IMAGE=${RET_MAKE_IMAGE}"
 else
     # Start packaging steps
     header2 "Update BANNER"
-    echo "> bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false"
-    bash "${WORKSPACE}/.launchers/linux/build_update_banner.sh" ${WORKSPACE} ${BASELINE_NAME} DEVEL false
+    echo "> bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}"
+    bash "${WORKSPACE}/.launchers/linux/build_update_banner.sh" ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}
     RET_MAKE_IMAGE=$((RET_MAKE_IMAGE + $?))
     echo "RET_MAKE_IMAGE=${RET_MAKE_IMAGE}"
 
     header2 "MAKE ${MAKE_IMAGE_TARGET}"
-    echo "make ${MAKE_IMAGE_TARGET} CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make ${MAKE_IMAGE_TARGET} CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make ${MAKE_IMAGE_TARGET} ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make ${MAKE_IMAGE_TARGET} ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
     RET_MAKE_IMAGE=$((RET_MAKE_IMAGE + $?))
     echo "RET_MAKE_IMAGE=${RET_MAKE_IMAGE}"
 
@@ -928,8 +863,8 @@ else
     # version will be detected and cause warning during compilation and run
     # time.
     header2 "check for multiple kernel presence"
-    echo "check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW}"
-    check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW}
+    echo "check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW} ${FLAVOR}"
+    check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW} ${FLAVOR}
     RET_MAKE_IMAGE=$((RET_MAKE_IMAGE + $?))
     echo "RET_MAKE_IMAGE=${RET_MAKE_IMAGE}"
 

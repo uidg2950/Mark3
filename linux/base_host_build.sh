@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2020 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -28,21 +28,24 @@ export BASE_VERSION=${3}
 export BASELINE_NAME=${4}
 export PREVIOUS_BASELINE=${5}
 export CAS_TARGET_HW=${6}
-export UPDATE_BANNER=${7}
-export BUILD_RPM=${8}
-export BUILD_CLOBBER=${9}
-export PUSH_RESULTS=${10}
-export MODEM_TAG=${11}
-export BUILD_NUMBER=${12}
-export RELEASE_ID=${13}
-export REFACTORING=${14}
+export FLAVOR=${7}
+export UPDATE_BANNER=${8}
+export BUILD_RPM=${9}
+export BUILD_CLOBBER=${10}
+export PUSH_RESULTS=${11}
+export MODEM_TAG=${12}
+export BUILD_NUMBER=${13}
+export RELEASE_ID=${14}
+export POINT_RELEASE=${15}
 
 echo "Import external libraries"
 source "${WORKSPACE}/.launchers/linux/base.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/modem.lib"
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 14 ]; then
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
+if [ "$#" -lt 7 ] || [ "$#" -gt 15 ]; then
     bail "Illegal number of parameters: $#"
 fi
 # SCRIPT VARIABLES
@@ -66,6 +69,7 @@ echo "BASE_VERSION:         ${BASE_VERSION}"
 echo "BASELINE_NAME:        ${BASELINE_NAME}"
 echo "PREVIOUS_BASELINE:    ${PREVIOUS_BASELINE}"
 echo "CAS_TARGET_HW:        ${CAS_TARGET_HW}"
+echo "FLAVOR:               ${FLAVOR}"
 echo "UPDATE_BANNER:        ${UPDATE_BANNER}"
 echo "BUILD_RPM:            ${BUILD_RPM}"
 echo "BUILD_CLOBBER:        ${BUILD_CLOBBER}"
@@ -129,11 +133,11 @@ cat "${WORKSPACE}/${JOB_NAME}.properties"
 
 header2 "CLOBBER WORK AREA"
 if [ "${BUILD_CLOBBER}" == "false" ]; then
-    echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make clean CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 else
-    echo "make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
     RET_CODE=$((${RET_CODE} + $?))
     [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to make clobber"
 fi
@@ -148,8 +152,8 @@ RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to get a manifest file"
 
 header2 "MAKE pull and compile latest"
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-make CAS_TARGET_HW=${CAS_TARGET_HW}
+echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$((RET_CODE + $?))
 
 header2 "Populate package list"
@@ -168,7 +172,7 @@ RET_CODE=$((RET_CODE + $?))
 # Now commit the main manifest
 # NOTE (1): Builds created from Stable branch doesn't need modifications on the manifest
 # NOTE (2): Don't do this for Refactoring executions.
-if [[ -z "${IS_RELEASE_CANDIDATE}" ]] && [[ "${REFACTORING}" == "-" ]]; then
+if [[ -z "${IS_RELEASE_CANDIDATE}" ]] && [[ "${POINT_RELEASE}" == "false" ]]; then
     header2 "Committing manifest"
     echo "> commit_manifest ${WORKSPACE} ${MANIFESTS_DIR} ${RELEASE_DIR} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${MANIFEST_BRANCH} ${PUSH_RESULTS}"
     commit_manifest "${WORKSPACE}" "${MANIFESTS_DIR}" "${RELEASE_DIR}" "${BASELINE_NAME}" "${PREVIOUS_BASELINE}" "${MANIFEST_BRANCH}" "${PUSH_RESULTS}"
@@ -184,7 +188,7 @@ commit_release "${WORKSPACE}" "${RELEASE_DIR}" "${BASELINE_NAME}" "${PREVIOUS_BA
 RET_CODE=$((RET_CODE+$?))
 # END: release manipulation area
 
-if [[ "${REFACTORING}" == "-" ]]; then
+if [[ "${POINT_RELEASE}" == "false" ]]; then
     header2 "PUSHING MANIFEST"
     echo "> push_manifest ${WORKSPACE} ${MANIFESTS_DIR} ${MANIFEST_REMOTE} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${RELEASE_ID} ${PUSH_RESULTS}"
     push_manifest "${WORKSPACE}" "${MANIFESTS_DIR}" "${MANIFEST_REMOTE}" "${BASELINE_NAME}" "${PREVIOUS_BASELINE}" "${RELEASE_ID}" "${PUSH_RESULTS}"
@@ -207,7 +211,7 @@ if [[ "${REFACTORING}" == "-" ]]; then
     fi
 fi # No pushing manifest changes due refactoring #
 
-if [[ "${PUSH_RESULTS}" == "true" ]]; then
+if [[ "${PUSH_RESULTS}" == "true" ]] || [[ "${POINT_RELEASE}" == "true" ]]; then
     header2 "PUSHING RELEASE"
     echo "> push_release ${WORKSPACE} ${RELEASE_DIR} ${RELEASE_REMOTE} ${BASELINE_NAME} ${MANIFEST_BRANCH}"
     push_release "${WORKSPACE}" "${RELEASE_DIR}" "${RELEASE_REMOTE}" "${BASELINE_NAME}" "${MANIFEST_BRANCH}"

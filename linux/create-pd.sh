@@ -45,7 +45,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>
    <manifest>
        <remote name="origin"
                fetch="buic-scm:"
-               review="buic-scm.auto.automotive-wan.com"/>
+               review="buic-scm.auto.contiwan.com"/>
 
        <default revision="master"
                 remote="origin"/>

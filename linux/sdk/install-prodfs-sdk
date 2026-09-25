@@ -19,26 +19,91 @@
 
 # Verification of Parameter's number
 # Expected: workspace path & size of images.
-if [ "$#" -gt 3 ]; then
-    echo "Illegal number of parameters: $#" && exit 1
-fi
 
-# Verify the shell is set to bash
-if [[ ! $(readlink "$(which sh)") =~ bash ]]; then
-  echo ""
-  echo "### ERROR: Please Change your /bin/sh symlink to point to bash. ### "
-  echo "### sudo ln -sf /bin/bash /bin/sh ### "
-  echo ""
-  exit 1
-fi
+help_info() {
+    cat << HELP
+./$(basename "$0") --workspace /path/to/workspace [--image_size 4K] [ --signed_images /path/to/cont-signed-images.tar ] [--build_version secret_version]
+Script for manual testing of esim.
 
-# Parameters
-WORKSPACE=${1?workspace is required}   # Workspace
-SIZE_IMG=${2?image size is required}     # 4K|2K
-BLD_VER=${3}                           # Overwrite bld_version_number if needed
+Options:
+    -h|--help                   Display this information.
+    -w|--workspace              Workspace directory.
+    -i|--image_size             Image size. Default - 4K
+    -b|--build_version          Build version.
+    -s|--signed_images          Path to conti-signed-images for OTC generated build. By default empty
+
+HELP
+}
+
+
+process_cli_parameters() {
+    # Verify the shell is set to bash
+    if [[ ! $(readlink "$(which sh)") =~ bash ]]; then
+      echo ""
+      echo "### ERROR: Please Change your /bin/sh symlink to point to bash. ### "
+      echo "### sudo ln -sf /bin/bash /bin/sh ### "
+      echo ""
+      exit 1
+    fi
+
+    if [ $# -eq 0 ]; then
+        help_info
+        exit 1
+    fi
+
+    while [ $# -gt 0 ]; do
+        param="$1"
+        shift
+        case $param in
+            -h|--help)
+                help_info
+                exit 0
+                ;;
+            -w|--workspace)
+                WORKSPACE="$1"
+                shift
+                ;;
+            -i|--image_size)
+                SIZE_IMG="$1"
+                shift
+                ;;
+            -b|--build_version)
+                BLD_VER="$1"
+                shift
+                ;;
+            -s|--signed_images)
+                OTC_PATH="$1"
+                shift
+                ;;
+            *)
+                echo "Invalid parameter: $param.\nUse -h|--help for more information."
+                exit 1
+                ;;
+        esac
+    done
+
+    if [[ -z ${WORKSPACE} ]]; then
+       echo "ERROR: Workspace not provided"
+       exit 1
+    fi
+}
+
+
+process_cli_parameters "$@"
 
 # Manifest file
 file_manifest="file_manifest.csv"
+
+# Size of Images
+if [[ ! -z  "${OTC_PATH}" ]]; then
+    echo "Path to conti-singed images provided. Attempt to copy files into workspace"
+    echo "cp ${OTC_PATH} ${WORKSPACE}"
+    cp ${OTC_PATH} ${WORKSPACE}
+
+    [[ "$?" != 0 ]] && echo "Failed to copy ${OTC_PATH}. Abort execution" && exit 1
+else
+    echo "OTC_Path not provided. Proceed to regular generation".
+fi
 
 # Size of Images
 if [[ -z  "${SIZE_IMG}" ]]; then
@@ -80,6 +145,13 @@ TARGETFS_SCRIPT="target-fsdir"
 # Checking if something was removed...
 [ -f "${CAS_TARGETFS}/${file_manifest}.orig" ] && echo "Warning: The original list of files to be installed was modified"
 
+# Backup previous log files
+SUMMARY_FILES=$(ls -al ${CAS_WORKDIR}/logs/ | grep summary* | wc -l)
+if  [[ "${SUMMARY_FILES}" -ge 1 ]]; then
+    SUMMARY=$(ls -a ${CAS_WORKDIR}/logs/ | grep summary.log)
+    mv "${CAS_WORKDIR}/logs/${SUMMARY}" "${CAS_WORKDIR}/logs/summary_${SUMMARY_FILES}.log"
+fi
+
 # Targetfs directory will be created for the image creation.
 echo "Creating targetfs dir"
 for targetfs in "${TARGETFS_DIRS[@]}";do
@@ -97,3 +169,11 @@ INSTALL_PRODFS_FILE="${bld_script_dir}/install-prodfs"
 echo "bash ${INSTALL_PRODFS_FILE} all ${SIZE_IMG} all fix_fs_structure"
 bash $INSTALL_PRODFS_FILE "all" "${SIZE_IMG}" "all" "fix_fs_structure"  || exit $?
 
+# Output Logs
+OUTPUT_LOG=$(ls -a ${CAS_WORKDIR}/logs/ | grep .summary.log)
+if [[ ! -z ${OUTPUT_LOG} ]]; then
+    OUTPUT_LOG=$(ls ${CAS_WORKDIR}/logs/.summary.log)
+    mv ${OUTPUT_LOG} ${CAS_WORKDIR}/logs/summary.log
+    echo "Change log file: ${WORKSPACE}/logs/summary.log"
+fi
+echo "Change log file: ${WORKSPACE}/logs/summary.log"

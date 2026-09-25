@@ -92,8 +92,8 @@ header1 "Setting up the SDK Suite Environment for ${BASELINE_VERSION}"
 # a) Copying & Unpacking sdk-constructor.
 header2 "Fetching & Unpacking ${SDK_CONSTRUCTOR}"
 [[ ! -f "${SDK_CONSTRUCTOR_REMOTE_PATH}/${SDK_CONSTRUCTOR}" ]] && bail "Unable to locate ${SDK_CONSTRUCTOR_REMOTE_PATH}/${SDK_CONSTRUCTOR}"
-echo "cp ${SDK_CONSTRUCTOR_REMOTE_PATH}/${SDK_CONSTRUCTOR} ${WORKSPACE}"
-cp ${SDK_CONSTRUCTOR_REMOTE_PATH}/${SDK_CONSTRUCTOR} ${WORKSPACE}
+echo "rsync --stats --checksum ${SDK_CONSTRUCTOR_REMOTE_PATH}/${SDK_CONSTRUCTOR} ${WORKSPACE}"
+rsync --stats --checksum ${SDK_CONSTRUCTOR_REMOTE_PATH}/${SDK_CONSTRUCTOR} ${WORKSPACE}
 RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "Unable to copy ${SDK_CONSTRUCTOR}"
 echo "tar -zxf "${WORKSPACE}/${SDK_CONSTRUCTOR}" -C ${WORKSPACE}"
@@ -108,8 +108,8 @@ SACOUNT=${#SDK_ARTIFACTS_PATHS[@]}                         # Artifacts an Paths 
 for (( c=0;c<$SACOUNT;c++ )); do
     [ ! -f ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]} ] && bail "Unable to locate ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]}"
     echo "Copying ${SDK_ARTIFACTS[${c}]}..."
-    echo "rsync --stats ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]} ${WORKSPACE}"
-    rsync --stats ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]} ${WORKSPACE}
+    echo "rsync --stats -v --checksum ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]} ${WORKSPACE}"
+    rsync --stats -v --checksum ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]} ${WORKSPACE}
     RET_CODE=$((RET_CODE + $?))
     [ ${RET_CODE} -ne 0 ] && bail "Unable to copy ${SDK_ARTIFACTS[${c}]}"
 
@@ -122,8 +122,8 @@ done
 
 # 2) Generating Images
 header1 "Generating images"
-echo "${SDK_BUILD_LAUNCHER} ${WORKSPACE} ${SIZE_IMG}"
-bash "${SDK_BUILD_LAUNCHER}"  "${WORKSPACE}" "${SIZE_IMG}"
+echo "${SDK_BUILD_LAUNCHER} --workspace ${WORKSPACE} --image_size ${SIZE_IMG}"
+bash "${SDK_BUILD_LAUNCHER}" --workspace "${WORKSPACE}" --image_size "${SIZE_IMG}"
 RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "Image creation failed at install-prodfs-sdk"
 

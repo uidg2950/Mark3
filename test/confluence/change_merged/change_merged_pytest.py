@@ -24,7 +24,7 @@ from cmlib.confluence.change_merged.change_merged import ChangeMerged
 ATTRS = {
     'base': None,
     'branch': 'master',
-    'change_url': 'https://buic-scm-fr.automotive-wan.com:8443/1662948',
+    'change_url': 'https://buic-scm-fr.contiwan.com:8443/1662948',
     'committer': 'Cosme.Fulanito',
     'date': '07/22/20 00:26:21',
     'project': 'p1/package/conti/conti-nadif-hal',

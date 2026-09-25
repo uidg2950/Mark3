@@ -17,10 +17,8 @@ get_commit_to_push_tag()
     local branch=${1?Branch name is required}
     local tag=${2?Tag name is required}
 
-    local branch_commit
-    branch_commit=$(git show-ref --dereference $branch | cut -d' ' -f1)
-    local tag_commit
-    tag_commit=$(git show-ref --dereference $tag | cut -d' ' -f1 | tail -1)
+    local branch_commit=$(git show-ref --dereference $branch | cut -d' ' -f1)
+    local tag_commit=$(git show-ref --dereference $tag | cut -d' ' -f1 | tail -1)
     [ ! "${branch_commit}" == "${tag_commit}" ] && echo "${branch_commit}"
 }
 
@@ -28,8 +26,7 @@ calculate_new_tag()
 {
     local tag=${1?previous tag is required}
 
-    local number
-    number=$(echo "${tag}" | rev | cut -d. -f1 | rev)
+    local number=$(echo "${tag}" | rev | cut -d. -f1 | rev)
     number=$((10#${number} + 1))
     tag=$(echo "${tag}" | rev | cut --complement  -d'.' -f1 | rev)
     echo $tag.$(printf "%02d" $number)
@@ -39,8 +36,7 @@ push_with_tag()
 {
     local release_tag=${1?Release tag is required}
     local branch=${2?Branch name is required}
-    local local_tags
-    local_tags=$(git tag --list)
+    local local_tags=$(git tag --list)
 
     echo "Tagging current commit with TAG:${release_tag}"
     if [[ ${local_tags} =~ ${release_tag} ]]; then
@@ -64,196 +60,80 @@ commit_and_push_withtag()
     push_with_tag "${release_tag}" "${branch}"
 }
 
-commit_and_push_without_tag()
-{
-    local release_tag=${1?Release tag is required}
-    local branch=${2?Branch name is required}
-    local file=${3}
-
-    [ -n "${file}" ] && git add "${file}"
-    git commit -am "Integrate ${release_tag}"
-    git push origin HEAD:refs/heads/$branch
-}
-
 list_latest_m4_from_sharedrive(){
-    local tvip_m4_dir=${1}                                      #/u01/app/jenkins/releases/TVIP/tvip_microsar
-    local tvip_m4_prefix=${2?tvip_m4_prefix is required}        #TVIP_IMXM4_GM
+    local tvip_microsar_prefix=${1?tvip_microsar_prefix is required}              #TVIP_IMXM4_GM
 
+    local tvip_microsar_dir="/u01/app/jenkins/releases/TVIP/tvip_microsar"
     local latest_tvip_m4=""
 
-    if [ -d "${tvip_m4_dir}" ]; then
+    if [ -d "${tvip_microsar_dir}" ]; then
         # ls -v : natural sort of (version) numbers within text
         # grep -v "-" : to avoid incremental versions e.g. TVIP_IMXM4_GM_V03.0.1.18-1-g91f2dcd2
-        # grep -v "JENKINS" : to avoid incremental versions e.g. TVIP_IMXEB_XL_3.y_JENKINS_50
-        latest_tvip_m4=$(ls -v "${tvip_m4_dir}" | grep "${tvip_m4_prefix}"  | grep -v "-" | grep -v "JENKINS" | tail -1)
+        latest_tvip_m4=$(ls -v "${tvip_microsar_dir}" | grep "${tvip_microsar_prefix}"  | grep -v "-" | tail -1)
     fi
     echo "${latest_tvip_m4}"
 }
 
 calculate_m4_bin_suffix(){
     local branch=${1}
-    local memory_type=${2}
 
-    if [[ "${memory_type}" == "default" ]] || [[ "${memory_type}" == "macronix" ]]; then
-        case "${branch}" in
-            gmhw)       suffix="_Phantom";;
-            gmhw_xl)    suffix="_DXL";;
-            master)     suffix="_DXL";;
-            *)          suffix="";;
-        esac
-    elif [[ "${memory_type}" == "issi" ]]; then
-        case "${branch}" in
-            gmhw_xl)    suffix="_DXL_ISSI";;
-            master)     suffix="_DXL_ISSI";;
-            *)          suffix="_ISSI";;
-        esac
-    else
-        suffix="_UNKNOWN_${memory_type}"
-    fi
+    case "${branch}" in
+        gmhw)       suffix="_Phantom";;
+        gmhw_xl)    suffix="_DXL";;
+        *)          suffix="";;
+    esac
 
     echo "${suffix}"
-}
-
-get_remote_m4_image(){
-    local workspace=${1?workspace is required}
-    local tvip_baseline_dir=${2}
-    local archive_name=${3?archive_name is required}          # e.g: ${m4_version}.7z
-
-    local full_path_copy_from="${tvip_baseline_dir}/${archive_name}"
-
-    # Copying ${archive_name} from ${tvip_baseline_dir} into ${workspace}
-    if [ -f "${full_path_copy_from}" ]; then
-        cp "${full_path_copy_from}" "${workspace}"
-        [[ $? -ne 0 ]] && echo "Unable to copy ${full_path_copy_from}" && return 1
-    else
-        echo "${full_path_copy_from} not found"
-        return 1
-    fi
-
-    return 0
-}
-
-unpack_m4_image(){
-    local workspace=${1?workspace is required}
-    local m4_image_src_path=${2}                              # depends on folder tree inside archive: ${tvip_m4_appl_dir}/${m4_input_prefix}.bin
-    local m4_image_dest_path=${3}                             # ${dest_dir}/${m4_image}
-    local archive_name=${4?archive_name is required}          # ${m4_version}.7z
-
-    local ret_code=0
-
-    # Unpacking archive ${archive_name} with M4 image inside
-    if [ -f "${archive_name}" ]; then
-        # Unzip m4 image
-        echo "7zr x ${archive_name} ${m4_image_src_path}"
-        7zr x "${archive_name}" "${m4_image_src_path}"
-        [[ $? -ne 0 ]] && echo "Unable to poceed local ${workspace}/${archive_name}" && return 1
-
-        echo "rm -f ${m4_image_dest_path}"
-        rm -f "${m4_image_dest_path}"
-        ret_code=$((ret_code + $?))
-
-        echo "mv ${workspace}/${m4_image_src_path} ${m4_image_dest_path}"
-        mv "${workspace}/${m4_image_src_path}" "${m4_image_dest_path}"
-        ret_code=$((ret_code + $?))
-
-        [[ $ret_code -eq 0 ]] && echo "MD5 CALCULATION:"
-        [[ $ret_code -eq 0 ]] && md5sum "${m4_image_dest_path}"
-    else
-        echo "Unable to find copied locally ${archive_name}" && return 1
-    fi
-
-    return "${ret_code}"
 }
 
 download_m4_image(){
     local workspace=${1?workspace is required}
     local m4_version=${2?latest tvip m4 version is required}  # TVIP_IMXM4_GM_V03.0.0.9
     local dest_dir=${3? dest_dir is required}                 # imx-m4-demos at ${workspace}/
-    local project_branch=${4}                                 # Needed to determine the naming used for binary
-    local tvip_source_dir=${5}                                # Needed to determine the naming used for binary
-    local memory_types=(${6})                                 # String divided by spaces to Array of memory type(s): "default", "issi", "macronix issi", etc.
+    local project_branch=${4}                                 # Needed to determine the naming used for M4TcpGm.bin
 
-    local tvip_m4_appl_dir
-    local tvip_baseline_dir
-    local m4_input_prefix
-    local m4_image_prefix
-
-    # Sanity
-    [[ -z "$(command -v 7zr)" ]] && echo "ERROR: 7zr not found, please install p7zip package" && return 1
-
-    if [[ "${tvip_source_dir}" == "conti-tvip-tresos" ]]; then
-            tvip_m4_appl_dir="${m4_version}/output/bin"
-            tvip_dir="/u01/app/jenkins/releases/TVIP/tvip_tresos/"
-            m4_input_prefix="M4TcpEB"
-            m4_image_prefix="M4TcpEB"
-        else
-            tvip_m4_appl_dir="${m4_version}/TVIP/tvip_microsar/StartApplication/Appl"
-            tvip_dir="/u01/app/jenkins/releases/TVIP/tvip_microsar"
-            m4_input_prefix="M4TcpGm"
-            m4_image_prefix="M4TcpGm"
-        fi
-
-    tvip_baseline_dir="${tvip_dir}/${m4_version}"
-
+    local tvip_microsar_appl_dir="${m4_version}/TVIP/tvip_microsar/StartApplication/Appl"
     ### FIXME: find a better option instead of use the sharedrive.
-    local tvip_m4_prefix=$(echo "${m4_version}" | sed -e 's#\(.*\)_.*$#\1#')
+    local tvip_microsar_baseline_dir="/u01/app/jenkins/releases/TVIP/tvip_microsar/${m4_version}"
+    local m4_image_prefix="M4TcpGm"
+    local tvip_microsar_prefix=$(echo "${m4_version}" | sed -e 's#\(.*\)_.*$#\1#')
     local ret_code=0
     local m4_image_suffix=""
     local m4_image=""
-    local archive_name=""
-    local m4_image_src_path=${tvip_m4_appl_dir}/${m4_input_prefix}.bin
 
-    latest_tvip_m4=$(list_latest_m4_from_sharedrive "${tvip_dir}" "${tvip_m4_prefix}")
+    # Sanity
+    [[ -z "$(command -v 7zr)" ]] && echo "ERROR: 7zr not found, please install p7zip package" && return 1
+    latest_tvip_m4=$(list_latest_m4_from_sharedrive "${tvip_microsar_prefix}")
     if [[ ! "${m4_version}" ==  "${latest_tvip_m4}" ]]; then
         echo "Mismatch versions ${m4_version} and ${latest_tvip_m4} from remotes"
         return 1
     fi
 
-    for memtype in "${memory_types[@]}"
-    do
-        # Init
-        m4_image_suffix=$(calculate_m4_bin_suffix "${project_branch}" "${memtype}")
-        m4_image="${m4_image_prefix}${m4_image_suffix}.bin"
-        if [[ "${memtype}" == "default" ]]; then
-            archive_name="${m4_version}.7z"
-        else
-            archive_name="${m4_version}_${memtype}.7z"
-        fi
-        # Function(s) call
-        if [[ "${tvip_source_dir}" != "conti-tvip-tresos" ]]; then
-            get_remote_m4_image "${workspace}" "${tvip_baseline_dir}" "${archive_name}"
-            ret_code=$?
-            [[ $ret_code -ne 0 ]] && return "${ret_code}"
-        fi
-        unpack_m4_image "${workspace}" "${m4_image_src_path}" "${dest_dir}/${m4_image}" "${archive_name}"
-        ret_code=$?
-    done
+    # Copying ${m4_version}.7z into ${workspace}
+    if [ -f "${tvip_microsar_baseline_dir}/${m4_version}.7z" ]; then
+        cp "${tvip_microsar_baseline_dir}/${m4_version}.7z" "${workspace}"
+        [[ $? -ne 0 ]] && echo "Unable to copy ${m4_version}.7z" && return 1
+    else
+        echo "${tvip_microsar_baseline_dir}/${m4_version}.7z not found"
+        return 1
+    fi
 
-    return "${ret_code}"
-}
+    # Unzip M4TcpGm.bin
+    echo "7zr x ${m4_version}.7z ${tvip_microsar_appl_dir}/${m4_image_prefix}.bin"
+    7zr x "${m4_version}.7z" "${tvip_microsar_appl_dir}/${m4_image_prefix}.bin"
+    [[ $? -ne 0 ]] && return 1
 
-tag_tresos_baseline(){
-    #this is intended to run in git bash
-    local workspace=${1?workspace is required}
-    local baseline_name=${2?baseline_name is required}
-    local regex=${3?regex is required}
-    local dry_run=$4
+    # Updating M4 image
+    m4_image_suffix=$(calculate_m4_bin_suffix "${project_branch}")
+    m4_image="${m4_image_prefix}${m4_image_suffix}.bin"
 
-    local ret_code=0
+    echo "rm -f ${dest_dir}/${m4_image}"
+    rm -f "${dest_dir}/${m4_image}"
+    ret_code=$((ret_code + $?))
 
-    pushd "${workspace}" >/dev/null
-        echo "${dry_run:+[DRY RUN] } repo forall --regex ${regex} -c env | sed -nE 's/^REPO_PATH=(.+)/\1/p'"
-        if [[ -z ${dry_run} ]]; then
-            repo_paths=$(repo forall --regex "${regex}" -c env | sed -nE 's/^REPO_PATH=(.+)/\1/p')
-            for apath in ${repo_paths}; do
-                pushd "${apath}"
-                    git tag --force "${baseline_name}"
-                    git push --tags
-                    ret_code=$((ret_code + $?))
-                popd
-            done
-        fi
-    popd >/dev/null
+    echo "mv ${workspace}/${tvip_microsar_appl_dir}/${m4_image_prefix}.bin ${dest_dir}/${m4_image}"
+    mv "${workspace}/${tvip_microsar_appl_dir}/${m4_image_prefix}.bin" "${dest_dir}/${m4_image}"
+    ret_code=$((ret_code + $?))
 
     return "${ret_code}"
 }

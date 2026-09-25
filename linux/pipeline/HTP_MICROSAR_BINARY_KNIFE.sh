@@ -55,7 +55,7 @@ rm -r -f "${OPERATION_ROOM_DIR}" && mkdir -p "${OPERATION_ROOM_DIR}"
 header1 "FETCH TOOLS FROM ARTIFACTORY"
 TAR_NAME="microsar_binary_knife.tar.gz"
 REPOSITORY='vni_otp_generic_l'
-TOOLS_URL="https://us.artifactory.automotive.cloud/artifactory/${REPOSITORY}/testing/${TAR_NAME}"
+TOOLS_URL="https://us.artifactory.conti.de/artifactory/${REPOSITORY}/testing/${TAR_NAME}"
 TAR_PATH=${TOOLS_DIR}/${TAR_NAME}
 
 echo "Starting to download: [${TOOLS_URL}]"

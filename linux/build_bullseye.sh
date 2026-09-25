@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *   (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *   (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY
 # *   Any reproduction of this material without written consent from
@@ -36,6 +36,7 @@ MODULE=${3}
 KLOCWORK_PROJECT=${4}
 KLOCWORK_SERVER=${5}
 RELEASE_ID=${6}
+FLAVOR=${7}
 
 echo "Importing ${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
@@ -43,6 +44,8 @@ echo "Importing ${WORKSPACE}/.launchers/linux/klocwork.lib"
 source "${WORKSPACE}/.launchers/linux/klocwork.lib"
 
 # LOCAL VARIABLES
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
 BANNER_FILE=$(find ${WORKSPACE}/release -name make_banner -print -quit)
 BULLSEYE_DIR="/u01/app/bullseye"
 BULLSEYE_FLAG="BULLSEYE VARIABLES"
@@ -138,9 +141,9 @@ header1 "CREATE INITIAL COVFILE from conti-ipc"
 debug "cov01 --on --verbose"
 cov01 --on --verbose
 
-make conti-ipc-clobber && \
-make conti-ipc-uninstall && \
-make conti-ipc VV=1;
+make conti-ipc-clobber ${PROD_STR} && \
+make conti-ipc-uninstall ${PROD_STR} && \
+make conti-ipc ${PROD_STR} VV=1;
 
 debug "cov01 --off --verbose"
 cov01 --off -v
@@ -166,15 +169,15 @@ OPTS="VV=1"
 
 header1 "Cleaning previous compilation"
 for pckg in ${PACKAGES[@]}; do
-    make ${pckg}-clobber && \
-    make ${pckg}-purge && \
-    make ${pckg}-uninstall
+    make ${pckg}-clobber ${PROD_STR} && \
+    make ${pckg}-purge ${PROD_STR} && \
+    make ${pckg}-uninstall ${PROD_STR}
 done
 
 header1 "Generate Build Specification"
 RET_CODE=0
-echo "make ${OPTS} J=1"
-make ${OPTS} J=1
+echo "make ${PROD_STR} ${OPTS} J=1"
+make ${PROD_STR} ${OPTS} J=1
 RET_CODE=$?
 
 debug "cov01 --off --verbose"
@@ -183,12 +186,12 @@ cov01 --off --verbose
 header1 "Preparing conti-fs"
 cp -v "${BULLSEYE_RESOURCES}/BullseyeCoverageEnv.txt" ${COV_TARGET_ENV}
 
-echo "make conti-fs V=1"
-make conti-fs V=1
+echo "make conti-fs ${PROD_STR} V=1"
+make conti-fs ${PROD_STR} V=1
 RET_CODE=$((${RET_CODE}+$?))
 
-echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} BE true"
-bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} BE true
+echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} BE true ${PROD_STR}"
+bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} BE true ${PROD_STR}
 RET_CODE=$((${RET_CODE}+$?))
 
 echo "END: $(basename $0) [${RET_CODE}]: $(date)"

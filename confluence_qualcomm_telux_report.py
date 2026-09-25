@@ -19,7 +19,7 @@
 from pymongo import MongoClient
 
 from cmlib.confluence.telux_version import HEADER, ROW_TEMPLATE
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.util.util import header2, html_template, confluence_css_style
 from cmlib.util.util import mongo_server
 
@@ -60,7 +60,7 @@ def main():
     header2('Writing to confluence')
     confluence_page = 'Telux Versions'
     html_content = html_template.format(header=HEADER, rows=lines, style=confluence_css_style)
-    write_artifactory(confluence_page, html_content,)
+    write_confluence(confluence_page, html_content, parent_page='Baselines')
 
 
 if __name__ == '__main__':

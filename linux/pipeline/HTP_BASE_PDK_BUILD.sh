@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -21,6 +21,7 @@ BUILD_CLOBBER=${BUILD_CLOBBER}
 BUILD_NUMBER=${BUILD_NUMBER}
 BUILD_RPM=${BUILD_RPM}
 CAS_TARGET_HW=${CAS_TARGET_HW}
+FLAVOR=${FLAVOR}
 JOB_NAME=${JOB_NAME}
 NEW_VERSION=${NEW_VERSION}
 PREVIOUS_BASELINE=${PREVIOUS_BASELINE}
@@ -41,6 +42,7 @@ echo "BASE_VERSION=${BASE_VERSION}"
 echo "BASELINE_DOC_DIR=${BASELINE_DOC_DIR}"
 echo "BASELINE_NAME=${BASELINE_NAME}"
 echo "CAS_TARGET_HW=${CAS_TARGET_HW}"
+echo "FLAVOR=${FLAVOR}"
 echo "BUILD_CLOBBER=${BUILD_CLOBBER}"
 echo "BUILD_SHARE=${BUILD_SHARE}"
 echo "PREVIOUS_BASELINE=${PREVIOUS_BASELINE}"
@@ -94,8 +96,8 @@ check_remote_availability localhost || bail "SSH connection is not available"
 
 header1 "START BUILD"
 RET_CODE=0
-echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS}\""
-ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS}"
+echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS}\""
+ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${PREVIOUS_BASELINE} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS}"
 RET_CODE=$?
 
 if [ "${RET_CODE}" -eq 0 ]; then

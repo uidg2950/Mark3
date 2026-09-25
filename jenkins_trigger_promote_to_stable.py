@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# * (c) 2017-2025 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2017-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -14,7 +14,7 @@
 # *              The conditions to be analized:
 # *              1) Smoke tests rate different Domains/Variants
 # *              2) Sanity tests rate different Domains/Variants
-# *              3) Amount of Critical and Major Severity existing
+# *              3) Amount of S-Showstopper and A-Severe Severity existing
 # *              4) Report of PRs/CRs from Failed TCs
 # *****************************************************************************
 import os
@@ -306,7 +306,7 @@ util.header("Checking there are no Showstoppers or A-Severe for {}".format(basel
 
 jira_querier = Query()
 
-defect_type = ['Critical','Major']
+defect_type = ['S-Showstopper','A-Severe']
 
 for defect in defect_type:
     # Loop for Defect verifications
@@ -317,8 +317,8 @@ for defect in defect_type:
 SS_DEF_VERDICT = len(eval(defect_type[0].split('-')[1].lower()))
 SA_DEF_VERDICT = len(eval(defect_type[1].split('-')[1].lower()))
 
-verdicts.append(("CRITICAL", SS_DEF_VERDICT))
-verdicts.append(("MAJOR", SA_DEF_VERDICT))
+verdicts.append(("S-SHOWSTOPPER", SS_DEF_VERDICT))
+verdicts.append(("A-SEVERE", SA_DEF_VERDICT))
 #############################################################################################
 ##############################   CHECKING CRs/PRs   #########################################
 util.header("Checking PRs/CRs for {}".format(baseline))
@@ -362,7 +362,7 @@ for domain in coverage:
                     e_tickets = jira_querier.get_pr_by_affected_testcase(teprs, sw_variant[release])
                     for tticket in e_tickets:
                         print(tticket)
-                        # Count of Total Existing PRs (Major)
+                        # Count of Total Existing PRs (A-Severe)
                         TOTAL_EPRS_AS += counter_eprs_sa(teprs.lower(), domain, variant, subvariant, tticket)
 
                 util.header2("PRs to be Submitted")
@@ -395,7 +395,7 @@ if missing:
 
 verdicts.append(("CORE DUMPS", CORE_DUMP_VERDITC))
 verdicts.append(("REPORTS NOT FOUND", len(REPORT_NOT_FOUND)))
-verdicts.append(("FAILED TCs WITH PRs MAJOR",TOTAL_EPRS_AS))
+verdicts.append(("FAILED TCs WITH PRs A-SEVERE",TOTAL_EPRS_AS))
 verdicts.append(("FAILED TCs WITHOUT PRs",TOTAL_NPRS))
 
 # Writing report
@@ -441,10 +441,10 @@ util.header("Analysis Summary")
 util.debug("Rates values below of expected: {}".format(RATES_VERDICT))
 util.debug("Omissions of Testing Jobs: {}".format(OMISSIONS))
 util.debug("Core Dumps found: {}".format(CORE_DUMP_VERDITC))
-util.debug("Total number of Critical Tickets: {}".format(SS_DEF_VERDICT))
-util.debug("Total number of Major Tickets: {}".format(SA_DEF_VERDICT))
+util.debug("Total number of S-Showstopper Tickets: {}".format(SS_DEF_VERDICT))
+util.debug("Total number of A-Severe Tickets: {}".format(SA_DEF_VERDICT))
 util.debug("Total number of TCs Failed (with Ticket): {}".format(TOTAL_EPRS))
-util.debug("Total number of TCs Failed (with Major Ticket): {}".format(TOTAL_EPRS_AS))
+util.debug("Total number of TCs Failed (with A-Severe Ticket): {}".format(TOTAL_EPRS_AS))
 util.debug("Total number of TCs Failed (PR to be Submitted): {}".format(TOTAL_NPRS))
 
 for v in verdicts:
@@ -472,7 +472,7 @@ TOTAL_REPORTS_NOT_FOUND = len(REPORT_NOT_FOUND)
 # Map of values
 all_verdicts=[CORE_DUMP_VERDITC, OMISSIONS, RATES_VERDICT, SS_DEF_EXCEEDED, SA_DEF_EXCEEDED, TOTAL_NPRS_EXCEEDED, TOTAL_EPRS_AS,TOTAL_REPORTS_NOT_FOUND]
 values=[CORE_DUMP_VERDITC, (str(missing)[1:-1]), (str(below_results)[1:-1]), SS_DEF_VERDICT, SA_DEF_VERDICT, TOTAL_NPRS,TOTAL_EPRS_AS, TOTAL_REPORTS_NOT_FOUND]
-reasons={0: "# Core dump(s)detected:", 1: "# Testing jobs not executed:", 2: "Rate(s) below of expected:", 3: "# Critical:", 4: "# Major Tickets:", 5: "# TCs Failed (PR to be Submitted):",6: "# TCs Failed (with Major Ticket)", 7: "# report(s) not found due to erros:"}
+reasons={0: "# Core dump(s)detected:", 1: "# Testing jobs not executed:", 2: "Rate(s) below of expected:", 3: "# S-Showstoppers:", 4: "# A-Severe Tickets:", 5: "# TCs Failed (PR to be Submitted):",6: "# TCs Failed (with A-Severe Ticket)", 7: "# report(s) not found due to erros:"}
 final_verdict = sum(all_verdicts)
 
 properties_text = "false"

@@ -350,7 +350,7 @@ def write_confluence(page_name, change_merged, parent_name, mongo_collection=Non
     update_change_fields(sorted_changes)
 
     # Save the merged change
-    if mongo_collection is not None:
+    if mongo_collection:
         record_mongo_entry(mongo_collection, sorted_changes)
 
     # Generate HTML content

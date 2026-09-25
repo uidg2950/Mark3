@@ -1,7 +1,6 @@
 import os
 # Set the environment
-# Python implementation on windows has some limitations on the max lenght for the files
-shared_drive = r'dpfs02p001\didt6639'  
+shared_drive = r'dpfs02p001\didt6639'  # Python implementation on windows has some limitations on the max lenght for the files
 
 BUIDIR_LNX = "/u01/app/jenkins/builds"
 DOCDIR_LNX = "/u01/app/jenkins/documents"

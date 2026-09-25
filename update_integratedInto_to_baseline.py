@@ -115,6 +115,11 @@ def main():
     if not os.path.exists(build_files_dir):
         raise FileNotFoundError('Build not found: {}'.format(build_files_dir))
 
+    # In case of no changes, change log is empty and this execution should be skipped
+    if os.path.getsize(change_log_path) == 0:
+        util.header2("change-log file is empty")
+        sys.exit(0)
+
     # Checking versions file
     versions_path = os.path.join(build_files_dir, otp_versions_file)
     with open(versions_path) as versions_handler:
@@ -452,19 +457,23 @@ def main():
             valid_tickets, tickets_invalid_type, tickets_to_update, tickets_ready, tickets_to_review, not_in_db_tickets = get_parents([aTicket], valid_tickets, tickets_invalid_type, tickets_to_update, tickets_ready, tickets_to_review, not_in_db_tickets, modem_release_id, MODEM_VERSION_NAME, jira_querier)
     # End Looking for Parents of obtained Parents
 
-    util.header2("Updating Jira tickets")
+    util.header2("Updating Jira tickets - Labels")
     # print_tickets(tickets_to_update)
     change = False
     for change in tickets_to_update[:]:
         theTicket = change.get_display()
         new_fsc = change.get_free_string_c()
-        util.debug("{0} is a Jira Ticket to be updated with: {1}".format(theTicket, str(new_fsc)))
-        if jira_querier.update_Integrated_into(theTicket, fsc=new_fsc):
+        new_fsc_str = ''.join(new_fsc)
+        util.debug("{0} is a Jira Ticket to be updated with: {1}".format(theTicket, new_fsc_str))
+        tk_labels = jira_querier.get_ticket_labels(theTicket)
+        tk_labels.append(new_fsc_str)
+        if jira_querier.update_ticket_labels(theTicket, fsc=tk_labels):
             updated_tickets.append(change)
-            util.debug("{0} updated successfully".format(theTicket))
+            util.debug("{0} Labels updated successfully".format(theTicket))
         else:
             not_updated_tickets.append(change)
-            util.debug("{0} could not be updated".format(theTicket))
+            util.debug("{0} Labels could not be updated".format(theTicket))
+
         tickets_to_update.remove(change)
     if not change:
         print("No tickets to update")

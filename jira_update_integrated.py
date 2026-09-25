@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# * (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -54,52 +54,6 @@ def print_tickets(tickets):
 
 # End print_tickets
 
-def process_date(aDate):
-    try:
-        print("Processing {}".format(aDate))
-        vector_date_pattern = re.compile(r'\d{4}-\d{2}-\d{2} \d{1,2}:\d{2}:\d{2}')
-        if " CDTM " in aDate:
-            #Mexican Daylight Timezone
-            aDate = aDate.replace(" CDTM ", " -0500 ")
-            print("New date:{}".format(aDate))
-            processed_date = strptime(aDate, "%a %b %d %H:%M:%S %z %Y")
-        elif " EDT " in aDate:
-            #Eastern Daylight Timezone
-            aDate = aDate.replace(" EDT ", " -0400 ")
-            print("New date:{}".format(aDate))
-            processed_date = strptime(aDate, "%a %b %d %H:%M:%S %z %Y")
-        elif " EST " in aDate:
-            #Eastern Standard Timezone
-            aDate = aDate.replace(" EST ", " -0500 ")
-            print("New date:{}".format(aDate))
-            processed_date = strptime(aDate, "%a %b %d %H:%M:%S %z %Y")
-        elif " CSTM " in aDate:
-            #Mexican Standard Timezone$
-            aDate = aDate.replace(" CSTM ", " -0600 ")
-            print("New date:{}".format(aDate))
-            processed_date = strptime(aDate, "%a %b %d %H:%M:%S %z %Y")
-        elif " WEDT " in aDate:
-            #Western European Daylight Timezone
-            aDate = aDate.replace(" WEDT ", " +0100 ")
-            print("New date:{}".format(aDate))
-            processed_date = strptime(aDate, "%a %b %d %H:%M:%S %z %Y")
-        elif " WET " in aDate:
-            #Western European Timezone
-            aDate = aDate.replace(" WET ", " +0000 ")
-            print("New date:{}".format(aDate))
-            processed_date = strptime(aDate, "%a %b %d %H:%M:%S %z %Y")
-        elif vector_date_pattern.match(aDate):
-            #Vector change-log date format
-            processed_date = strptime(aDate, "%Y-%m-%d %H:%M:%S")
-        else:
-            processed_date = strptime(aDate, "%a %b %d %H:%M:%S %Z %Y")
-    except ValueError as ve:
-        print("Error, format date: {}".format(ve))
-        processed_date = 0
-
-    return processed_date
-#End process_date
-
 # Global variables
 conti_change_list = []
 external_change_doc_list = []
@@ -131,8 +85,9 @@ if not os.path.exists(build_files_dir):
 # Reading change-log.txt file
 util.header("Reading date from continental-corporation.com")
 current_date = date_from_change_log(change_log_path).strip()
-
-current_release_date = process_date(current_date)
+print("current_date:", current_date)
+current_release_date = strptime(current_date, "%Y-%m-%d %H:%M:%S")
+# End: # Reading change-log.txt file
 
 util.header("Reading Previous TVIP Release from continental-corporation.com")
 previous_baseline_raw = prev_baseline_from_change_log(change_log_path).strip()
@@ -153,8 +108,9 @@ if not os.path.exists(prev_build_files_dir):
 else:
     prev_change_log_path = os.path.join(prev_build_files_dir, git_change_log_file)
     previous_date = "{}".format(date_from_change_log(prev_change_log_path).strip())
+    print("Previous Release Date: -{}-".format(previous_date))
+    previous_release_date = strptime(previous_date, "%Y-%m-%d %H:%M:%S")
 
-    previous_release_date = process_date(previous_date)
 
 util.header("READING ALL INCLUDED CHANGES FROM continental-corporation.com")
 change_doc_list = parse_change_log(change_log_path, baseline_name)

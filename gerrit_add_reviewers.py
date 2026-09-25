@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2020-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2020-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -29,8 +29,7 @@ from cmlib.review.telematics_review import TelematicsReviewer
 from cmlib.review.util import get_score, check_shebang, get_final_verdict
 from cmlib.util import util
 from cmlib.util.util import end_line, separator, empty_pattern
-from cmlib.util.util import shebang_bash_pattern, shebang_python_pattern, shebang_groovy_pattern, \
-shebang_yaml_pattern
+from cmlib.util.util import shebang_bash_pattern, shebang_python_pattern, shebang_groovy_pattern
 
 # Prepare environment
 try:
@@ -204,14 +203,6 @@ LANGUAGES = {
         'extension': 'groovy',
         'pattern': re.compile(r'[.]groovy$'),
         'shebang': shebang_groovy_pattern,
-        'files': [],
-        'delta': get_delta_shell,
-        'resolution': get_resolution_shell,
-    },
-    'yaml': {
-        'extension': 'yml',
-        'pattern': re.compile(r'[.]yml$'),
-        'shebang': shebang_yaml_pattern,
         'files': [],
         'delta': get_delta_shell,
         'resolution': get_resolution_shell,

@@ -25,8 +25,7 @@ from cmlib.confluence.space import Space
 from cmlib.confluence.user import User, ProfilePicture
 from cmlib.confluence.version import Version
 
-CONFLUENCE_HOST = 'central.confluence.automotive.cloud'
-CONFLUENCE_SPACE_DEFAULT = "TP"
+CONFLUENCE_HOST = 'confluence-iic.zone2.agileci.conti.de'
 CONFLUENCE_PORT = '443'
 CONFLUENCE_URL = 'https://{}:{}'.format(CONFLUENCE_HOST, CONFLUENCE_PORT)
 CONFLUENCE_CONTENT_API_URL = '{}/rest/api/content'.format(CONFLUENCE_URL)
@@ -36,8 +35,8 @@ CONFLUENCE_API_SEARCH_URL = '{}/search'.format(CONFLUENCE_CONTENT_API_URL)
 # Pages of interest
 COMMIT_LOG_FORMAT_URL = CONFLUENCE_URL + '/display/SWPT/Commit+Log+Format'
 COPYRIGHTS_URL = CONFLUENCE_URL + '/display/TP/Copyrights'
-UNTRACKED_FILES_URL = CONFLUENCE_URL + '/x/DItCU'
-KLOCWORK_INSTRUCTIONS_URL = CONFLUENCE_URL + '/x/pbItU'
+UNTRACKED_FILES_URL = CONFLUENCE_URL + '/x/ub4bE'
+KLOCWORK_INSTRUCTIONS_URL = CONFLUENCE_URL + '/x/T8wyCw'
 
 
 def from_json(json_entry):

@@ -14,11 +14,11 @@
 # *
 # *****************************************************************************
 """
-# These values were set to the lowest reported at: 11/5/19 in the IMX8 project
+# These values were set to the lowest reported at: 2/5/24 in the Conmod project
 GOOGLE_SUCCESS_RATE = {
-    'Success Rate': 50,
-    'Memory Analysis': 50,
-    'Line Coverage': 1,
-    'Function Coverage': 1,
-    'Branch Coverage': 1,
+    'Success Rate': 100,
+    'Memory Analysis': 99,
+    'Line Coverage': 92,
+    'Function Coverage': 100,
+    'Branch Coverage': 84,
 }

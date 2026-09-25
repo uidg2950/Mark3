@@ -171,7 +171,6 @@ class TelematicsReviewer(TelematicsObject):
             data = {
                 'project': self.project,
                 'fields': 'revision,releases',
-                'releases__enable': 'true'
             }
             porting = self.rest_query.send_get(data=data)
             porting = filter(remove_unused_lines, porting)

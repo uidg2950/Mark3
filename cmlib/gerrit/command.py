@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# *  (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -71,10 +71,6 @@ class GerritCommand:
         if os.name == 'posix':
             ssl._create_default_https_context = ssl._create_unverified_context
         # Could it be not related to 'nt' but python version?
-        # SSL certificate has expired and is failing on windows CI builds
-        #Temporarily added this exception
-        elif os.name == 'nt':
-            ssl._create_default_https_context = ssl._create_unverified_context
 
         self.max_retries = MAX_RETRIES
         self.sleep_time_seconds = SLEEP_TIME_SECONDS
@@ -133,8 +129,8 @@ class GerritCommand:
         last_exception = None  # Flow control flag
 
         # create "opener" (OpenerDirector instance)
-        if not self.opener:
-            self.install_opener()
+        #if not self.opener:
+        self.install_opener()
 
         # use the opener to fetch a URL
         cmutil.debug('[{method}] {url}'.format(method=method, url=url))
@@ -242,13 +238,6 @@ class GerritCommand:
                         print('Error [{}] {}'.format(http_error.code, http_error.reason))
                         break
 
-                    # In case of UNAUTHORIZED there's really nothing we can do
-                    # but inform and let it pass with a null result
-                    if http_error.code in [HTTPStatus.UNAUTHORIZED]:
-                        print('Error [{}] {}'.format(http_error.code, http_error.reason))
-                        print('Data: {}'.format(data))
-                        break
-
                     # Not handled exception, implement according to the severity of the error
                     raise last_exception
 
@@ -320,6 +309,16 @@ class GerritCommand:
         url = '/'.join([self.gerrit_url, 'a', 'changes', query])
 
         return self._send_get(url)
+
+    def get_change_url(self, change_id):
+        """ Based on a ChangeId retrieve the url for linkage
+        :param package:
+        :return:
+        """
+
+        url = os.environ['GERRIT_CHANGE_URL']
+
+        return url
 
     def get_change(self, change_id, package=None, branch=None, detail=False):
         """ Based on a ChangeId retrieve the basic details for a review
@@ -476,7 +475,7 @@ class GerritCommand:
             print("INFO: No email defined on adding reviewer.")
             return return_value
 
-        reviewer_input = ReviewerInput({'reviewer': account_entry.account_id})
+        reviewer_input = ReviewerInput({'reviewer': account_entry.email})
         parsed_change_id = util.parse_change_id(change_id, package, branch)
         url = '/'.join(['a', 'changes', parsed_change_id, 'reviewers'])
         url = urllib.parse.urljoin(self.gerrit_url, url)

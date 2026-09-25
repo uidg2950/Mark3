@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# * (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -42,23 +42,6 @@ def increase_minor(version):
     base.append(rebuild)
     return '.'.join(base)
 
-def increase_rebuild(version):
-    """
-
-    :type version: str
-    :param version:
-    :return:
-    """
-
-    version_split = version.split('.')
-    if len(version_split) != 4 and len(version_split) != 3:
-        raise BaseException('Versions are based on n.n.n.n or n.n.n')
-    base = version_split[0:-1]
-    rebuild = int(version_split[-1])
-    rebuild = "{0}".format(rebuild + 1)
-    base.append(rebuild)
-    return '.'.join(base)
-
 # command line arguments
 PROJECT = sys.argv[1]
 release_id = sys.argv[2]
@@ -70,8 +53,8 @@ modem_tag = sys.argv[5] if len(sys.argv) == 6 else None
 build_rpm = "true"
 push_results = "true"
 
-# In case of conmod-sa515-<VARIANT>-3.y
-if 'conmod-sa515m' in release_id:
+# In case of conmod-sa515-3.y
+if 'conmod-sa515m' in release_id :
     PROJECT = 'otp'
 
 # Get information from project manifest
@@ -107,10 +90,7 @@ if release_branches:
     release_branches = sorted(release_branches, key=lambda x: util.weight(x))
     latest_version = release_branches[-1]
     if new_version in release_branches or new_version is None:
-        if util.get_digit_to_increase(release_id) == 'minor':
-            new_version = increase_minor(latest_version)
-        else:
-            new_version = increase_rebuild(latest_version)
+        new_version = increase_minor(latest_version)
 else:
     print('There are no previous versions')
 

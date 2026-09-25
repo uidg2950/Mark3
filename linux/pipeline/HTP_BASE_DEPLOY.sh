@@ -43,7 +43,8 @@ PUSH_RESULTS=${3}
 RELEASE_ID=${4}
 JOB_NAME=${5}
 DELTA_STAGE=${6}
-REFACTORING=${7}
+POINT_RELEASE=${7}
+
 
 
 # It's very important to check the baseline name because next steps can
@@ -63,7 +64,7 @@ echo "PUSH_RESULTS=${PUSH_RESULTS}"
 echo "RELEASE_ID=${RELEASE_ID}"
 echo "JOB_NAME=${JOB_NAME}"
 echo "DELTA_STAGE=${DELTA_STAGE}"
-echo "REFACTORING=${REFACTORING}"
+echo "POINT_RELEASE=${POINT_RELEASE}"
 echo ""
 
 BUILD_DIR="/u01/app/jenkins/builds/DSU/${JOB_NAME}"
@@ -83,10 +84,8 @@ else
     fi
 fi
 
-if [ "${PUSH_RESULTS}" == "true" ]; then
-    RELEASE_DIR="${TELEMATICS_DIR}/${BASELINE_NAME}-devel"
-elif [[ ! "${REFACTORING}" =~ .*JENKINS.*  ]] && [[ "${REFACTORING}" == "${BASELINE_NAME}" ]]; then
-    # Due Refactoring.
+if [ "${PUSH_RESULTS}" == "true" ] || [[ "${POINT_RELEASE}" == "true" ]] ; then
+    # devel directory for BASELINES ( Including Point Releases )
     RELEASE_DIR="${TELEMATICS_DIR}/${BASELINE_NAME}-devel"
 fi
 
@@ -105,7 +104,7 @@ echo "JOB_NAME              ${JOB_NAME}"
 echo "RELEASE_DIR           ${RELEASE_DIR}"
 echo "LAST_SUCCESSFUL_DIR   ${LAST_SUCCESSFUL_DIR}"
 echo "DELTA_STAGE           ${DELTA_STAGE}"
-echo "REFACTORING           ${REFACTORING}"
+echo "POINT_RELEASE         ${POINT_RELEASE}"
 echo ""
 
 if [ ! -d "${LAST_SUCCESSFUL_DIR}" ]; then
@@ -139,8 +138,8 @@ if [ -d "${BUILD_DIR}" ]; then
     fi
     RET_CODE=$((RET_CODE + RET_CODE2))
 
-    # In case of REFACTORING a baseline the images have to be saved.
-    if [ "${PUSH_RESULTS}" == "true" ] || [[ ! "${REFACTORING}" =~ .*JENKINS.* ]]; then
+    # In case of POINT RELEASES the images must be saved.
+    if [[ "${PUSH_RESULTS}" == "true" ]] || [[ "${POINT_RELEASE}" ==  "true" ]]; then
         header1 "COPY OFFICIAL IMAGES"
         mkdir -pv "${TELEMATICS_DIR}" --verbose 2> /dev/null
 

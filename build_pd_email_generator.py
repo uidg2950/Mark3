@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# *  (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -26,7 +26,16 @@ baseline_name = sys.argv[1]     # New Baseline ID
 otp_baseline = sys.argv[2]      # OTP Baseline used
 external_branch = sys.argv[3]   # Branch for External Package (conti-dcm)
 cas_target_hw = sys.argv[4]     # CAS_TARGET_HW (e.g. ford-na)
-send_to = sys.argv[5]
+flavor = sys.argv[5]
+send_to = sys.argv[6]
+
+# set P make build parameter
+# set P make build parameter
+p_param = ''
+if flavor ==  'prod':
+    p_param = 'P=1'
+elif flavor == 'devel':
+    p_param = 'P=0'
 
 #references
 build_user = util.email_defaults['build_user']
@@ -78,10 +87,10 @@ else:
     body = '''Commands:
 $ repo init -u buic-scm:p1/project/{0}/manifest -b {1} -g all
 $ repo sync
-$ make CAS_TARGET_HW={2}
+$ make {4} CAS_TARGET_HW={2}
 $ export CAS_EXTERNAL_PACKAGE_PATH=<WORKAREA>/soc/PRJ_SOC/ford/     *branch: {3}
-$ make image V=1
-'''.format(baseline_name.split("-")[0], baseline_name, cas_target_hw, external_branch)
+$ make image {4} V=1
+'''.format(baseline_name.split("-")[0], baseline_name, cas_target_hw, external_branch, p_param)
 
 
 # creating final email notification

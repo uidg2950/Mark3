@@ -1,6 +1,6 @@
 #!/bin/bash
 # ******************************************************************************
-# *   Copyright (c) 2019-2021 Continental Automotive Systems, Inc., all rights reserved
+# *   Copyright (c) 2019-2024 Continental Automotive Systems, Inc., all rights reserved
 # *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *   Any reproduction of this material without written consent from
 # *   Continental Automotive Systems, Inc. is strictly forbidden.
@@ -30,26 +30,32 @@ export WORKSPACE=${1}
 export PROJECT=${2}
 export BASE_VERSION=${3}
 export CAS_TARGET_HW=${4}
-export RELEASE_ID_SDK=${5}
-export BASELINE_VERSION=${6}
-export JOB_NAME=${7}
+export FLAVOR=${5}
+export RELEASE_ID_SDK=${6}
+export BASELINE_VERSION=${7}
+export JOB_NAME=${8}
 
 echo "Import external libraries"
 source "${WORKSPACE}/.launchers/linux/base.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 
-if [ "$#" -lt 1 ] || [ "$#" -gt 7 ]; then
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
+if [ "$#" -lt 1 ] || [ "$#" -gt 8 ]; then
     bail "Illegal number of parameters: $#"
 fi
 
 # Sanitize inputs
 RELEASE_ID="${RELEASE_ID_SDK//sdk-constructor-/''}"
 
+# FIXME: Workaround for conmod-sa515m-3.y hosted in OTP Repositories
 # sdktools & otp project branches.
-REMOTE="buic-scm:p1/project/${PROJECT}/manifest"
+PROJECT_NEST="${PROJECT}"
+[[ "${RELEASE_ID}" =~ conmod-sa515m ]] && PROJECT_NEST="otp"
+REMOTE="buic-scm:p1/project/${PROJECT_NEST}/manifest"
 
 #Default values
-RELEASE_REMOTE="buic-scm:p1/project/otp/release-${CAS_TARGET_HW}"
+RELEASE_REMOTE="buic-scm:p1/project/${PROJECT_NEST}/release-${CAS_TARGET_HW}"
 TELEMATICS_DIR="/u01/app/jenkins/releases/${RELEASE_ID}"
 BASELINE_DIR="${TELEMATICS_DIR}/${BASELINE_VERSION}-devel"
 RET_CODE=0
@@ -94,22 +100,17 @@ echo "RELEASE_ID:          ${RELEASE_ID}"
 echo
 
 
-# Environment checkups
-#[ ! -e "${TELEMATICS_DIR}" ] && bail "shared drive ${TELEMATICS_DIR} is not available"
-# check if the baseline_version exist
+## Environment checkups
+# Shared Drive exist ? 
+[[ ! -e "${TELEMATICS_DIR}" ]] && bail "shared drive ${TELEMATICS_DIR} is not available"
 
-# Check if BASELINE_VERSION exists in remote, if not, use the latest baseline
-if [ -n "${BASELINE_VERSION}" ]; then
-    branch=$(get_alive_branch buic-scm:p1/project/otp/manifest "${PROJECT}" "${BASELINE_VERSION}" "${BASE_VERSION}" is_baseline_version)
-fi
-
-if [ "${branch}" != "${BASELINE_VERSION}" ]; then
-    BASELINE_VERSION=$(get_latest_remote_baseline "${CAS_TARGET_HW}" "${PROJECT}" "${BASE_VERSION}" "${RELEASE_REMOTE}")
-fi
+# Baseline exist ?
+BASELINE_VERIFICATION=$(git ls-remote --heads buic-scm:p1/project/${PROJECT_NEST}/manifest "${BASELINE_VERSION}")
+[[ -z "${BASELINE_VERIFICATION}" ]] && bail "${BASELINE_VERSION} baseline doesn't exist"
 
 header1 "Deleting previous contents"
 # Reuse of workspace
-if [ ! -z "${WORKSPACE}" ]; then
+if [[ ! -z "${WORKSPACE}" ]]; then
     ERASE=('.build' 'sdk.tar.gz' 'sdk-internal.tar.gz' 'otp-host.tar.gz' 'toolchain.tar.gz' 'sdk-constructor.tar.gz')
 
     for FILE in "${ERASE[@]}"; do
@@ -122,9 +123,9 @@ header1 "BUILD AREA"
 pushd "${WORKSPACE}" &>/dev/null
 
 header1 "New Repository for ${BASELINE_VERSION} will be created"
-repo_init "${PROJECT}" "${BASELINE_VERSION}"
+repo_init "${PROJECT_NEST}" "${BASELINE_VERSION}"
 RET_CODE=$((RET_CODE + $?))
-[ ${RET_CODE} -ne 0 ] && bail "Unable to repo_init due to sync errors"
+[[ ${RET_CODE} -ne 0 ]] && bail "Unable to repo_init due to sync errors"
 
 header1 "Fixing Manifest for SDK Generation"
 refs_to_remove=( "platform-framework" "platform-hal" "specs" "telematics-ut" )
@@ -139,7 +140,7 @@ header2 "REPO SYNC"
 echo "repo_sync soft full"
 repo_sync soft full
 RET_CODE=$((RET_CODE + $?))
-[ ${RET_CODE} -ne 0 ] && bail "Unable to commit results due to sync errors"
+[[ ${RET_CODE} -ne 0 ]] && bail "Unable to commit results due to sync errors"
 
 header2 "PREPARE WORK AREA"
 header3 "Disabling target compilation goals"
@@ -148,16 +149,16 @@ bld_packages|bld_target_packages)/d' "${BUILD_TOOLS_DIR}"/scripts/misc/bootstrap
 
 pattern=". \$(bld_build_dir)\/paths"
 pattern_new="touch \$(bld_build_dir)\/paths"
-[ -f "${BUILD_TOOLS_DIR}/main.mk" ] && sed -i "s/$pattern/$pattern_new/" "${BUILD_TOOLS_DIR}/main.mk"
+[[ -f "${BUILD_TOOLS_DIR}/main.mk" ]] && sed -i "s/$pattern/$pattern_new/" "${BUILD_TOOLS_DIR}/main.mk"
 
-echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-make clean CAS_TARGET_HW="${CAS_TARGET_HW}"
-[ ${RET_CODE} -ne 0 ] && bail "Unable to commit results due to make clean"
+echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make clean ${PROD_STR} CAS_TARGET_HW="${CAS_TARGET_HW}"
+[[ ${RET_CODE} -ne 0 ]] && bail "Unable to commit results due to make clean"
 
-echo "make M=1 bootstrap CAS_TARGET_HW=${CAS_TARGET_HW}"
-make M=1 bootstrap CAS_TARGET_HW="${CAS_TARGET_HW}"
+echo "make M=1 bootstrap ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make M=1 bootstrap ${PROD_STR} CAS_TARGET_HW="${CAS_TARGET_HW}"
 RET_CODE=$((RET_CODE + $?))
-[ ${RET_CODE} -ne 0 ] && bail "Unable to commit results due to make bootstrap"
+[[ ${RET_CODE} -ne 0 ]] && bail "Unable to commit results due to make bootstrap"
 
 header3 "Install from compressed SDK"
 echo "BASELINE_VERSION=${BASELINE_VERSION}"
@@ -166,7 +167,7 @@ SDK_ARTIFACTS=("sdk.tar.gz" "otp-host.tar.gz" "toolchain.tar.gz")
 SDK_ARTIFACTS_PATHS=( ${UNTAR_SDK_DIR} ${RELEASE_HOST_DIR} ${RELEASE_TOOLCHAIN_DIR} )
 SACOUNT=${#SDK_ARTIFACTS_PATHS[@]} # Artifacts an Paths MUST have the same number of elements.
 for (( c=0;c<SACOUNT;c++ )); do
-    [ ! -f "${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]}" ] && bail "Unable to locate ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]}"
+    [[ ! -f "${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]}" ]] && bail "Unable to locate ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]}"
     mkdir -p "${SDK_ARTIFACTS_PATHS[${c}]}"
 
     # Force soft link release/fs/host to point to downloaded release-host/fs/host
@@ -176,8 +177,8 @@ for (( c=0;c<SACOUNT;c++ )); do
         rm host &>/dev/null && ln -s ../../release-host/fs/host
         popd
     fi
-    echo "rsync --stats ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]} ${WORKSPACE}"
-    rsync --stats "${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]}"  "${WORKSPACE}"
+    echo "rsync --stats --checksum ${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]} ${WORKSPACE}"
+    rsync --stats --checksum "${SDK_REMOTE_PATH}/${SDK_ARTIFACTS[${c}]}" "${WORKSPACE}"
     echo "tar -zxf ${WORKSPACE}/${SDK_ARTIFACTS[${c}]} -C ${SDK_ARTIFACTS_PATHS[${c}]}"
     tar -zxf "${WORKSPACE}/${SDK_ARTIFACTS[${c}]}" -C "${SDK_ARTIFACTS_PATHS[${c}]}"
 done
@@ -186,22 +187,22 @@ header3 "Update banner"
 VERSION=$(echo ${BASELINE_VERSION} | sed 's/\(.*-\)//g')
 BANNER_SDK_VERSION="${PROJECT}-${CAS_TARGET_HW}-sdk-${VERSION}"
 echo "BANNER_SDK_VERSION=${BANNER_SDK_VERSION}"
-echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BANNER_SDK_VERSION} DEVEL false"
-bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BANNER_SDK_VERSION} DEVEL false
+echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BANNER_SDK_VERSION} DEVEL false ${PROD_STR}"
+bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BANNER_SDK_VERSION} DEVEL false ${PROD_STR}
 RET_CODE=$((RET_CODE + $?))
-[ ${RET_CODE} -ne 0 ] && bail "Unable to update banner"
+[[ ${RET_CODE} -ne 0 ]] && bail "Unable to update banner"
 
 header3 "Generating images"
 [[ ${CAS_TARGET_HW} =~ mdm9x28 ]] && IMG_SZ="2K"
-echo ". $INSTALL_PRODFS_SDK_FILE ${WORKSPACE} ${IMG_SZ}"
-. $INSTALL_PRODFS_SDK_FILE "${WORKSPACE}" "${IMG_SZ}"
+echo ". $INSTALL_PRODFS_SDK_FILE --workspace ${WORKSPACE} --image_size ${IMG_SZ}"
+. $INSTALL_PRODFS_SDK_FILE --workspace "${WORKSPACE}" --image_size "${IMG_SZ}"
 RET_CODE=$((RET_CODE + $?))
-[ ${RET_CODE} -ne 0 ] && bail "Image creation failed at install-prodfs-sdk"
+[[ ${RET_CODE} -ne 0 ]] && bail "Image creation failed at i9nstall-prodfs-sdk"
 
 header3 "replacing package-info.txt file"
 # package-info.txt file generated through the sdk-constructor pipeline has some lacks
 # due the environment used for generate this.
-if [ -f "${PACKAGE_INFO_FILE}" ]; then
+if [[ -f "${PACKAGE_INFO_FILE}" ]]; then
    echo "> replacing package-info.txt file"
    echo "cp ${PACKAGE_INFO_FILE} ${WORKSPACE}/release/docs/"
    cp "${PACKAGE_INFO_FILE}"  "${WORKSPACE}/release/docs/"
@@ -213,24 +214,27 @@ fi
 # from the builder machine. This must be done after generating images
 header3 "Updating env-buildsys-static"
 echo "Overwriting ${ENV_BUILDSYS_FILE}"
-[ ! -f "${ENV_BUILDSYS_FILE}" ] && bail "Unable to locate ${ENV_BUILDSYS_FILE}"
+[[ ! -f "${ENV_BUILDSYS_FILE}" ]] && bail "Unable to locate ${ENV_BUILDSYS_FILE}"
 while read var; do
     var_name=$(echo "${var}" | awk -F '[ =]' '{print $2}')
-    [ ! -z "${var_name}" ] && sed -i "s@.*$var_name=.*@$var@" "${ENV_BUILDSYS_FILE}"
+    [[ ! -z "${var_name}" ]] && sed -i "s@.*$var_name=.*@$var@" "${ENV_BUILDSYS_FILE}"
 done <$ENV_OVERWRITE_FILE
 
 header3 "Updating env-common"
 echo "Overwriting ${ENV_COMMON_FILE}"
-[ ! -f ${ENV_COMMON_FILE} ] && bail "Unable to locate ${ENV_COMMON_FILE}"
+[[ ! -f ${ENV_COMMON_FILE} ]] && bail "Unable to locate ${ENV_COMMON_FILE}"
 sed -i "s@.*CAS_WORKDIR=.*@@" "${ENV_COMMON_FILE}"
 
 header2 "Copying IMAGES"
 SDK_OUTPUT="${TELEMATICS_DIR}/../${RELEASE_ID_SDK}/${BASELINE_VERSION}/release"
-mkdir -pv "${SDK_OUTPUT}"
+mkdir -p "${SDK_OUTPUT}"
+RET_CODE=$((RET_CODE + $?))
+[[ ${RET_CODE} -ne 0 ]] && bail "Can't create ${SDK_OUTPUT}"
+
 ARTIFACTS=(metrics docs images)
 for ARTIFACT in "${ARTIFACTS[@]}"; do
     header3 "Copying ${ARTIFACT}"
-    if [ -d "${WORKSPACE}/release/${ARTIFACT}" ]; then
+    if [[ -d "${WORKSPACE}/release/${ARTIFACT}" ]]; then
         echo "rsync -av --no-o --no-g --no-perms --no-links --omit-dir-times --delete --partial ${WORKSPACE}/release/${ARTIFACT} ${SDK_OUTPUT}"
         rsync -av --no-o --no-g --no-perms --no-links --omit-dir-times --delete --partial ${WORKSPACE}/release/${ARTIFACT} ${SDK_OUTPUT}
     else
@@ -238,7 +242,7 @@ for ARTIFACT in "${ARTIFACTS[@]}"; do
     fi
 done
 RET_CODE=$((RET_CODE + $?))
-[ ${RET_CODE} -ne 0 ] && bail "Unable to complete upload of images to ${SDK_OUTPUT}"
+[[ ${RET_CODE} -ne 0 ]] && bail "Unable to complete upload of images to ${SDK_OUTPUT}"
 
 # copying xqcn_mcfg_versions.txt
 if [[ -f "${WORKSPACE}/xqcn_mcfg_versions.txt" ]]; then

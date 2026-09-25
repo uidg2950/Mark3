@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2025 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -342,7 +342,7 @@ commit_hal_fw_manifest(){
             git commit --no-verify -F - << COMMIT_MSG
 ${commit_msg} baseline
 
-STARTED_BY: ${baseline_name}"
+STARTED_BY: ${baseline_name}
 PREVIOUS_BASELINE:${previous_baseline}
 COMMIT_MSG
         else
@@ -444,7 +444,8 @@ verify_release(){
 
     # Variables
     local ret_code=0
-    local page_size="2K"
+    # Default page size value for Conmod Project
+    local page_size="4K"
 
     pushd "${release_dir}"
     check_files_pattern=("change-log" "change-summary" "mbn" "img" "ubifs")
@@ -455,8 +456,6 @@ verify_release(){
     elif [ "${project}" == "generic-1.13.y" ]; then
         declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=5 ["img"]=1 ["ubifs"]=8)
     elif [ "${project}" == "mdm9x28-2.y" ]; then
-        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=15 ["img"]=2 ["ubifs"]=3)
-    elif [ "${project}" == "mdm9x28-le-2-4-2.y" ]; then
         declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=15 ["img"]=2 ["ubifs"]=3)
     elif [ "${project}" == "mdm9x28-nadif-2.y" ]; then
         declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=15 ["img"]=2 ["ubifs"]=3)
@@ -470,9 +469,8 @@ verify_release(){
         declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=0 ["img"]=0 ["ubifs"]=0)
     elif [ "${project}" == "sa415m-3.y" ]; then
         declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=0 ["img"]=0 ["ubifs"]=0)
-    # FIXME: Adjust values to non=zero once the numbers are known
-    elif [ "${project}" == "sa515m-3.y" ]; then
-        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=0 ["img"]=0 ["ubifs"]=0)
+    elif [[ "${project}" =~ sa515m ]]; then   # For all Conmod Variants.
+        declare -A correct_count=(["change-log"]=1 ["change-summary"]=1 ["mbn"]=20 ["img"]=3 ["ubifs"]=5)
     else
         echo "NOTE: falling in default configuration verification"
         check_files_pattern=("change-log" "change-summary")
@@ -645,6 +643,10 @@ push_release(){
     local ret_code=0
 
     pushd "${release_dir}" &>/dev/null
+        echo "> git push ${release_remote} HEAD:refs/heads/${baseline_name}"
+        git push "${release_remote}" "HEAD:refs/heads/${baseline_name}"
+        ret_code=$(( ret_code + $?))
+#GVFF-19649: somehow due to git lfs we required to push second time. Need to be clarified with PMT
         echo "> git push ${release_remote} HEAD:refs/heads/${baseline_name}"
         git push "${release_remote}" "HEAD:refs/heads/${baseline_name}"
         ret_code=$(( ret_code + $?))
@@ -1087,7 +1089,9 @@ update_otp_versions(){
     local manifest_branch=${3?manifest_branch is required}
     local platform_config_build=${4?platform_config_build is required}
 
-    local manifest_remote="buic-scm:p1/project/${project}/manifest"
+    # FIXME: Workaround for conmod-sa515m-3.y hosted in OTP Repositories
+    [[ "${manifest_branch}" =~ conmod-sa515m ]] && project_nest="otp"
+    local manifest_remote="buic-scm:p1/project/${project_nest}/manifest"
 
     pushd "${workspace}"
 
@@ -1203,17 +1207,7 @@ get_efs_shared_drive(){
 
 get_variant(){
     local base_version=${1?base_version is required}
-    local cas_target_hw=${2?cas_target_hw is required}
-     # this parameter is intended to get the correct variant
-     # to pass either the 'HAL' or the 'FRAMEWORK' value,
-     # accordingly to the base_version,
-     # that means that for each base_version we have an its own variant
-     # for the same the module value, and for each base_version we have
-     # two possible variants, depends on the module value, which could have
-     # two different values - hal and framework, and for each module value
-     # (for two possibles) we can get two different variants for the same
-     # base_version (i.e. for the same project line)
-    local module=${3?module is required}
+    local cas_target_hw=${2}
 
     local variant
 
@@ -1224,257 +1218,15 @@ get_variant(){
             framework*)
                 variant=""  # apparently framework does not have its base established
                 ;;
-            *le-2-1-sop-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop"
-                fi
-                ;;
-            *le-2-1-sop2-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop2"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop2"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop2"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop2"
-                fi
-                ;;
-            *le-2-1-sop3-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop3"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop3"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop3"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop3"
-                fi
-                ;;
-                *le-2-1-sop4-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop4"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop4"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop4"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop4"
-                fi
-                ;;
-                *le-2-1-sop5-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-sop5"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-sop5"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-sop5"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-sop5"
-                fi
-                ;;
-                *le-2-1-rc*-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-rc"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-rc"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-rc"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
-                fi
-                ;;
-            sop-3.y)
+            rc*)
                 variant=""  # to enable modem pushing for rc baselines
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    variant=""
-                fi
-                ;;
-            sop2-3.y)
-                variant=""  # to enable modem pushing for rc baselines
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop2"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    variant=""
-                fi
-                ;;
-            sop3-3.y)
-                variant=""  # to enable modem pushing for rc baselines
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop3"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    variant=""
-                fi
-                ;;
-            sop4-3.y)
-                variant=""  # to enable modem pushing for rc baselines
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-sop4"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    variant=""
-                fi
-                ;;
-            sa415m-rc*-3.y)
-                variant=""  # to enable modem pushing for rc baselines
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-rc"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-rc"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-rc"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
-                fi
-                ;;
-            *le-2-1-r*-3.y |r*.y)
-                variant=""  # to enable modem pushing for rc baselines
-                c_value=$(echo "${base_version}" | rev | cut -d"-" -f2 | rev)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-${c_value}"
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-${c_value}"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-${c_value}"
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
-                fi
                 ;;
             sa515m-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    variant="-extap"   # This enables the otp-imx8-sa515m-3.y not to collide with SA515M
+                variant="-extap"   # This enables the otp-imx8-sa515m-3.y not to collide with SA515M
                                    #                           ~~~~~~~~~~
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    variant=""   # This enables the otp-imx8-sa515m-3.y not to collide with SA515M
-                fi
                 ;;
-            thick-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    variant="-modemap-5g"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    variant="-sa515m"
-                fi
-                ;;
-            le-2-1-3.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    # in this case this is the imx8-sa515m project
-                    if [[ ${cas_target_hw} =~ imx8-xl-gm ]]; then
-                        variant="-extap"
-                    else
-                    # in this case this is the sa515m project
-                        variant="-modemap-5g"
-                    fi
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    # in this case this is the imx8-sa515m project
-                    if [[ ${cas_target_hw} =~ imx8-xl-gm ]]; then
-                        variant=""
-                    else
-                        # in this case this is the sa515m project
-                        variant="-sa515m"
-                    fi
-                fi
-                ;;
-            sa415m-3.y)
-                variant=""  # to enable modem pushing for rc baselines
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant=""
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
-                fi
-                ;;
-            sop*-2.y)
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    variant="-ramses"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    variant=""
-                fi
-                # this is just a concatenation of the specific variant and the general
-                # for the sop-2.y projects
-                variant+="-"$(echo "${base_version}" | rev | cut -d- -f2- | rev)
-                ;;
-            *le-2-1-c*-3.y | c*-3.y)
-                variant=""
-                if [[ ${base_version} =~ rc ]]; then
-                    c_value=$(echo "${base_version}" | rev | cut -d"-" -f 3,2 | rev)
-                else
-                    c_value=$(echo "${base_version}" | rev | cut -d"-" -f2 | rev)
-                fi
-                if [[ ${module} =~ FRAMEWORK ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the framework calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-modemap-5g-${c_value}"
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-modemap-${c_value}"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant="-extap-cpl"
-                elif [[ ${module} =~ HAL ]]; then
-                    # this branch is intended to get the variant which is related
-                    # to the hal calculation accordingly to the base_version
-                    [[ "${cas_target_hw}" =~ sa515m ]] && variant="-sa515m-${c_value}"
-                    [[ "${cas_target_hw}" =~ sa415m ]] && variant="-${c_value}"
-                    [[ "${cas_target_hw}" =~ imx8-xl-gm ]] && variant=""
-                fi
+            thick-3.y | le-2-1-3.y)
+                variant="-modemap-sa515m"
                 ;;
             *)
                 variant="-"$(echo "${base_version}" | rev | cut -d- -f2- | rev)
@@ -1485,44 +1237,10 @@ get_variant(){
         if [[ -n "${cas_target_hw}" ]]; then
             # For now if cas_target_hw is defined check for extap or modemap
             case "${cas_target_hw}-${base_version}" in
-                    imx8-*-3.y)
-                        if [[ ${module} =~ FRAMEWORK ]]; then
-                            # this branch is intended to get the variant which is related
-                            # to the framework calculation accordingly to the base_version
-                            variant="-extap"
-                        elif [[ ${module} =~ HAL ]]; then
-                            # this branch is intended to get the variant which is related
-                            # to the framework calculation accordingly to the base_version
-                            variant=""
-                        fi
-                        ;;
-                    sa415m-3.y)
-                        if [[ ${module} =~ FRAMEWORK ]]; then
-                            # this branch is intended to get the variant which is related
-                            # to the framework calculation accordingly to the base_version
-                            variant="-modemap"
-                        elif [[ ${module} =~ HAL ]]; then
-                            # this branch is intended to get the variant which is related
-                            # to the framework calculation accordingly to the base_version
-                            variant=""
-                        fi
-                        ;;
-                    sa415m-2.y)    variant="-sa415m";;
-                    sa515m-3.y)
-                        if [[ ${module} =~ FRAMEWORK ]]; then
-                            # this branch is intended to get the variant which is related
-                            # to the framework calculation accordingly to the base_version
-                            #
-                            # in this case the *sa515m-3.y project line is obsolete already
-                            # so we didn't prepare any change for its migration, therefore
-                            # this line will be the same - modemap-sa515m instead of 5g ending
-                            variant="-modemap-sa515m"
-                        elif [[ ${module} =~ HAL ]]; then
-                            # this branch is intended to get the variant which is related
-                            # to the framework calculation accordingly to the base_version
-                            variant="-sa515m"
-                        fi
-                        ;;
+                imx8-*-3.y)    variant="-extap"    ;;
+                sa415m-3.y)    variant="-modemap"  ;;
+                sa415m-2.y)    variant="-sa415m"   ;;
+                sa515m-3.y)    variant="-modemap-sa515m"  ;;
             esac
         fi
     fi
@@ -1582,69 +1300,6 @@ get_current_m4_version(){
     echo "${m4_version}"
 }
 
-# This function is used to compare the current M4 version (retrieved within the get_current_m4_version() function above)
-# with the M4 version provided in the Release Plan database. We need such comparison to be able to fail the Jenkins build job
-# to prevent a possible mismatch between the M4 binaries and corresponding Build binaries in the stored artifacts.
-get_m4_comparison_result(){
-    local m4_version=${1?m4_version is required}
-    local baselineplan_url=${2?baselineplan_url is required}
-    local baselineplan_timeout=${3?baselineplan_timeout is required}
-    local baselineplan_max_retries=${4?baselineplan_max_retries is required}
-    local baseline_name=${5?baseline_name is required}
-
-    local m4_comparison_result
-    local m4_binary_version
-    local m4_baselineplan_version
-    local baselineplan_request
-    local baselineplan_response
-    local message
-    local retry_count=0
-
-    # Segregate the M4 version taken from the binary
-    m4_binary_version=$(echo "${m4_version}" | tr ' ' '\n' | grep 'TVIP_IMXM4_XL' | tail -1 | cut -d ":" -f2)
-
-    # Form the Release Plan database request
-    baselineplan_request="${baselineplan_url}baseline=${baseline_name}"
-
-    # There will be a few tries to get a response from the Release Plan database
-    while [[ "${retry_count}" -lt "${baselineplan_max_retries}" ]]; do
-        # Release Plan database call
-        baselineplan_response=$(curl --show-error --silent --max-time "${baselineplan_timeout}" "${baselineplan_request}")
-
-        # "m4_comparison_result" variable consists of "<return_code>*<return_value>"
-        # Check if there is no response from the Release Plan database
-        if [[ -z "${baselineplan_response}" ]]; then
-            retry_count=$((retry_count + 1))
-            message="Number of Release Plan database connection retries: (${retry_count})"
-        else
-            # Segregate the M4 version from the Relase Plan page response
-            m4_baselineplan_version=$(echo "${baselineplan_response}" | tr ',' '\n' | grep 'tvip_labels' | cut -d ":" -f2 | tr -d '"[]')
-
-            # Check if M4 baselineplan version is empty due to invalid baseline_name
-            if [[ -z "${m4_baselineplan_version}" ]]; then
-                m4_comparison_result="0*Warning: There is no data in the Release Plan database for the ${baseline_name} baseline name!"
-            else
-                # Check if M4 versions not equal
-                if [[ ${m4_binary_version} != ${m4_baselineplan_version} ]]; then
-                    m4_comparison_result="-2*Failure: ${m4_binary_version} (from the M4 binary) != ${m4_baselineplan_version} (from the Release Plan)"
-                else
-                    m4_comparison_result="0*Success: ${m4_binary_version} (from the M4 binary) = ${m4_baselineplan_version} (from the Release Plan)"
-                fi
-            fi
-
-            break # to exit the loop of curl operation retries
-        fi
-    done
-
-    if [[ "${retry_count}" -eq "${baselineplan_max_retries}" ]]; then
-        message="Failure: Maximum connection retries reached: (${baselineplan_max_retries})"
-        m4_comparison_result="-1*Release Plan database request used: ${baselineplan_request}"
-    fi
-
-    # We add message to the end. So the return value consists of "<return_code>*<return_value>*<return_message>"
-    echo "${m4_comparison_result}*${message}"
-}
-
 update_oss_release(){
     local manifest_dir=${1?manifest_dir is required}
     local manifest_branch=${2?manifest branch is required}
@@ -1685,23 +1340,19 @@ map_oss_release(){
     local release_id
 
     case "${manifest_branch}" in
-        otp-oss-2.y)             release_id="otp-mdm9x28-2.y";;
-        otp-oss-extap-3.y)       release_id="otp-imx8-3.y";;
-        otp-oss-imx8-3.y)        release_id="otp-imx8-3.y";;
-        otp-oss-mdm9x28-2.y)     release_id="otp-mdm9x28-2.y";;
-        otp-oss-mdm9x28-le-2-4-2.y)     release_id="otp-mdm9x28-le-2-4-2.y";;
-        otp-oss-mdm9x50-2.y)     release_id="otp-mdm9x50-2.y";;
-        otp-oss-modemap-3.y)     release_id="otp-sa415m-3.y";;
-        otp-oss-sa415m-2.y)      release_id="otp-sa415m-2.y";;
-        otp-oss-sa415m-3.y)      release_id="otp-sa415m-3.y";;
-        otp-oss-sa415m-sop-3.y)  release_id="otp-sa415m-sop-3.y";;
-        otp-oss-sa515m-3.y)      release_id="otp-sa515m-3.y";;
+        otp-oss-2.y)           release_id="otp-mdm9x28-2.y";;
+        otp-oss-extap-3.y)     release_id="otp-imx8-3.y";;
+        otp-oss-imx8-3.y)      release_id="otp-imx8-3.y";;
+        otp-oss-mdm9x28-2.y)   release_id="otp-mdm9x28-2.y";;
+        otp-oss-mdm9x50-2.y)   release_id="otp-mdm9x50-2.y";;
+        otp-oss-modemap-3.y)   release_id="otp-sa415m-3.y";;
+        otp-oss-sa415m-2.y)    release_id="otp-sa415m-2.y";;
+        otp-oss-sa415m-3.y)    release_id="otp-sa415m-3.y";;
+        otp-oss-sa515m-3.y)    release_id="otp-sa515m-3.y";;
         otp-oss-sa515m-thick-3.y)    release_id="otp-sa515m-thick-3.y";;
         otp-oss-modemap-sa515m-3.y)    release_id="otp-sa515m-3.y";;
         otp-oss-modemap-sa515m-thick-3.y)    release_id="otp-sa515m-thick-3.y";;
         otp-oss-modemap-sa515m-le-2-1-3.y)    release_id="otp-sa515m-le-2-1-3.y";;
-        otp-oss-modemap-sa515m-le-2-1-sop-3.y)    release_id="otp-sa515m-le-2-1-sop-3.y";;
-        otp-oss-modemap-sa515m-le-2-1-sop2-3.y)    release_id="otp-sa515m-le-2-1-sop2-3.y";;
         *) ;;
     esac
 
@@ -1723,6 +1374,11 @@ increase_sub_manifest_version(){
     increased_number="${version_array[${field}]}"
     increased_number=$((increased_number + 1))
     version_array[${field}]=${increased_number}
+
+    # reset lower numbers to '0' if higher number was increased:
+    for i in  "${!version_array[@]}"; do
+        [ $i -gt $field ] && version_array[$i]=0
+    done
 
     increased_version=$(echo "${version_array[@]}" | tr ' ' '.')
     increased_version="${prefix}${increased_version}"

@@ -19,8 +19,7 @@ from datetime import datetime
 from cmlib.util.sanitize import sanitizeString
 from cmlib.util.request import http_request
 
-KPI_API_URL = "http://dpvx024x.qh.us.int.automotive-wan.com:4000/api/"
-
+KPI_API_URL = "http://dpvx024x.auto.contiwan.com:4000/api/"
 
 def push_kpi_data(data, endpoint):
     """Main function to push data to the kpis database

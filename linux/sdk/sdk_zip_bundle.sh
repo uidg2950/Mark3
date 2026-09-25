@@ -86,15 +86,15 @@ if [[ ! -d "${SDK_PACKAGES_PATH}/${SDK_BUNDLE_PKG}" ]]; then
 fi
 
 # Including Signed Images
-if [[ "${BASELINE_VERSION}" =~ sa515m-thick ]]; then
+if [[ "${BASELINE_VERSION}" =~ conmod-sa515m ]] || [[ "${BASELINE_VERSION}" =~ sa515m-thick ]]; then
     #  Replacing sdk.tar.gz & Adding conti-signed-images.tar.gz
     if [[ -f "${SDK_DIR}/sdk_signed.tar.gz" ]] && [[ -f "${SDK_DIR}/conti-signed-images.tar.gz" ]]; then
         echo "> replacing sdk.tar.gz by the signed version"
-        cp "${SDK_DIR}/sdk_signed.tar.gz" "${SDK_PACKAGES_PATH}/${SDK_BUNDLE_PKG}/sdk/sdk.tar.gz"
+        rsync --stats --checksum "${SDK_DIR}/sdk_signed.tar.gz" "${SDK_PACKAGES_PATH}/${SDK_BUNDLE_PKG}/sdk/sdk.tar.gz"
         [ ${RET_CODE} -ne 0 ] && bail "Unable to copy signed version of sdk.tar.gz"
 
         echo "> Adding conti-signed-images.tar.gz as part of the bundle zip"
-        cp "${SDK_DIR}/conti-signed-images.tar.gz" "${SDK_PACKAGES_PATH}/${SDK_BUNDLE_PKG}/sdk"
+        rsync --stats --checksum "${SDK_DIR}/conti-signed-images.tar.gz" "${SDK_PACKAGES_PATH}/${SDK_BUNDLE_PKG}/sdk"
         [ ${RET_CODE} -ne 0 ] && bail "Unable to copy conti-signed-images.tar.gz"
     fi
 fi

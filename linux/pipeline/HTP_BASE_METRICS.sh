@@ -112,15 +112,6 @@ fi
 header1 "START METRICS"
 RET_CODE=0
 pushd "${WORKSPACE}"
-    CHECKSEC_SCRIPT="${WORKSPACE}/project/${CAS_TARGET_HW}/scripts/run_checksec.sh" 
-    if [ -f "${CHECKSEC_SCRIPT}" ]; then
-        header1 "Generate Checksec files"
-        echo "bash ${CHECKSEC_SCRIPT} ${WORKSPACE} ${CAS_TARGET_HW}"
-        bash "${CHECKSEC_SCRIPT}" "${WORKSPACE}" "${CAS_TARGET_HW}"
-    else
-        echo "CHECKSEC SCRIPT IS NOT AVAILABLE FOR THIS LINE."
-    fi
-
     header1 "git_merge_tracker_generator"
     echo "python3 .launchers/git_merge_tracker_generator.py ${BUILD_SHARE}/change-log.txt ${BASELINE_NAME} ${RELEASE_ID} ${PREVIOUS_BASELINE} ${FILTER}"
     python3 .launchers/git_merge_tracker_generator.py "${BUILD_SHARE}/change-log.txt" "${BASELINE_NAME}" "${RELEASE_ID}" "${PREVIOUS_BASELINE}" "${FILTER}"

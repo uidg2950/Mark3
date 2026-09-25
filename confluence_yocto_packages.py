@@ -21,7 +21,7 @@ from collections import namedtuple
 from json import JSONEncoder
 from urllib.request import urlretrieve
 
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.confluence.yocto_packages import HEADER, ROW_TEMPLATE
 from cmlib.jenkins.query import JenkinsAPI
 from cmlib.util.util import header2, html_template, confluence_css_style
@@ -92,10 +92,11 @@ def get_packages(projects):
         with tempfile.TemporaryDirectory(suffix=project) as tmp_dir:
             for artifact in artifacts:
                 download_url = '/'.join([job_url, 'lastSuccessfulBuild', 'artifact', artifact])
+                download_path = os.path.join(tmp_dir, artifact)
                 extract_path, _ = os.path.splitext(artifact)
                 extract_path = os.path.join(tmp_dir, extract_path)
-                urlretrieve(download_url, artifact)
-                with zipfile.ZipFile(artifact, 'r') as zip_file:
+                urlretrieve(download_url, download_path)
+                with zipfile.ZipFile(download_path, 'r') as zip_file:
                     zip_file.extractall(extract_path)
 
             manifests = find_manifest_files(tmp_dir)
@@ -107,7 +108,7 @@ def get_packages(projects):
 def main():
     """ Entry Point """
     header2('Calculate projects')
-    projects = dict(CAF_MIRROR=['sa415m-le-1-7.zip', 'sa515m-le-2-1.zip'])
+    projects = dict(CAF_MIRROR=['sa415m-le-1-7.zip', 'sa515m-le-2-0.zip'])
     packages = get_packages(projects)
 
     header2('Writing to confluence')
@@ -121,7 +122,7 @@ def main():
 
     confluence_page = 'Qualcomm Vanilla Packages'
     html_content = html_template.format(header=HEADER, rows=lines, style=confluence_css_style)
-    write_artifactory(confluence_page, html_content)
+    write_confluence(confluence_page, html_content)
 
 
 if __name__ == '__main__':

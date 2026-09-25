@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # *****************************************************************************
 # *
-# *  (c) 2017-2022 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2017-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -22,11 +22,10 @@ usage(){
 }
 
 # Command line arguments
-export BASE_DIR="${1:-$PWD}"
+export BASE_DIR=$1
 export CLOBBER=$2
 export REPOSITORY=$3
 export TARGET=${4}
-export ONLY_FETCH=$5
 
 # Handle exit codes to always promote variables
 function on_exit {
@@ -39,13 +38,11 @@ trap on_exit EXIT
 
 source "${BASE_DIR}/.launchers/linux/common.lib"
 source "${BASE_DIR}/.launchers/linux/qualcomm/qualcomm.lib"
-source "${BASE_DIR}/.launchers/linux/artifactory.lib"
 
 echo "Adding proxy variables"
 export http_proxy="cntlm:3128"
 export https_proxy="cntlm:3128"
-export CAF_URL="https://dallas.source.codeaurora.org/quic/le/le/manifest.git"
-#export CAF_URL="https://source.codeaurora.org/quic/le/le/manifest.git"
+export CAF_URL="https://git.codelinaro.org/clo/le/le/manifest.git"
 
 # Download local repo if not already available
 header1 "Install repo tool"
@@ -56,6 +53,7 @@ RET_CODE=0
 # Calculate parameters
 BUILD_DESCRIPTION=$(git describe)
 BUILDID=$(get_qualcomm_buildid)
+BASE_DIR=${PWD}
 
 # Set the global download directory across builds
 DL_DIR=$(set_dl_dir)
@@ -84,8 +82,7 @@ echo "SSTATE_DIR=${SSTATE_DIR}"
 echo "SHELL=${SHELL}"
 echo
 echo "CLOBBER=${CLOBBER}"
-echo "BASE_DIR=${BASE_DIR}"
-echo "ONLY_FETCH=${ONLY_FETCH}"
+echo "WORKSPACE=${BASE_DIR}"
 echo
 echo "***************************************"
 
@@ -101,7 +98,7 @@ if [ "${CLOBBER}" == "true" ]; then
 fi
 
 header1 "Start build"
-apps_proc_dirs=($(find "${BASE_DIR}" -maxdepth 2 -type d -name apps_proc)) # Multiple occurrences
+apps_proc_dirs=($(find "${WORKSPACE}" -maxdepth 2 -type d -name apps_proc)) # Multiple occurrences
 # Check if multiple token_value are declared
 if [ "${#apps_proc_dirs[@]}" -eq 1 ]; then
     apps_proc_dir="${apps_proc_dirs[0]}"
@@ -123,10 +120,15 @@ pushd "${apps_proc_dir}"
     # shellcheck disable=SC2016
     sed -i 's@${REPO} init@${REPO} init --no-clone-bundle @g' syncbuild.sh  ## Remove bundles
 
-    sed -i -E 's@JOB=[[:digit:]]+@JOB=1@g' syncbuild.sh                       ## Reduce threads to 1
+    sed -i -E 's@JOB=[[:digit:]]+@JOB=1@g' syncbuild.sh                     ## Reduce threads to 1
     sed -i 's@--no-tags@--quiet@g' syncbuild.sh                             ## In order to promote in buic server we need to download all the tags
     sed -i 's@--repo-url=[^ ][^ ]*@@g' syncbuild.sh                         ## Remove repo variants
     sed -i 's@--repo-branch=[^ ][^ ]*@@g' syncbuild.sh                      ## Remove repo variants
+
+    # Disable sslVerify as a workaround to avoid "Unable to get local issuer certificate"
+    match_pattern='${REPO} init'
+    inject_sslVerify_false="export GIT_SSL_NO_VERIFY=true"
+    sed -i "/${match_pattern}/ a ${inject_sslVerify_false}" syncbuild.sh
 
     # Remove references to git protocol
     # Remove lines of code that replace git links to https links
@@ -177,8 +179,7 @@ pushd "${apps_proc_dir}"
     # 2) Strip the previous version for SSTATE_MIRRORS
     # 3) Update with the new value pointing to sstate.yoctoproject.org
     local_conf="${apps_proc_dir}/poky/build/conf/local.conf"
-    # Fermi uses meta-poky while Bell/Watson stick to meta-yocto
-    poky_conf="${apps_proc_dir}/poky/meta-*/conf/distro/poky.conf"
+    poky_conf="${apps_proc_dir}/poky/meta-poky/conf/distro/poky.conf"
     insert_distro_version="DISTRO_VERSION=\$(sed -nr 's@^DISTRO_VERSION = \"(.*)\"@\\\\1@p' ${poky_conf})"
     delete_sstate_mirrors="sed -i '/^SSTATE_MIRRORS/d' ${local_conf}"
     update_sstate_mirrors="echo -e \"SSTATE_MIRRORS ?= \\\\\"file://.* http://sstate.yoctoproject.org/\${DISTRO_VERSION}/PATH;downloadfilename=PATH\\\\\"\" >> ${local_conf}"
@@ -193,12 +194,6 @@ pushd "${apps_proc_dir}"
     inject_target="TARGET=${TARGET}"
     sed -i "/${match_pattern}/ a ${inject_target}" syncbuild.sh
 
-    # Only fetch flag
-    if [ "${ONLY_FETCH}" == "true" ]; then
-        echo "Sync Qualcomm tags into Conti repositories"
-        sed -i "/${BUILD_CMD}/d" syncbuild.sh
-    fi
-
     # Show all differences
     git diff -- syncbuild.sh
     # END: syncbuild.sh
@@ -209,26 +204,17 @@ pushd "${apps_proc_dir}"
     export LANGUAGE=en_US.UTF-8
     set +x
 
-    echo "bash syncbuild.sh ${BUILDID} ${TARGET}"
-    bash syncbuild.sh "${BUILDID}" "${TARGET}"
+    echo "bash -x syncbuild.sh ${BUILDID} ${TARGET:-unknown} ${CAF_URL}"
+    bash -x syncbuild.sh "${BUILDID}" "${TARGET:-unknown}" "${CAF_URL}"
     RET_CODE=$((RET_CODE + $?))
 
-    [ ${RET_CODE} -ne 0 ] && echo "ERROR: syncbuild.sh failed with [${RET_CODE}] code"
     # Return the code to the previous commit
     git checkout -- syncbuild.sh
 
     echo "Package intermediate artifacts"
-    for package in "refpolicy-mls"; do
+    for package in 'refpolicy-mls'; do
         echo "> package_artifacts ${REPOSITORY} ${package}"
         package_artifacts "${REPOSITORY}" "${package}"
-        ARTIFACTS=$( find ${apps_proc_dir}/poky/build/tmp-glibc/deploy/images/ -regextype posix-extended -regex ".*(refpolicy|patches)\.tar.*");
-        for paths in $ARTIFACTS; do
-              file_name="${paths##*/}";
-              file_path=${paths%$file_name};
-              echo -e "> upload artifacts :\n${file_path}\n ${REPOSITORY}\n ${BUILDID}\n ${file_name}\n ${DRY_RUN}"
-              upload_artifacts "${file_path}" "${REPOSITORY}" "${BUILDID}" "${file_name}" "${DRY_RUN}"
-              RET_CODE=$((RET_CODE + $?))
-        done
     done
 
 popd # apps_proc
@@ -239,8 +225,10 @@ if [ -f ./common/config/contents_4k.xml ]; then
     cp -v --backup=numbered ./common/config/contents_4k.xml contents.xml
 fi
 
+[ ${RET_CODE} -ne 0 ] && echo "ERROR: syncbuild.sh failed with [${RET_CODE}] code"
+
 # Generate a symbolic link to the build resources so Jenkins can take care of it.
-ln -sfv $(realpath --relative-to="${PWD}" "${apps_proc_dir}/poky/build") "${BASE_DIR}/build"
+ln -sfv $(realpath --relative-to="${PWD}" "${apps_proc_dir}/poky/build") "${WORKSPACE}/build"
 
 echo "END: ${SCRIPT_NAME} [${RET_CODE}]: $(date)"
 exit ${RET_CODE}

@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2016-2022 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016-2023 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -69,13 +69,13 @@ COPYRIGHT_EXCLUDED_FILE_PATTERN = re.compile(r"""
     | .*\.env$      # Vectorcast
     | .*\.mfg$      # Vectorcast
     | .*\.tst$      # Vectorcast
-    | .*\.csv$      # Comma Separated Values
     | .*/ATP/.*   # .*/ATP/.*
     | .*ATP_suite.* # ATP_suite
     | .*Vehicle_Micro/Test/.*\.xml # TVIP suites
     | .*Doxyfile$   # Skip Auto-generated Doxyfile files
     | .*group$      # Ignore group file
     | .*passwd$     # Ignore passwd file
+    | .*cov.ignore$ # Ignore coverage ignore file
     | .*shadow$     # Ignore shadow file
     | .*securetty$  # TP-33545
     | .*sd31\.txt$  # wifi: bdata-cu.SD31.txt [131893]
@@ -86,8 +86,6 @@ COPYRIGHT_EXCLUDED_FILE_PATTERN = re.compile(r"""
     | .*TP_TVIP_SW_FUNC_HEADER_TEMPLATE$ # tvip autogen
     | .*Vehicle_Tools$ # Ignore Vehicle_Tools submodule tvip
     | .*TVIP/tvip_microsar.* #Skip Microsar modules
-    | .*\.xdm$      # TVIP Electrobit config files
-    | .*\.epd$      # Autosar Electrobit config files
     | btmgr/.*                                  # p1/package/conti/conti-wifi
     | fsskel/etc/dbus-1/system.d/dnsmasq.conf   # TP-20339
     | fsskel/etc/machine-id                     # FERMI bring-up
@@ -104,7 +102,6 @@ COPYRIGHT_EXCLUDED_FILE_PATTERN = re.compile(r"""
     | .*[.]pfm$                                 # QWES certificate
     | .*[.](inc|bb(append|class)?)$            # Bitbake
     | .*/files/.*[.]patch                      # Bitbake
-    | test/gtest/.*                      # PMT UT framework
 """, re.VERBOSE + re.IGNORECASE)
 
 
@@ -121,6 +118,20 @@ def filter_changes(change):
         return_value = change
 
     return return_value
+
+def printDict(_dict, level=0, indent=3):
+    """ print a nested dictionary recursively with indent
+    :param _dict:   dictionary (level) to print
+    :param level:   indent level
+    :param indent:  amount of space chars to indent
+    """
+    for key, value in _dict.items():
+        if isinstance(value, dict):
+            print(" " * (indent * level) + "{}:".format(key))
+            printDict(value, (level+1))
+        else:
+            print(" " * (indent * level) + "{}: {}".format(key, value))
+
 
 
 def copyright_file_filter(file):
@@ -565,13 +576,21 @@ def remove_tags_references(project_access_info):
     tag_ref_pattern = re.compile('refs/tags/')
     return {ref: v for ref, v in project_access_info.items() if not tag_ref_pattern.match(ref)}
 
+def filter_dict(dictionary, residual_filter):
+    """ Remove keys which do not contain owner_residual_filter
+    @param dictionary: dictionary to check
+    @param residual_filter: string for which results are preserved if contained...
+    @return: dict: reduced dictionary
+    """
+    return {ref: v for ref, v in dictionary.items() if residual_filter in ref}
 
-def get_owners(handler, package, exclude_uuid, translate_uuid=True):
+def get_owners(handler, package, exclude_uuid, translate_uuid=True, owner_residual_filter=None):
     """
 
     :param handler: GerritCommand instance
     :param package:
     :param exclude_uuid:
+    :param owner_residual_filter: filter owner list according to given string
     :return:
     """
     return_value = []
@@ -581,6 +600,12 @@ def get_owners(handler, package, exclude_uuid, translate_uuid=True):
 
     # Sanitize entries to avoid wasting calls to the server
     filtered_project_access_info = remove_tags_references(project_access_info.local)
+
+    if owner_residual_filter != None:
+        print("get_owners: Remove entries not containing: '{}'".format(owner_residual_filter))
+        filtered_project_access_info = filter_dict(filtered_project_access_info, owner_residual_filter)
+        print("Owners after using residual filter:")
+        printDict(filtered_project_access_info)
 
     for reference, access_section_info in filtered_project_access_info.items():
         try:

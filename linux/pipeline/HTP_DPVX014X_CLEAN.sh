@@ -68,28 +68,22 @@ header1 "Baselines - Older than ${six_months} days"
 find /u01/app/jenkins/releases/otp* -mindepth 1 -maxdepth 1 -type d -mtime +${six_months} -exec du -hs {} \;
 find /u01/app/jenkins/releases/otp* -mindepth 1 -maxdepth 1 -type d -mtime +${six_months} -exec rm -rf {} \;
 
-header1 "TVIP Baselines - Older than ${six_months} days"
-find /u01/app/jenkins/releases/TVIP/tvip_tresos/ -mindepth 1 -maxdepth 1 -type d -mtime +${six_months} -exec du -hs {} \;
-find /u01/app/jenkins/releases/TVIP/tvip_tresos/ -mindepth 1 -maxdepth 1 -type d -mtime +${six_months} -exec rm -rf {} \;
-
 header1 "DSU Builds - Older than ${fortnight} days"
 find /u01/app/jenkins/builds/DSU -maxdepth 1 -type d -mtime +${one_month} -exec du -hs {} \;
 find /u01/app/jenkins/builds/DSU -maxdepth 1 -type d -mtime +${one_month} -exec rm -rf {} \;
 
 header1 "IMX8 FERMI Baselines - Older than ${fortnight} days"
-find /u01/app/jenkins/releases/otp-imx8* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing" -exec du -hs '{}' \;
-arr_imx8=( $(find /u01/app/jenkins/releases/otp-imx8* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing") )
-for directory in "${arr_imx8[@]}"; do
+find /u01/app/jenkins/releases/otp-imx8* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing" -exec du -hs {} \;
+for directory in $(find /u01/app/jenkins/releases/otp-imx8* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing"); do
     find "${directory}" -type f -not \( -name 'otp_versions.txt' -or -name 'change-*.txt' \) -exec rm -rf {} \;
     # Additionally delete empty directories to avoid confusions
     find "${directory}" -empty -type d -delete
 done
 
 header1 "A7 FERMI Baselines - Older than ${fortnight} days"
-find /u01/app/jenkins/releases/otp-sa* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing" -exec du -hs '{}' \;
-arr_a7=( $(find /u01/app/jenkins/releases/otp-sa* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing") )
-for directory in "${arr_a7[@]}"; do
-    find "${directory}" -type f -not \( -name 'otp_versions.txt' -or -name 'change-*.txt' -or -name 'xqcn_mcfg_versions.txt' \) -exec rm -rf {} \;
+find /u01/app/jenkins/releases/otp-sa* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing" -exec du -hs {} \;
+for directory in $(find /u01/app/jenkins/releases/otp-sa* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing"); do
+    find "${directory}" -type f -not \( -name 'otp_versions.txt' -or -name 'change-*.txt' \) -exec rm -rf {} \;
     # Additionally delete empty directories to avoid confusions
     find "${directory}" -empty -type d -delete
 done
@@ -118,19 +112,6 @@ if [ -d /home/shared/sdk ]; then
     find /home/shared/sdk/otp* -mindepth 1 -maxdepth 1 -name 'otp*' -type d -mtime +${six_months} -exec du -hs {} \;
     find /home/shared/sdk/otp* -mindepth 1 -maxdepth 1 -name 'otp*' -type d -mtime +${six_months} -exec rm -rf {} \;
 fi
-
-header1 "Daily builds , SDK Documents - Older than ${one_week} days"
-find /u01/app/jenkins/documents/sdk_documents/ -maxdepth 2 -mindepth 1 -type d -mtime +${one_week} -name '*_JENKINS_*' -exec du -hs {} \;
-find /u01/app/jenkins/documents/sdk_documents/ -maxdepth 2 -mindepth 1 -type d -mtime +${one_week} -name '*_JENKINS_*' -exec rm -rf {} \;
-
-header1 "CONMOD Baselines - Older than ${fortnight} days"
-find /u01/app/jenkins/releases/conmod-sa* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing" -exec du -hs '{}' \;
-arr_conmod=( $(find /u01/app/jenkins/releases/conmod-sa* -mindepth 1 -maxdepth 1 -type d -mtime +${fortnight} -not -name "last_successful" -not -name "daily_testing") )
-for directory in "${arr_conmod[@]}"; do
-    find "${directory}" -type f -not \( -name 'otp_versions.txt' -or -name 'change-*.txt' -or -name 'xqcn_mcfg_versions.txt' \) -exec rm -rf {} \;
-    # Additionally delete empty directories to avoid confusions
-    find "${directory}" -empty -type d -delete
-done
 
 header1 "Yocto Shared State"
 sstate_cache="/u01/app/jenkins/builds/poky/sstate-cache"

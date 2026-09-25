@@ -12,9 +12,7 @@
 #*  Description: Create and publish a TVIP baseline along with this artifacts.
 #*  Features: 1) Check for changes in submodules: Autogen, Vehicle_Tols,
 #*               and conti-tvip-vuc or in conti-tvip-microsar
-#*            2) Update revision control banners/versions and perform commits for
-#*               conti-tvip-vuc, conti-tvip-microsar and
-#*               conti-tvip-eb (conti-tvip-tresos).
+#*            2) Update revision control banners/versions and perform commits.
 #*            3) Push incremental TAGs if changes present on specified branch.
 #*            4) Support to reuse workarea.
 #*            5) Calculate Vehicle_Tools tag based on VUC_TAG (if applicable).
@@ -38,32 +36,19 @@ export BRANCH=${3} #Ex: master
 export COMMITER=${4} #Ex: A.Garcia
 export VUC_TAG=${5} #Ex: TVIP_VUC_V01.32.02 (Optional. Incremental TAGs generated if this missing)
 
-project_name=$(basename ${PROJECT})
-
-#Script variables
-
-# Libs should be imported from another directory only in case of conti-tvip-eb (EB job: TVIP_IMXEB_XL_BUILD).
-# Otherwise default directory could be used (VECTOR job: TVIP_VUC_BUILD_weekly).
-if [ "$project_name" == "conti-tvip-eb" ]; then
-    TVIP_DIR="${WORKSPACE}/${PROJECT}"
-else
-    TVIP_DIR="${WORKSPACE}/${project_name}"
-fi
-
 echo "Import external libraries"
-if [ "$project_name" == "conti-tvip-eb" ]; then
-    source "${WORKSPACE}/telematics-cm/linux/base.lib"
-    source "${WORKSPACE}/telematics-cm/linux/common.lib"
-    source "${WORKSPACE}/telematics-cm/linux/tvip/base.lib"
-else
-    source "${WORKSPACE}/.launchers/linux/base.lib"
-    source "${WORKSPACE}/.launchers/linux/common.lib"
-    source "${WORKSPACE}/.launchers/linux/tvip/base.lib"
-fi
+source "${WORKSPACE}/.launchers/linux/base.lib"
+source "${WORKSPACE}/.launchers/linux/common.lib"
+source "${WORKSPACE}/.launchers/linux/tvip/base.lib"
 
 if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
     bail "Illegal number of parameters: $#"
 fi
+
+project_name=$(basename ${PROJECT})
+
+#Script variables
+TVIP_DIR="${WORKSPACE}/${project_name}"
 
 if [ "$project_name" == "conti-tvip-vuc" ]; then
     VEHICLETOOLS_DIR="${TVIP_DIR}/Vehicle_Tools"
@@ -71,12 +56,6 @@ if [ "$project_name" == "conti-tvip-vuc" ]; then
     CONFIG_FILE_AUTOGEN="${AUTOGEN_DIR}/Configuration/legal.json"
     CONFIG_FILE_TVIP="${TVIP_DIR}/Vehicle_Micro/Middleware/Exec/src/version.h"
     fetch_submodules=true
-elif [ "$project_name" == "conti-tvip-eb" ]; then
-    VEHICLETOOLS_DIR=""
-    AUTOGEN_DIR=""
-    CONFIG_FILE_AUTOGEN=""
-    CONFIG_FILE_TVIP="${TVIP_DIR}/tvip_eb/source/stubs/version.h"
-    fetch_submodules=false
 else
     VEHICLETOOLS_DIR=""
     AUTOGEN_DIR=""
@@ -148,14 +127,10 @@ header2 "BUILD AREA"
 echo "Moving to: ${WORKSPACE}"
 cd ${WORKSPACE}
 
-# No need to fetch git repo for conti-tvip-eb. It is fetched before in HTP-TVIP-BUILD-AUTOSAR.groovy.
-# Otherwise it should be fetched for conti-tvip-vuc and conti-tvip-microsar
-if [ "$project_name" != "conti-tvip-eb" ]; then
-    header2 "Fetching main repo"
-    git_clone_project $WORKSPACE $PROJECT $BRANCH $fetch_submodules
-    RET_CODE=$((${RET_CODE} + $?))
-    [ ${RET_CODE} -ne 0 ] && bail "Unable to clone project ${PROJECT}"
-fi
+header2 "Fetching main repo"
+git_clone_project $WORKSPACE $PROJECT $BRANCH $fetch_submodules
+RET_CODE=$((${RET_CODE} + $?))
+[ ${RET_CODE} -ne 0 ] && bail "Unable to clone project ${PROJECT}"
 
 header3 "Calculate TAG for ${PROJECT}"
 pushd "${TVIP_DIR}"
@@ -248,7 +223,7 @@ echo "new_vuc_tag_trimmed=${new_vuc_tag_trimmed}"
 
 echo -e "\nUpdating config file..."
 [ ! -f "${CONFIG_FILE_TVIP}" ] && bail "Unable to find ${CONFIG_FILE_TVIP}"
-vuc_version=$(grep '#define[[:space:]]*_PLTF_VERSION_ID_' ${CONFIG_FILE_TVIP} | uniq | cut -d'"' -f2 | sed -E 's@[[:space:]]@@g')
+vuc_version=$(grep '_PLTF_VERSION_ID_' "${CONFIG_FILE_TVIP}" | uniq | cut -d'"' -f2 | sed -E 's@[[:space:]]@@g')
 echo "vuc_version=${vuc_version}"
 
 # Insert revision control line
@@ -270,11 +245,6 @@ fi
 git diff
 
 echo "Committing changes..."
-if [ "$project_name" = "conti-tvip-eb" ]; then
-    echo "commit_and_push_without_tag $new_vuc_tag $BRANCH $CONFIG_FILE_TVIP"
-    commit_and_push_without_tag "$new_vuc_tag" "$BRANCH" "$CONFIG_FILE_TVIP"
-else
-    echo "commit_and_push_withtag $new_vuc_tag $BRANCH $CONFIG_FILE_TVIP"
-    commit_and_push_withtag "$new_vuc_tag" "$BRANCH" "$CONFIG_FILE_TVIP"
-fi
+echo "commit_and_push_withtag $new_vuc_tag $BRANCH $CONFIG_FILE_TVIP"
+commit_and_push_withtag $new_vuc_tag $BRANCH $CONFIG_FILE_TVIP
 popd

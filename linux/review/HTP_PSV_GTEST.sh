@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2019-2021 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2019-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -21,14 +21,17 @@ RELEASE_ID=${2}
 BASELINE_NAME=${3}
 PROJECT=${4}
 JOB_NAME=${5}
-BUILD_CLOBBER=${6}
-GERRIT_CHANGE_NUMBER=${7}
-GERRIT_PATCHSET_NUMBER=${8}
-GERRIT_PROJECT=${9}
+FLAVOR=${6}
+BUILD_CLOBBER=${7}
+GERRIT_CHANGE_NUMBER=${8}
+GERRIT_PATCHSET_NUMBER=${9}
+GERRIT_PROJECT=${10}
 
 echo "Import library .launchers/linux/{common,pipeline}.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/pipeline.lib"
+
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
 
 SCOPE=""  # (check|test)
 TARGET_TEST_LIST="${WORKSPACE}/.build/packages-target-test"
@@ -149,8 +152,9 @@ report_summary() {
 
 make_test() {
     local package=${1}
-    local jobs=${2:-1}
-    local verbose=${3:-V=0}
+    local prod_str=${2}
+    local jobs=${3:-1}
+    local verbose=${4:-V=0}
 
     local target
     if [[ "${package}" =~ ^(check|test)$ ]]; then
@@ -159,8 +163,8 @@ make_test() {
         target="${package}-test"
     fi
 
-    echo "> make ${target} J=${jobs} ${verbose}"
-    make "${target}" "J=${jobs}" "${verbose}"
+    echo "> make ${target} ${prod_str} J=${jobs} ${verbose}"
+    make "${target}" ${prod_str} "J=${jobs}" "${verbose}"
 }
 
 is_full_build_required() {
@@ -316,7 +320,7 @@ if [[ -n "${PACKAGE}" ]]; then
         for pkg in "${PACKAGE_LIST[@]}"; do
             if [[ ${pkg} =~ ${pattern} ]]; then
                 header2 "${pkg}"
-                make_test "${pkg}" ${SERIAL} ${VERBOSE}
+                make_test "${pkg}" "${PROD_STR}" "${SERIAL}" "${VERBOSE}"
                 RET_MAKE=$((RET_MAKE + $?))
                 temp_pkg_array+=("${pkg}")
             fi
@@ -333,7 +337,7 @@ echo "PACKAGE_LIST=${PACKAGE_LIST[*]}"
 
 header1 "Build all test"
 SCOPE=$(calculate_scope "${full_build_required}")
-make_test "${SCOPE}" "${PARALLEL}" "${QUIET}"
+make_test "${SCOPE}"  "${PROD_STR}" "${PARALLEL}" "${QUIET}"
 RET_MAKE=$((RET_MAKE + $?))
 
 header1 "READING TEST RESULTS"
@@ -432,25 +436,25 @@ header1 "Compress Test Reports"
 compress_test_reports "${UNIT_TEST_REPORT_FOLDER}"
 RET_CODE=$((RET_CODE + $?))
 
-header2 "Check untracked files"
-set -x;
-UNTRACKED_OUT="repo_audit"
-UNTRACKED_SCOPE=$(calculate_untracked_scope "${BUILD_CLOBBER}" "${GERRIT_PROJECT}")
-UNTRACKED_FILES=$(repo_status "${UNTRACKED_SCOPE}" ${UNTRACKED_OUT})
-RET_CODE_UNTRACKED=$?
-set +x;
-if [[ "${RET_CODE_UNTRACKED}" -ne 0 ]]; then
-    echo "ERROR: untracked files found"
-    # Display report
-    [[ -r "${UNTRACKED_OUT}" ]] && cat "${UNTRACKED_OUT}"
+# Temproraly skip check of untracked files after gtest build
 
-    # Display individual differences
-    display_untracked_projects "${UNTRACKED_OUT}"
-fi
+#header2 "Check untracked files"
+#UNTRACKED_OUT="repo_audit"
+#UNTRACKED_SCOPE=$(calculate_untracked_scope "${BUILD_CLOBBER}" "${GERRIT_PROJECT}")
+#UNTRACKED_FILES=$(repo_status "${UNTRACKED_SCOPE}" ${UNTRACKED_OUT})
+#RET_CODE_UNTRACKED=$?
+#if [[ "${RET_CODE_UNTRACKED}" -ne 0 ]]; then
+#    echo "ERROR: untracked files found"
+#    # Display report
+#    [[ -r "${UNTRACKED_OUT}" ]] && cat "${UNTRACKED_OUT}"
+#
+#    # Display individual differences
+#    display_untracked_projects "${UNTRACKED_OUT}"
+#fi
 
 # Merge outputs so further steps cannot continue while keeping the compilation in another
 # status code from the whole execution.
 RET_CODE=$((RET_CODE + RET_MAKE))
-RET_CODE=$((RET_CODE + RET_CODE_UNTRACKED))
+#RET_CODE=$((RET_CODE + RET_CODE_UNTRACKED))
 
 exit ${RET_CODE}

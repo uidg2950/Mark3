@@ -2,7 +2,7 @@
 """
 # ******************************************************************************
 # *
-# * (c) 2013-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2013-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -17,7 +17,7 @@
 import importlib
 import sys
 
-from cmlib.confluence.manifest_matrix.util import write_artifactory
+from cmlib.confluence.manifest_matrix.util import write_confluence
 from cmlib.confluence.util import calculate_deviations, download_manifests
 from cmlib.confluence.util import generate_html, get_jenkins_jobs, get_remote_live_branches
 from cmlib.jenkins import jenkins_ci_jobs_deployment_blacklist
@@ -45,9 +45,7 @@ def main():
     # Main execution
 
     util.header('Get Jenkins Jobs projects')
-    get_jenkins_jobs(jenkins_job_definition, jenkins_job_projects, unmatched_projects,
-                     enabled_releases, jenkins_ci_jobs,
-                     blacklist=jenkins_ci_jobs_deployment_blacklist)
+    get_jenkins_jobs(jenkins_job_definition, jenkins_job_projects, unmatched_projects, enabled_releases, jenkins_ci_jobs, blacklist=jenkins_ci_jobs_deployment_blacklist)
 
     util.header('Download {} manifests'.format(project))
     otp_repo, framework_repo, hal_repo, host_repo, toolchain_repo = download_manifests()
@@ -62,8 +60,7 @@ def main():
     remote_live_branches = get_remote_live_branches(remote_branches, enabled_releases)
 
     # Filter based on allowed releases
-    calculate_deviations(remote_live_branches, sub_manifests, manifest_dic, jenkins_job_projects,
-                         covered_projects, unmatched_projects)
+    calculate_deviations(remote_live_branches, sub_manifests, manifest_dic, jenkins_job_projects, covered_projects, unmatched_projects)
 
     util.header2('Generate HTML report')
 
@@ -74,8 +71,8 @@ def main():
     jenkins_job_projects = {k: v for k, v in jenkins_job_projects.items() if pattern.match(k)}
     html_content = generate_html(jenkins_job_projects, confluence_page_title)
 
-    util.header2('Writing to Artifactory')
-    write_artifactory(confluence_page_title, html_content)
+    util.header2('Writing to confluence')
+    write_confluence(confluence_page_title, html_content, jenkins_job_projects=jenkins_job_projects)
 
 
 if __name__ == '__main__':

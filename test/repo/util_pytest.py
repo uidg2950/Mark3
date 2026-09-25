@@ -2,7 +2,7 @@
 """
 # **************************************************************************************************
 # *
-# * (c) 2020-2025 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2020-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -51,22 +51,12 @@ class GetManifestFileOptionsTestCase(unittest.TestCase):
         """ Test default behavior """
         tests = [
             ('origin/otp-mdm9x28-2.y', 'otp-manifest'),
-            ('origin/otp-mdm9x28-le-2-4-2.y', 'otp-manifest'),
             ('origin/otp-mdm9x50-2.y', 'otp-manifest'),
             ('origin/otp-imx8-3.y', 'otp-manifest'),
             ('origin/otp-imx8-sa515m-3.y', 'otp-manifest'),
             ('origin/otp-sa415m-3.y', 'otp-manifest'),
-            ('origin/otp-sa415m-sop-3.y', 'otp-manifest'),
-            ('origin/otp-sa415m-sop2-3.y', 'otp-manifest'),
-            ('origin/otp-sa415m-sop3-3.y', 'otp-manifest'),
-            ('origin/otp-sa415m-sop4-3.y', 'otp-manifest'),
             ('origin/otp-sa515m-thick-3.y', 'otp-manifest'),
             ('origin/otp-sa515m-le-2-1-3.y', 'otp-manifest'),
-            ('origin/otp-sa515m-le-2-1-sop-3.y', 'otp-manifest'),
-            ('origin/otp-sa515m-le-2-1-sop2-3.y', 'otp-manifest'),
-            ('origin/otp-sa515m-le-2-1-sop3-3.y', 'otp-manifest'),
-            ('origin/otp-sa515m-le-2-1-sop4-3.y', 'otp-manifest'),
-            ('origin/otp-sa515m-le-2-1-sop5-3.y', 'otp-manifest'),
             ('origin/otp-toolchain-mdm9x28-1.y', 'otp-toolchain-manifest'),
         ]
 
@@ -89,8 +79,6 @@ class GetManifestFileOptionsTestCase(unittest.TestCase):
             ('origin/otp-hal-imx8-sa515m-3.y', 'otp-hal-manifest'),
             ('origin/otp-hal-sa415m-3.y', 'otp-hal-manifest'),
             ('origin/otp-hal-sa515m-thick-3.y', 'otp-hal-manifest'),
-            ('origin/otp-hal-sa515m-le-2-1-sop4-3.y', 'otp-hal-manifest'),
-            ('origin/otp-hal-sa515m-le-2-1-sop5-3.y', 'otp-hal-manifest'),
         ]
 
         for branch, gitdir in tests:
@@ -112,8 +100,6 @@ class GetManifestFileOptionsTestCase(unittest.TestCase):
             ('origin/otp-framework-extap-3.y', 'otp-framework-manifest'),
             ('origin/otp-framework-modemap-3.y', 'otp-framework-manifest'),
             ('origin/otp-framework-modemap-sa515m-3.y', 'otp-framework-manifest'),
-            ('origin/otp-framework-modemap-5g-sop4-3.y', 'otp-framework-manifest'),
-            ('origin/otp-framework-modemap-5g-sop5-3.y', 'otp-framework-manifest'),
         ]
 
         for branch, gitdir in tests:

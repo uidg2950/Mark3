@@ -97,13 +97,13 @@ get_qualcomm_buildid() {
 }
 
 set_dl_dir() {
-    local dl_dir="/u01/app/jenkins/builds/poky/downloads"
+    local dl_dir="/u01/app/jenkins/workspace/poky/downloads"
     mkdir -p "${dl_dir}"
     echo "${dl_dir}"
 }
 
 set_sstate_dir() {
-    local sstate_dir="/u01/app/jenkins/builds/poky/sstate-cache"
+    local sstate_dir="/u01/app/jenkins/workspace/poky/sstate-cache"
     mkdir -p "${sstate_dir}"
     echo "${sstate_dir}"
 }
@@ -123,6 +123,7 @@ install_repo() {
     local repo_url
 
     repo_url="https://storage.googleapis.com/git-repo-downloads/repo"
+    REPO="${HOME}/bin/repo"
 
     # Older repo for legacy Python 2 systems
     # If you're using an older system without Python 3.6+, try downloading an older version of the
@@ -132,12 +133,15 @@ install_repo() {
     [[ "${python_version}" -eq "2" ]] && repo_url="${repo_url}-1"
 
     mkdir -pv "${HOME}/bin"
-    set -x; curl -v "${repo_url}" > "${HOME}/bin/repo"; set +x
-    chmod a+rx "${HOME}/bin/repo"
+    set -x; curl -v "${repo_url}" > "${REPO}"; set +x
+    chmod a+rx "${REPO}"
 
     # Validate download
-    [[ ! -s "${HOME}/bin/repo" ]] && echo "ERROR: ${HOME}/bin/repo file is empty"
+    [[ ! -s "${REPO}" ]] && echo "ERROR: ${REPO} file is empty"
 
+    bash -c 'export http_proxy="http://cntlm:3128/"; export https_proxy="https://cntlm:3128/"; gpg --keyserver keyserver.ubuntu.com --recv-key 8BB9AD793E8E6153AF0F9A4416530D5E920F5C65'
+    set -x; curl -s "${repo_url}.asc" | gpg --verify - ${REPO}; set +x
+    
     # Make it available
     export PATH="${HOME}/bin:${PATH}"
 
@@ -167,13 +171,6 @@ package_artifacts() {
 
     # Source the environment to access poky/bitbake
     pushd poky || { echo "poky directory is not available"; return 1; }
-
-        # Empty all the input arguments, this makes oe build fail otherwise.
-        while (( "$#" )); do
-            shift
-        done
-
-        # Bootstrap the framework
         . build/conf/set_bb_env.sh
 
         # Check for bitbake presence

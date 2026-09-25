@@ -20,11 +20,11 @@ import re
 import sys
 from datetime import datetime
 
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.documents.qualcomm_baseline_report import QualcommBaselineReportDocument
 from cmlib.repo.util import filter_stable_refs, filter_per_release
 from cmlib.util import util
-from cmlib.util.util import execute_cmd, release_to_chipset, is_release_lfs
+from cmlib.util.util import execute_cmd, release_to_chipset
 from cmlib.util.release import fermi_releases
 
 try:
@@ -62,8 +62,6 @@ def main():
     # Get information from project manifest
     for release_id, chipset in release_to_chipset.items():
         release_url = 'buic-scm:/p1/project/{}/release-{}'.format(project, chipset)
-        if is_release_lfs(chipset):
-            release_url += "-lfs"
 
         util.header2('Display remote references')
         baselines = execute_cmd("git ls-remote --heads {}".format(release_url), verbose=True)
@@ -114,7 +112,7 @@ def main():
         util.header2('Writing to confluence')
         html_content = report_document.html_results
         confluence_page = 'Qualcomm Baseline Information ({})'.format(release)
-        write_artifactory(confluence_page, html_content)
+        write_confluence(confluence_page, html_content, parent_page='Baselines')
 
 
 if __name__ == '__main__':

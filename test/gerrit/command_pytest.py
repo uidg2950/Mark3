@@ -25,7 +25,7 @@ from cmlib.gerrit.accounts import AccountInfo
 from cmlib.gerrit.command import GerritCommand, TokenNotFound
 from cmlib.gerrit.labels import LabelVerified
 from cmlib.gerrit.project import ProjectInfo
-from cmlib.gerrit.review import ReviewInput
+from cmlib.gerrit.review import ReviewInput, ReviewResult
 
 
 class GerritCommandTestCase(TestCase):
@@ -135,7 +135,6 @@ class GerritCommandTestCase(TestCase):
         # Test a minimal account
         account = mock.create_autospec(AccountInfo)
         account.email = 'cosme.fulanito@continental.com'
-        account.account_id = 12312
 
         with mock.patch('urllib.request.urlopen') as url_mock:
             # Prepare unprocessable exception

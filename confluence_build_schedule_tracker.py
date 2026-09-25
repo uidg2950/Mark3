@@ -17,7 +17,7 @@
 import re
 import sys
 
-from cmlib.confluence.util import write_artifactory, filter_jenkins_jobs
+from cmlib.confluence.util import write_confluence, filter_jenkins_jobs
 from cmlib.confluence.weekly_triggers import PAGE_TEMPLATE, NOTICE
 from cmlib.confluence.weekly_triggers.periodicity import JobPeriodicity, PeriodicityTable
 from cmlib.jenkins.job_config import JenkinsJobConfig
@@ -61,7 +61,7 @@ def main():
     #
     # Confluence connection
     #
-    util.header2('Writing to Artifactory')
+    util.header2('Writing to confluence')
     # From one attribute get all the keys
     if job_periodicity:
 
@@ -74,7 +74,7 @@ def main():
         html_content = PAGE_TEMPLATE.format(**page_content)
 
         # Upload the content
-        write_artifactory(title, html_content)
+        write_confluence(title, html_content, parent_page="Triggers")
     else:
         print("No jobs have been identified")
 

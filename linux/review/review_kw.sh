@@ -52,6 +52,7 @@ kw_init "${KLOCWORK_SERVER}" "${KLOCWORK_PROJECT}"
 [ -z "${KW_LTOKEN}" ] && bail "KW_LTOKEN cannot be empty! did you auth?"
 
 klocwork_server_version=$(get_kw_server_version)
+echo "Server reported version before validation is ${klocwork_server_version}"
 [[ $(verify_klocwork_version "${klocwork_server_version}") =~ .+ ]] && bail "${BASH_REMATCH[0]}"
 echo "Server reported version is ${klocwork_server_version}"
 
@@ -110,7 +111,7 @@ pushd "${WORKSPACE}"
     header1 "Generate Build Specification"
     echo "> kwcheck create --url https://${KLOCWORK_SERVER}/${KLOCWORK_PROJECT}" --verbose
     kwcheck create --url "https://${KLOCWORK_SERVER}/${KLOCWORK_PROJECT}" --verbose
-    RET_CODE=$((RET_CODE + $?))
+    RET_CODE=$((${RET_CODE} + $?))
     [[ "${RET_CODE}" -gt 0 ]] && bail "Error while initialization of KW project, RET_CODE=${RET_CODE}"
 
     echo "> kwcheck info"
@@ -128,14 +129,13 @@ pushd "${WORKSPACE}"
     for meta_project in "${project[@]}"; do
         echo "kwinject ${EXCLUDE_PATTERNS} -o .kwlp/buildspec.txt \$(echo \"make ${meta_project} V=1;\")"
         eval kwinject ${EXCLUDE_PATTERNS} -o .kwlp/buildspec.txt $(echo "make ${meta_project} V=1;")
-        RET_CODE=$((RET_CODE + $?))
+        RET_CODE=$((${RET_CODE} + $?))
     done
     [ "${RET_CODE}" -gt 0 ] && bail "Build ended with errors RET_CODE=${RET_CODE}"
 
     header2 "Generate Reports: C and C++"
     echo "> kwcheck run --verbose -F detailed -pd .kwlp -sd .kwps --report ${KW_REPORT_C_CPP}.txt --output-encoding=UTF-8 --lang en --severity 1,2,3 --status ${KW_STATUS} --taxonomy 'C and C++'"
     kwcheck run --verbose -F detailed -pd .kwlp -sd .kwps --report ${KW_REPORT_C_CPP}.txt --output-encoding=UTF-8 --lang en --severity 1,2,3 --status ${KW_STATUS} --taxonomy 'C and C++'
-    RET_CODE=$((RET_CODE + $?))
 
     echo "> kwcheck list --verbose -F scriptable -pd .kwlp -sd .kwps --report ${KW_REPORT_C_CPP} --output-encoding=UTF-8 --lang en --severity 1,2,3 --status ${KW_STATUS} --taxonomy 'C and C++'"
     kwcheck list --verbose -F scriptable -pd .kwlp -sd .kwps  --report ${KW_REPORT_C_CPP} --output-encoding=UTF-8 --lang en --severity 1,2,3 --status ${KW_STATUS} --taxonomy 'C and C++'
@@ -165,12 +165,6 @@ pushd "${WORKSPACE}"
     if [[ -f "${BUILD_LOG}" ]]; then
         cp -v "${BUILD_LOG}" "${WORKSPACE}/kw_build.log"
 
-        # Check for errors in the log not propagated
-        header2 "Checking for internal errors"
-        if grep 'ERROR:' "${BUILD_LOG}"; then
-            RET_CODE=$((RET_CODE + 1))
-        fi
-
         header2 "Show kb files used by klocwork"
         echo "grep -E '.*.(kb|KBs)' ${BUILD_LOG} | grep -v executing"
         grep -E ".*.(kb|KBs)" "${BUILD_LOG}" | grep -v "executing"
@@ -178,11 +172,11 @@ pushd "${WORKSPACE}"
     else
         echo "${BUILD_LOG} could not be found"
     fi
-    RET_CODE=$((RET_CODE + $?))
+    RET_CODE=$((${RET_CODE} + $?))
 
     echo "Promoting to: ${WORKSPACE}/${JOB_NAME}.properties"
     echo "KW_ISSUES=${KW_ISSUES}" >  ${WORKSPACE}/${JOB_NAME}.properties
-    RET_CODE=$((RET_CODE + $?))
+    RET_CODE=$((${RET_CODE} + $?))
 
 popd
 

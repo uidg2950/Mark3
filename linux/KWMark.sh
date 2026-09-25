@@ -1,7 +1,7 @@
 #!/bin/bash
 #******************************************************************************
 #*
-#*   (c) 2017-2021 Continental Automotive Systems, Inc., all rights reserved
+#*   (c) 2023 Continental Automotive Systems, Inc., all rights reserved
 #*
 #*   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 #*   Any reproduction of this material without written consent from
@@ -39,12 +39,68 @@ export CAS_TARGET_HW=${7}
 export BASE_VERSION=${8}
 export BUILD_CLOBBER=${BUILD_CLOBBER}
 
-# Defaults
-[ -z "${PUSH_RESULTS}" ] && PUSH_RESULTS="false"
+# add retry mechanism CAT-8987
+LOG_LOCATION="${WORKSPACE}/logs"
+KW_ANALYSIS_RETRY_NR="30"
+KW_ANALYSIS_RETRY_SLEEP="180"
+KW_UPLOAD_RETRY_NR="10"
+KW_UPLOAD_RETRY_SLEEP="300"
+KW_IGNORE_ANALYSIS_ISSUES="false"
+# keep default value for analysis retry sleep, if not set
+[ "${KW_ANALYSIS_RETRY_SLEEP}" ] || KW_ANALYSIS_RETRY_SLEEP="300";
+[ "${KW_ANALYSIS_RETRY_NR}" ] || KW_ANALYSIS_RETRY_NR="5";
+[ "${KW_UPLOAD_RETRY_SLEEP}" ] || KW_UPLOAD_RETRY_SLEEP="300";
+[ "${KW_UPLOAD_RETRY_NR}" ] || KW_UPLOAD_RETRY_NR="5";
+# DO-3307: check if KW server is available
+# 0: server available, 23: server not available
+KW_SERVER_AVAILABLE=0
+KW_SERVER_DOWN=23
 
 echo "Importing ${WORKSPACE}/.launchers/linux/[common|klocwork].lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/klocwork.lib"
+source "${WORKSPACE}/.launchers/linux/artifactory.lib"
+
+# DO-3307: check if KW server is available
+KwServerAvailable()
+{
+  local IFS_ORIG=$IFS
+  # list of strings to regocnize as KW server non availability. Please add new ones devided by NEWLINES at the start of each line!!!
+  local conFailureStringsArr=("An error occurred during login"
+"Cannot connect to server"
+"Failed to connect"
+)
+  # example call
+  # ./kwcheck list-projects --url https://ia00090vmx.ia.ro.conti.de:8084 --prefix-filter drt15-imx8-le21
+  header2 "check for KW server"
+  my_command="kwcheck list-projects --url https://${KLOCWORK_SERVER} --prefix-filter $KLOCWORK_PROJECT"
+  echo "$my_command"
+  (time ($my_command 2>&1) 2>&1) > "$LOG_LOCATION/mylog_kwcheckserver.log"
+  local localKwServerStatus=$KW_SERVER_AVAILABLE
+
+  IFS=$'\n'
+  readarray -t loglines < "$LOG_LOCATION/mylog_kwcheckserver.log"
+  for line in ${loglines[@]};
+  do
+    echo "$line"
+    for conFailureString in "${conFailureStringsArr[@]}";
+    do
+      if [[ "$line" == *"$conFailureString"* ]]
+      then
+        # fail builds for SCC build type, otherwise mark it as unstable!
+        localKwServerStatus=$KW_SERVER_DOWN
+        echo "WARNING: KW SERVER IS NOT AVAILABLE!!!"
+        break
+      fi
+    done
+    [ $localKwServerStatus -ne $KW_SERVER_AVAILABLE ] && break
+  done
+  IFS=$IFS_ORIG
+  return $KW_SERVER_STATUS
+}
+
+# Defaults
+[ -z "${PUSH_RESULTS}" ] && PUSH_RESULTS="false"
 
 KLOCWORK_BUILD=$(echo "${KLOCWORK_BUILD}" | tr '[:lower:]' '[:upper:]')
 KLOCWORK_BUILDS_FILE="kwbuilds"
@@ -55,7 +111,7 @@ KLOCWORK_KB_DIRECTORY="/u01/app/jenkins/documents/${RELEASE_ID}/${KLOCWORK_PROJE
 KLOCWORK_LOG="${WORKSPACE}/kwtables/build.log"
 
 # Build maintenance
-KW_MAX_BUILDS=20
+KW_MAX_BUILDS=10
 JOBS_NUM=""     # Specify the maximum number of parallel compilation and issue detection processes.
 
 echo "Fetch pattern exclusions: get_kw_exclude_patterns ${KLOCWORK_EXCLUDE_FILE}"
@@ -95,6 +151,11 @@ echo "################################################"
 echo
 
 [[ -z "${PACKAGES}" ]] && bail "list package [PACKAGES] cannot be empty!"
+
+# Dcheck if KW server is available
+KwServerAvailable
+KW_SERVER_STATUS=$?
+[[ "$KW_SERVER_STATUS" != "$KW_SERVER_AVAILABLE" ]] && bail "klocwork server is down!"
 
 header1 "List previous builds"
 echo "> kwadmin --url https://${KLOCWORK_SERVER} list-builds ${KLOCWORK_PROJECT} | tee ${KLOCWORK_BUILDS_FILE}"
@@ -264,11 +325,37 @@ pushd "${WORKSPACE}"
     # TODO: that information can be retrieved from the kwadmin info command family
 
     header2 "Start analysis"
-    echo "> kwbuildproject ${URL} --no-color --verbose ${JOBS_NUM} ${STRICT} ${REPLACE_PATH} ${USE_FBKB} ${TABLES} buildspec.out"
-    kwbuildproject ${URL} --no-color --verbose ${JOBS_NUM} ${STRICT} ${REPLACE_PATH} ${USE_FBKB} ${TABLES} buildspec.out
+    my_command="kwbuildproject ${URL} --no-color --verbose ${JOBS_NUM} ${STRICT} ${REPLACE_PATH} ${USE_FBKB} ${TABLES} buildspec.out"
+    my_command_increment="kwbuildproject --incremental ${URL} --no-color --verbose ${JOBS_NUM} ${STRICT} ${REPLACE_PATH} ${USE_FBKB} ${TABLES} buildspec.out"
+    echo "> $my_command"
+    ($my_command)
+    # for now stay with the PMT ticket solution... otherwise the incremental upload, uploads so less code...
     TMP_RET_CODE=$? #PMTJSD-69703
     echo "TMP_RET_CODE=${TMP_RET_CODE}"
     RET_CODE=0
+    # emeda script expects some strings, which may not be present, if a retry is necessary, so set a retry variable here and use it later...
+    BUILD_RETRY=false
+    if [[ $RET_CODE -ne 0 ]] && [[ "$KW_IGNORE_ANALYSIS_ISSUES" == "false" ]]; then
+        BUILD_RETRY=true
+        STATUS_RETRY=$RET_CODE
+        for i in $(seq "$KW_ANALYSIS_RETRY_NR");
+        do
+            echo "Failure detected on $KLOCWORK_PROJECT !!!"
+            sleep $KW_ANALYSIS_RETRY_SLEEP
+            echo "run $my_command_increment for the "$((i+1))" time"
+            ($my_command_increment)
+            STATUS_RETRY=$?
+            if [ $STATUS_RETRY -eq 0 ] ; then
+                echo "kwbuildproject repeated build succeeded. Keep going !"
+                break
+            fi
+        done
+        # for now:
+        if [ $STATUS_RETRY -ne 0 ] ; then
+            echo "Failure detected on $KLOCWORK_PROJECT, kwbuildproject status = $STATUS_RETRY, upload won't be done !"
+        fi
+        RET_CODE=$STATUS_RETRY
+    fi
     echo "RET_CODE=${RET_CODE}"
 
     if [ ${RET_CODE} -ne 0 ]; then
@@ -283,12 +370,14 @@ pushd "${WORKSPACE}"
             mkdir -pv "${WORKSPACE}/klocwork"
             rsync -armv --include="*/" --include="*.log" --exclude="*" "${WORKSPACE}/kwtables/" "${WORKSPACE}/klocwork/"
         fi
-        echo "Integration build analysis ended with errors, skipping Loading phase"
+        echo "Integration build analysis ended with errors, warning disabled skipping Loading phase"
         exit ${RET_CODE}
     fi
 
-    # Run Emenda_Parse_Error_Check
-    emenda_parse_error_check "${klocwork_version}"
+    # Run Emenda_Parse_Error_Check only if there where no retries above. Otherwise needed strings to parse may be missing...
+    if [ "$BUILD_RETRY" = false ]; then
+        emenda_parse_error_check "${klocwork_version}"
+    fi
 
     header1 "Promote Knowledge base"
     if [[ -e "kwtables/clef/generated.kb" ]]; then
@@ -329,30 +418,64 @@ pushd "${WORKSPACE}"
         echo "WARNING: generated.kb cannot be found"
     fi
 
+    header1 "Delete extra builds [${KW_MAX_BUILDS} max]"
+    kw_delete_max_builds ${KW_MAX_BUILDS}
+
     header1 "Load the klocwork tables"
-    echo "kwadmin --url https://${KLOCWORK_SERVER} load --name ${KLOCWORK_BUILD} ${KLOCWORK_PROJECT} kwtables --force"
-    kwadmin --verbose --url "https://${KLOCWORK_SERVER}" load --name "${KLOCWORK_BUILD}" "${KLOCWORK_PROJECT}" kwtables --force
+    my_command_load="""kwadmin --verbose --url "https://${KLOCWORK_SERVER}" load --name "${KLOCWORK_BUILD}" "${KLOCWORK_PROJECT}" kwtables --force"""
+    my_command_del="""kwadmin --url "https://${KLOCWORK_SERVER}" delete-build "${KLOCWORK_PROJECT}" "${KLOCWORK_BUILD}"  """
+    echo "> $my_command_load"
+    ($my_command_load)
     RET_CODE=$((RET_CODE + $?))
     echo "RET_CODE=${RET_CODE}"
 
     if [[ "${RET_CODE}" -gt 0 ]]; then
-        header2 "Load of build analysis ended with errors"
-        [ -f "${KLOCWORK_LOG}" ] && grep 'Exception' "${KLOCWORK_LOG}"
+        for i in $(seq $KW_UPLOAD_RETRY_NR);
+        do
+            echo "Failure detected, Klocwork upload status = $RET_CODE Delete build and retry in a few seconds... "$(($i+1))
+            sleep 30
+            echo "run $my_command_del"
+            ($my_command_del)
+            STATUS=$?
+            if [ $STATUS -eq 0 ] ; then
+                echo "Build $KLOCWORK_BUILD successfully deleted. We will try new upload."
+            else
+                echo "Build $KLOCWORK_BUILD was not successfully deleted, status = $STATUS. We will try new upload anyway."
+            fi
+            #wait one hour until server is OK
+            sleep $KW_UPLOAD_RETRY_SLEEP
+            echo "Upload again BUILD-version=$KLOCWORK_BUILD on project=$KLOCWORK_PROJECT"
+            echo "run $my_command_load"
+            ($my_command_load)
+            STATUS=$?
+            echo "End of repeated upload"
 
-        header2 "Errors found in kwloaddb"
-        if [[ -e kwtables/kwloaddb.log ]]; then
-          cat kwtables/kwloaddb.log
+            if [ $STATUS -eq 0 ] ; then
+                echo "kwadmin repeated load succeeded. Keep going !"
+                break
+            fi
+        done
+        RET_CODE=$STATUS
+        if [ $RET_CODE -gt 0 ]; then
+            header2 "Load of build analysis ended with errors"
+            [ -f "${KLOCWORK_LOG}" ] && grep 'Exception' "${KLOCWORK_LOG}"
 
-          mkdir -pv "${WORKSPACE}/klocwork"
-          cp -v "kwtables/kwloaddb.log" "${WORKSPACE}/klocwork/"
+            header2 "Errors found in kwloaddb"
+            if [[ -e kwtables/kwloaddb.log ]]; then
+            cat kwtables/kwloaddb.log
+
+            mkdir -pv "${WORKSPACE}/klocwork"
+            cp -v "kwtables/kwloaddb.log" "${WORKSPACE}/klocwork/"
+            fi
+            exit ${RET_CODE}
         fi
-        exit ${RET_CODE}
     fi
     header1 "Mark the build for not deletion"
     kw_update_build "${KLOCWORK_BUILD}" "${PUSH_RESULTS}"
 
-    header1 "Delete extra builds [${KW_MAX_BUILDS} max]"
-    kw_delete_max_builds ${KW_MAX_BUILDS}
+    kw_generate_build_taxonomy "${KLOCWORK_BUILD}"
+    baseline_name_lower=$(echo "${KLOCWORK_BUILD}" | tr '[:upper:]' '[:lower:]')
+    upload_artifacts "${WORKSPACE}" "${RELEASE_ID}" "${baseline_name_lower}/Test_Results" "kw_metrics.json"
 
 popd    # popd ${WORKSPACE}
 

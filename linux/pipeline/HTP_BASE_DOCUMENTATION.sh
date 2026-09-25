@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2020 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2020-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -22,10 +22,13 @@ BASELINE_NAME=${3}
 PREVIOUS_BASELINE=${4}
 PUSH_RESULTS=${5}
 BUILD_LOG_URL=${6}
-REFACTORING=${7}
+POINT_RELEASE=${7}
+FLAVOR=${8}
 
 echo "Import library .launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
+
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
 
 # Sanitize inputs
 JOB_NAME=$(basename "${WORKSPACE}" | cut -d@ -f1)
@@ -52,7 +55,8 @@ echo "PREVIOUS_BASELINE=${PREVIOUS_BASELINE}"
 echo "PUSH_RESULTS=${PUSH_RESULTS}"
 echo "BASELINE_API_DIR=${BASELINE_API_DIR}"
 echo "PREVIOUS_API_DIR=${PREVIOUS_API_DIR}"
-echo "REFACTORING=${REFACTORING}"
+echo "POINT_RELEASE=${POINT_RELEASE}"
+echo "FLAVOR=${FLAVOR}"
 
 header1 "Calculated values"
 echo "JOB_NAME=${JOB_NAME}"
@@ -82,8 +86,8 @@ fi
 
 BUILD_SCRIPT="${WORKSPACE}/.launchers/linux/build_documentation.sh"
 header1 "Creating api docs"
-echo "bash ${BUILD_SCRIPT} ${WORKSPACE} ${BASELINE_API_DIR} ${PREVIOUS_API_DIR} ${WORKSPACE} ${RELEASE_ID} ${BASELINE_NAME} ${PUSH_RESULTS} ${REFACTORING}"
-bash ${BUILD_SCRIPT} ${WORKSPACE} ${BASELINE_API_DIR} ${PREVIOUS_API_DIR} ${WORKSPACE} ${RELEASE_ID} ${BASELINE_NAME} ${PUSH_RESULTS} ${REFACTORING}
+echo "bash ${BUILD_SCRIPT} ${WORKSPACE} ${BASELINE_API_DIR} ${PREVIOUS_API_DIR} ${WORKSPACE} ${RELEASE_ID} ${BASELINE_NAME} ${PUSH_RESULTS} ${POINT_RELEASE} ${FLAVOR}"
+bash ${BUILD_SCRIPT} ${WORKSPACE} ${BASELINE_API_DIR} ${PREVIOUS_API_DIR} ${WORKSPACE} ${RELEASE_ID} ${BASELINE_NAME} ${PUSH_RESULTS} ${POINT_RELEASE} ${FLAVOR}
 RET_CODE=$?
 
 # Make it available to the document directory as build_documentation only makes it available to the http server
@@ -102,14 +106,13 @@ else
 fi
 
 header1 "Creating SDK"
-#TP-108242: disable sdk creation due to issues after migration to ubuntu18
-if false && [ "${RELEASE_ID}" != "otp-1.y" ] && [ "${RET_CODE}" -eq 0 ]; then
+if [ "${RELEASE_ID}" != "otp-1.y" ] && [ "${RET_CODE}" -eq 0 ]; then
     pushd ${WORKSPACE}
     mkdir -p "${BASELINE_BLD_SDK_DIR}" --verbose
 
     # TODO: add CAS_TARGET_HW so it can be build from scratch
-    echo "make sdk"
-    make sdk
+    echo "make sdk ${PROD_STR}"
+    make sdk ${PROD_STR}
     RET_CODE=$((RET_CODE + $?))
 
     SDK_TARBALLS=(sdk.tar.gz sdk-internal.tar.gz toolchain.tar.gz otp-host.tar.gz sdk_signed.tar.gz conti-signed-images.tar.gz)
@@ -138,8 +141,8 @@ if false; then
     mkdir -p "${BASELINE_BLD_PDK_DIR}" --verbose
 
     # TODO: check for other CAS_TARGET_HW
-    echo "make pdk CAS_TARGET_HW=mdm9x28"
-    make pdk CAS_TARGET_HW=mdm9x28
+    echo "make pdk ${PROD_STR} CAS_TARGET_HW=mdm9x28"
+    make pdk ${PROD_STR} CAS_TARGET_HW=mdm9x28
 
     RET_CODE=$?
 

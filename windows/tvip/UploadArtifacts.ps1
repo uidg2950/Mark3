@@ -12,7 +12,7 @@ Param
 
 
 [String] $RELEASE_ID = $RELEASE_ID.split('/')[0]
-[String] $SOURCE = "\\dpfs02p001.automotive-wan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\Documents\$($RELEASE_ID)\$($BASELINE_NAME)"
+[String] $SOURCE = "\\dpfs01p1.auto.contiwan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\Documents\$($RELEASE_ID)\$($BASELINE_NAME)"
 [String] $SCOPE = if($RELEASE_ID -in $InternalScope) { "Internal" } else { "Public" }              # Internal or public depending of the RELEASE_ID
 [String] $DESTINATION = "Z:\Project Documents\Releases\$($SCOPE)\$($RELEASE_ID)\$($BASELINE_NAME)"
 

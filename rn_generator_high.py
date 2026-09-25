@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # *****************************************************************************
 # *
-# * (c) 2016-2025 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -42,7 +42,6 @@ from datetime import datetime
 from itertools import groupby
 
 from cmlib.confluence import CONFLUENCE_URL
-from cmlib.confluence.util import get_page_id
 from cmlib.jira.query import Query
 from cmlib.jira.structures import jira_ticket
 from cmlib.jira.util import readTicket, customer_projects, jira_project, \
@@ -68,11 +67,7 @@ from cmlib.util.rn_utils import fix_baseline_in_list
 from cmlib.util.rn_utils import fetch_review_links
 from cmlib.util.rn_utils import update_ticket_baselines_reviews
 from cmlib.util.rn_utils import parse_ticket_reviews
-from cmlib.util.rn_utils import get_is_fermi
-from cmlib.util.rn_utils import get_gerrit_release_area
-from cmlib.util.rn_utils import get_platform_components
-from cmlib.util.rn_utils import generate_rows
-from cmlib.util.sanitize import sanitizeString, sanitizePath
+from cmlib.util.sanitize import sanitizeString,sanitizePath
 
 try:
     buidir = os.environ['BUIDIR']
@@ -81,26 +76,34 @@ try:
 except KeyError:
     raise BaseException("ERROR: environment not set")
 
-if len(sys.argv) > 8:
+if len(sys.argv) > 9:
     raise BaseException("ERROR: More parameters than expected were specified")
 
 # Command-line arguments
 otp_release_id = sys.argv[1]        # e.g. otp-1.y
+flavor = sys.argv[2]
+# set P make build parameter
+p_param = ''
+if flavor ==  'prod':
+    p_param = 'P=1'
+elif flavor == 'devel':
+    p_param = 'P=0'
+
 util.debug("Parameters: {}".format(len(sys.argv)))
-if len(sys.argv) > 7:
-    platform = sys.argv[2]              # e.g. High
-    otp_baseline = sys.argv[3]          # e.g. otp-1.22.0.0
+if len(sys.argv) > 8:
+    platform = sys.argv[3]              # e.g. High
+    otp_baseline = sys.argv[4]          # e.g. otp-1.22.0.0
                                         # or multiple separrated by comma
                                         # e.g. otp-1.25.0.0,otp-1.25.1.0
                                         # or otp-1.22 for Major (delta)
-    tvip_baseline = sys.argv[4]         # e.g. TVIP_V00.08.01
+    tvip_baseline = sys.argv[5]         # e.g. TVIP_V00.08.01
                                         # or multiple separated by comma
                                         # e.g. TVIP_V01.16.01,TVIP_V01.16.02
-    rel_baseline = sys.argv[5]          # e.g. TP_HIGH_V03.25.00
-    reqs_baseline = sys.argv[6]         # e.g. TP_RE_1610
-    otp_arch_baseline = sys.argv[7]     # e.g. OTP_ARC_1701
+    rel_baseline = sys.argv[6]          # e.g. TP_HIGH_V03.25.00
+    reqs_baseline = sys.argv[7]         # e.g. TP_RE_1610
+    otp_arch_baseline = sys.argv[8]     # e.g. OTP_ARC_1701
 else:
-    otp_baseline = sys.argv[2]          # e.g. otp-1.22.0.0
+    otp_baseline = sys.argv[3]          # e.g. otp-1.22.0.0
                                         # or multiple separrated by comma
                                         # e.g. otp-1.25.0.0,otp-1.25.1.0
                                         # or otp-1.22 for Major (delta)
@@ -114,7 +117,7 @@ else:
     if not os.path.exists(line_files_dir):
         raise FileNotFoundError('Directory not found: {}'.format(line_files_dir))
     versions_path = os.path.join(line_files_dir, line_versions_file)
-    with codecs.open(versions_path, encoding="utf-8") as versions_handler:
+    with open(versions_path)  as versions_handler:
         versions = versions_handler.read()
 
         for version_name in versions.splitlines():
@@ -141,9 +144,8 @@ else:
         TVIP_BASELINE={tvip}
         REL_NAME={rel}
         REQ_BASELINE={req}
-        OTP_ARCH_BASELINE={arch}""".format(platform=platform, otp=otp_baseline, tvip=tvip_baseline,
-                                           rel=rel_baseline, req=reqs_baseline,
-                                           arch=otp_arch_baseline))
+        OTP_ARCH_BASELINE={arch}""".format(platform=platform,otp=otp_baseline,tvip=tvip_baseline,rel=rel_baseline,
+        req=reqs_baseline,arch=otp_arch_baseline))
 #end else
 
 # Fixed name resources
@@ -156,10 +158,9 @@ release_name = "OTP"
 release_id = "TP_HIGH"
 new_line = '<br />'
 later_related_tag = '<b>Later Related: </b>'
-mature_level = [5, 7]
-not_mature_level = [0, 1, 2, 3, 4, 6]
-not_completed_level = [0, 1, 2, 3, 4, 5, 6]
-allowed_severities = ["Critical", "Major"]
+mature_level = [5,7]
+not_mature_level = [0,1,2,3,4,6]
+not_completed_level = [0,1,2,3,4,5,6]
 vuc_comp_name_ver = "Wind River Diab 5.9.6.1"
 app_comp_name_ver = "GCC 6.1.0"
 nad_comp_name_ver = "Hexagon 6.4.06 v55"
@@ -185,8 +186,7 @@ HW_SUPPLIER_COMMENTS_high = "Development board variants out there supported \
                              with 4KB page NAND with 512MB capacity."
 vuc_target_hw_01 = "GDCM F1K P2 \n TCU Baseboard V1 F1L"
 reqs_description = "Requirements baseline for {month} releases."
-reqs_version_sharepoint = "0.1"
-reqs_version_confluence = "v.1"
+reqs_version = "0.1"
 vuc_build_config_00 = "build.config"
 vuc_build_config_01 = "build_RH850.config (for RH850 F1L) or build_RH850_F1K.config (for RH850 F1K)"
 
@@ -202,23 +202,16 @@ test_variant = get_banner_gmr_variant(otp_release_id)
 
 build_base_dir = os.path.join(docdir, otp_release_id)
 
-is_fermi = get_is_fermi(platform)
-
-if not is_fermi:
-    PROJECT_NAME = "High Telematics Platform"
-else:
-    PROJECT_NAME = "Fermi Classic"
-
 #Verifying if it is a multiple otp release or not
 if len(otp_release_id.split(".")) == len(otp_baseline.split(".")) and otp_baseline.endswith("."):
-    #We have a major instead of a baseline
-    util.debug("Processing for Major baseline")
-    otp_baseline = get_baselines(build_base_dir, otp_baseline)
+   #We have a major instead of a baseline
+   util.debug("Processing for Major baseline")
+   otp_baseline = get_baselines(build_base_dir, otp_baseline)
 else:
-    util.debug("Splitting {}".format(otp_baseline))
-    otp_baseline = [x for x in otp_baseline.split(",") if x]
-    #Sort baselines by the "numeric" part
-    otp_baseline.sort(key=util.weight)
+   util.debug("Splitting {}".format(otp_baseline))
+   otp_baseline = [ x for x in otp_baseline.split(",") if x ]
+   #Sort baselines by the "numeric" part
+   otp_baseline.sort(key = util.weight)
 
 util.debug("OTP Baselines: {}".format(otp_baseline))
 last_baseline = otp_baseline[-1]
@@ -226,7 +219,7 @@ first_baseline = otp_baseline[0]
 
 #Verifying tvip baseline(s)
 util.debug("Splitting {}".format(tvip_baseline))
-tvip_baseline = [x for x in tvip_baseline.split(",") if x]
+tvip_baseline = [ x for x in tvip_baseline.split(",") if x ]
 tvip_baseline = sorted(tvip_baseline)
 util.debug("TVIP Baselines: {}".format(tvip_baseline))
 last_tvip_baseline = tvip_baseline[-1]
@@ -241,41 +234,32 @@ old_gerrit_url = util.old_gerrit_url
 old_gerrit_review_url = old_gerrit_url + r'/{c}/'.format(c='{}')
 collaborator_host = util.collaborator_host
 old_collaborator_host = util.old_collaborator_host
-collaborator_review_url = r'http://{host}/ui#review:id=3D{c}'.format(host=collaborator_host,
-                                                                     c='{}')
-old_collaborator_review_url = r'http://{host}/ui#review:id=3D{c}'.format(host=old_collaborator_host,
-                                                                         c='{}')
+collaborator_review_url = r'http://{host}/ui#review:id=3D{c}'.format(host=collaborator_host, c='{}')
+old_collaborator_review_url = r'http://{host}/ui#review:id=3D{c}'.format(host=old_collaborator_host, c='{}')
 sharepoint_base = 'https://continental.sharepoint.com/teams/ext_10001455/Project%20Documents'
 efs_href_base = '{base}/Releases/TP_SW-EFS-HW_list{plat}.xlsx'
 testing_href = '{base}/Releases/Public/{platform}/{year}/{release}'
 requirements_href = '{base}/Releases/Public/Requirements/{requirements_baseline}_Reqs_Summary.xlsx'
 reqs_confluence_href = r'{base}/display/TP/{requirements_baseline}+Summary'
-arch_confluence_href = r'{base}/display/TA/{arch_baseline}+Baseline+Summary'
+arch_confluence_href = r'{base}/display/TP/{arch_baseline}+Baseline+Summary'
 lte_nad_href = '{base}/Requirements/Modem/{document}'
-flashing_bell_href = r'{base}/display/TP/Flashing+procedure#Flashingprocedure-BELL/'
-flashing_bell_href += r'WATSONmanualflashingprocedure'
-flashing_high_href = '{base}/Releases/Process/Setup/OTP_SW_Flashing_procedure_manual.docx'
+flashing_bell_href = 'http://buic-scm.auto.contiwan.com/wiki/index.php/Beechnut_Boards#Flashing_instructions_.28ALL_Components.29'
+flashing_high_href = '{base}/Process/Setup/OTP_SW_Flashing_procedure_manual.docx'
 flashing_scrub_href = '{base}/Requirements/TP_Flash_Scrub_Software_Upgrade_Procedure.docx'
 flashing_tool_href = '{base}/display/TP/NAD+Flashing+Tool+-+NFT'
-flashing_rh850_f1l_href = '{base}/User_Manuals_Internal/TVIP/'
-flashing_rh850_f1l_href += 'TP_TVIP_Renesas_RH850F1L_Developers_Guide.docx'
-flashing_rh850_f1k_href = '{base}/User_Manuals_Internal/TVIP/'
-flashing_rh850_f1k_href += 'TP_TVIP_Renesas_RH850F1x_Developers_Guide.docx'
-sbl_pageid='773481900'
+flashing_rh850_f1l_href = '{base}/User_Manuals_Internal/TVIP/TP_TVIP_Renesas_RH850F1L_Developers_Guide.docx'
+flashing_rh850_f1k_href = '{base}/User_Manuals_Internal/TVIP/TP_TVIP_Renesas_RH850F1x_Developers_Guide.docx'
+sbl_info_href = r'{base}/pages/viewpage.action?pageId=3D10781804'
 sbl_info_text = 'TP SBL to load on each NAD HW variant/version'
 banner_gmr_base_dir = os.path.join(docdir, otp_release_id, last_baseline, \
-    'test_reports_*')
-otp_image_loc = r'\\{dfs_server}\TELEMATICS_PLATFORM\TEST_SW\{otp_release}\{c}-devel'
-otp_image_loc = otp_image_loc.format(dfs_server=dfs_server, otp_release=otp_release_id, c='{}')
-doxygen_url = r'{host}/sdk/{otp_release}/{c}/telematics{suf}/'.format(host=util.publish_url,
-                                                                      otp_release=otp_release_id,
-                                                                      c='{}', suf='{}')
+    'test_reports_APP/Sanity/TP_{}_APP{}_Sanity'.format(platform.upper(), test_variant))
+otp_image_loc = r'\\{dfs_server}\TELEMATICS_PLATFORM\TEST_SW\{otp_release}\{c}-devel'.format(dfs_server=dfs_server, otp_release=otp_release_id,c='{}')
+doxygen_url = r'{host}/sdk/{otp_release}/{c}/telematics{suf}/'.format(host=util.publish_url, otp_release=otp_release_id,c='{}',suf='{}')
 tvip_icd_href = '{base}/Releases/Public/TVIP/{tvip_vuc}_{suf}/{tvip_vuc}_{suf}_ICD.7Z'
-tvip_sp_href = '{base}/Releases/Public/{platform}/{year}/{release}'
 tvip_shell_command_00 = 'Shell.bat'
 tvip_shell_command_01 = 'Shell_rh850.bat (for RH850 F1L) or Shell_rh850_F1K.bat  (for RH850 F1K)'
-oss_packages_docname = 'Package Owners Groups'
-oss_packages_href = '{base}/display/TP/Package%2BOwners%2BGroups'
+oss_packages_docname= 'TP_SW_Module_List.xlsx'
+oss_packages_href = '{base}/Project%20Management/Planning/{oss_packages_docname}'
 external_documents_url = r'{shared_drive}\{otp_release}\{otp_baseline}\tp_external_doc.zip'.format(shared_drive=DOCDIR_WIN,otp_release=otp_release_id,otp_baseline='{}')
 modem_config_manager_href = r'{base}/x/oq1YB'
 modem_config_text = 'Modem configuration manager: automatic configuration activation'
@@ -288,19 +272,17 @@ syst_lim_otp_redbend_href = '{base}/browse/TP-36506'.format(base=jira_server)
 syst_lim_otp_redbend_text = "There is a limitation with redbend solution when the Update failed during " \
                       "install phase 1. Please refer to: {link}"
 syst_lim_otp_sw_updates_text = "Software updates of Modem only or Linux only are not supported. Please refer to: {link}"
-confluence_pageid_href = r'{base}/pages/viewpage.action?pageId=3D{pageid}'
-confluence_filesystemsize_title = 'File System Size ({release})'
-pubilc_interfaces_change_href = '{base}/display/TP/Public+Interface+Change+Notifications'
-pd_platform_changes_href = '{base}/display/TP/How+to+PD+take+Platform+changes'
-qpst_href = '{base}/display/TP/QPST'
 
 
 # Document sections
 section_9_1   = '<!-- CM_INSERT_POINT_SECTION_9.1 -->'
 section_9_2   = '<!-- CM_INSERT_POINT_SECTION_9.2 -->'
+section_9_3   = '<!-- CM_INSERT_POINT_SECTION_9.3 -->'
+section_9_4   = '<!-- CM_INSERT_POINT_SECTION_9.4 -->'
 section_10    = '<!-- CM_INSERT_POINT_SECTION_10 -->'
 section_11_tp = 'SECTION_11_TEMPLATE_START'
 section_11_1  = '<!-- CM_INSERT_POINT_SECTION_11.1 -->'
+section_11_2  = '<!-- CM_INSERT_POINT_SECTION_11.2 -->'
 section_12_1  = '<!-- CM_INSERT_POINT_SECTION_12.1 -->'
 section_12_2  = '<!-- CM_INSERT_POINT_SECTION_12.2 -->'
 section_12_3  = '<!-- CM_INSERT_POINT_SECTION_12.3 -->'
@@ -312,12 +294,13 @@ TEST_CONFIGURATIONS_TEXT = "For tested configurations please refer to: "
 
 # Flashing Tool
 if otp_release_id == "otp-1.y":
-    #Flashing Scrub tool
-    flash_tool_href = flashing_scrub_href.format(base=sharepoint_base)
-    FLASHING_TOOL = gen_anchord(flash_tool_href, 'Flash Scrub Software Upgrade')
-else:#Flashing Tool
-    flash_tool_href = flashing_tool_href.format(base=CONFLUENCE_URL)
-    FLASHING_TOOL = gen_anchord(flash_tool_href, 'Flashing Tool User Guide')
+   #Flashing Scrub tool
+   flash_tool_href = flashing_scrub_href.format(base=sharepoint_base)
+   FLASHING_TOOL = gen_anchord(flash_tool_href,'Flash Scrub Software Upgrade')
+else:
+   #Flashing Tool
+   flash_tool_href = flashing_tool_href.format(base=CONFLUENCE_URL)
+   FLASHING_TOOL = gen_anchord(flash_tool_href,'Flashing Tool User Guide')
 
 OTP_NAME = release_name
 OTP_RELEASE_ID = release_id
@@ -340,12 +323,11 @@ if month:
     yearmonth = int(reqs_baseline.split("_")[-1])
     if yearmonth >= 1705:
         reqs_confluence_href = reqs_confluence_href.format(base=CONFLUENCE_URL, requirements_baseline=reqs_baseline)
-        REQUIREMENTS_LINK = gen_anchord(reqs_confluence_href, '{} Summary'.format(reqs_baseline))
-        REQUIREMENTS_VERSION = reqs_version_confluence
+        REQUIREMENTS_LINK = gen_anchord(reqs_confluence_href,'{} Summary'.format(reqs_baseline))
     else:
         requirements_href = requirements_href.format(base=sharepoint_base, requirements_baseline=reqs_baseline)
         REQUIREMENTS_LINK = gen_anchord(requirements_href)
-        REQUIREMENTS_VERSION = reqs_version_sharepoint
+    REQUIREMENTS_VERSION = reqs_version
 else:
     util.debug("Invalid Requirements baseline: {}".format(reqs_baseline))
 
@@ -359,17 +341,10 @@ if month:
     OTP_ARCH_DESCRIPTION = arch_description.format(month=month)
     yearmonth = otp_arch_baseline.split("_")[-1]
     otp_arch_href = arch_confluence_href.format(base=CONFLUENCE_URL, arch_baseline=yearmonth)
-    OTP_ARCH_LINK = gen_anchord(otp_arch_href, '{} Baseline Summary'.format(yearmonth))
-    OTP_ARCH_VER = "v.1"
+    OTP_ARCH_LINK = gen_anchord(otp_arch_href,'{} Baseline Summary'.format(yearmonth))
+    OTP_ARCH_VER = yearmonth
 else:
     util.debug("Invalid OTP Architecture baseline: {}".format(otp_arch_baseline))
-
-#Customizable Tables
-platform_components = get_platform_components(platform)
-
-[COMPONENTS_ROWS_TEMPLATE, unsupported_functionalities] = generate_rows(platform_components)
-system_limitations = unsupported_functionalities.copy()
-integration_observations = unsupported_functionalities.copy()
 
 if platform == "BELL":
     OTP_TARGET = "M=3D1 bootstrap CAS_TARGET_HW=3Dmdm9x28 OTP_HOST_VERSION=3D{}"
@@ -377,30 +352,28 @@ if platform == "BELL":
     HW_SUPPLIER_COMMENTS = generate_hw_supplier_comments(HW_SUPPLIER_COMMENTS_9x28)
     HW_CONFIG_VUC_INFO = generate_vuc_info(vuc_target_hw_01)
     SECOND_REPO_SYNC = repo_sync_code
-    SECOND_MAKE = make_code.format(cas_target_hw="")
+    SECOND_MAKE = make_code.format(p_param=p_param, cas_target_hw="")
     LTE_NAD_DOC_NAME = LTE_NAD_DOC_NAME_BELL
     LTE_NAD_DOC_VERSION = LTE_NAD_DOC_VERSION_BELL
     lte_nad_href = lte_nad_href.format(base=sharepoint_base,document=LTE_NAD_DOC_NAME_BELL)
     efs_href = efs_href_base.format(base=sharepoint_base, plat='_Bell')
-    flashing_href = flashing_bell_href.format(base=CONFLUENCE_URL)
+    flashing_href = flashing_bell_href
     FLASHING_PROCEDURE = gen_anchord(flashing_href,'Flashing Instructions')
-    SBL_INFO = generate_sbl_info(gen_anchord(confluence_pageid_href.format(base=CONFLUENCE_URL,
-                                                                           pageid=sbl_pageid),
-                                              sbl_info_text))
+    SBL_INFO = generate_sbl_info(gen_anchord(sbl_info_href.format(base=CONFLUENCE_URL), sbl_info_text))
     MODEM_CONFIGURATION_MANAGER = generate_modem_config_manager(gen_anchord(modem_config_manager_href.format(base=CONFLUENCE_URL), modem_config_text))
     PDP_PROFILES = generate_pdp_profiles(gen_anchord(pdp_profiles_href.format(base=CONFLUENCE_URL), pdp_profiles_text))
     otp_sys_lim_sw_loading_link = gen_anchord(syst_lim_otp_sw_loading_href.format(base=CONFLUENCE_URL))
     otp_sys_lim_rdb_link = gen_anchord(syst_lim_otp_redbend_href)
-    system_limitations['OTP'] = syst_lim_otp_sw_loading_text.format(link=otp_sys_lim_sw_loading_link) + '<br>' + syst_lim_otp_redbend_text.format(link=otp_sys_lim_rdb_link)
+    OTP_SYSTEM_LIMITATION = syst_lim_otp_sw_loading_text.format(link=otp_sys_lim_sw_loading_link) + '<br>' + syst_lim_otp_redbend_text.format(link=otp_sys_lim_rdb_link)
     AT_GMR_FORMAT = html.escape('"<QC Metabuild ID>", "<Boot Ver>", "<Apps Ver>", "<Modem SW Ver>", "<xQCN Ver>", \
                                 "<Conti custom config Ver>", "<OEM Ver>", "<Carrier config Ver>"', quote=True)
     FLASH_IMAGES_FROM_OTP = generate_images_from_otp("Please refer to the Flashing Procedure Manual for more details \
                             about the steps to be used on this process:", FLASHING_PROCEDURE)
     HW_CONFIG_BOARD_LAST_ROW = "no"
     SW_CONFIG_EFS_LAST_ROW = "no"
-    SW_CONFIG_COMPILERS_INFO = generate_sw_config_row("VuC", vuc_comp_name_ver,vuc_comp_vendor)
-    SW_CONFIG_COMPILERS_INFO += generate_sw_config_row("APP", app_comp_name_ver,app_comp_vendor)
-    SW_CONFIG_COMPILERS_INFO += generate_sw_config_row("NAD", nad_comp_name_ver,nad_comp_vendor, "yes")
+    SW_CONFIG_COMPILERS_INFO = generate_sw_config_row("VuC",vuc_comp_name_ver,vuc_comp_vendor)
+    SW_CONFIG_COMPILERS_INFO += generate_sw_config_row("APP",app_comp_name_ver,app_comp_vendor)
+    SW_CONFIG_COMPILERS_INFO += generate_sw_config_row("NAD",nad_comp_name_ver,nad_comp_vendor,"yes")
     #last row in the table
     TVIP_FLASHING = tvip_flashing_rh850.format(anchord="See: {}, {}".format(gen_anchord(flashing_rh850_f1l_href.format(base=sharepoint_base)),gen_anchord(flashing_rh850_f1k_href.format(base=sharepoint_base))))
 elif platform == "WATSON":
@@ -409,7 +382,7 @@ elif platform == "WATSON":
     HW_SUPPLIER_COMMENTS = generate_hw_supplier_comments(HW_SUPPLIER_COMMENTS_9x50)
     HW_CONFIG_VUC_INFO = generate_vuc_info(vuc_target_hw_01)
     SECOND_REPO_SYNC = repo_sync_code
-    SECOND_MAKE = make_code.format(cas_target_hw="")
+    SECOND_MAKE = make_code.format(p_param=p_param, cas_target_hw="")
     LTE_NAD_DOC_NAME = LTE_NAD_DOC_NAME_WATSON
     LTE_NAD_DOC_VERSION = LTE_NAD_DOC_VERSION_WATSON
     lte_nad_href = lte_nad_href.format(base=sharepoint_base,document=LTE_NAD_DOC_NAME_WATSON)
@@ -417,14 +390,12 @@ elif platform == "WATSON":
     otp_sys_lim_sw_updates_link = gen_anchord(syst_lim_otp_sw_updates_href.format(base=jira_server))
     otp_sys_lim_rdb_link = gen_anchord(syst_lim_otp_redbend_href)
     otp_sys_lim_sw_loading_link = gen_anchord(syst_lim_otp_sw_loading_href.format(base=CONFLUENCE_URL))
-    flashing_href = flashing_bell_href.format(base=CONFLUENCE_URL)
+    flashing_href = flashing_bell_href
     FLASHING_PROCEDURE = gen_anchord(flashing_href,'Flashing Instructions')
-    SBL_INFO = generate_sbl_info(gen_anchord(confluence_pageid_href.format(base=CONFLUENCE_URL,
-                                                                           pageid=sbl_pageid),
-                                             sbl_info_text))
+    SBL_INFO = generate_sbl_info(gen_anchord(sbl_info_href.format(base=CONFLUENCE_URL), sbl_info_text))
     MODEM_CONFIGURATION_MANAGER = ""
     PDP_PROFILES = ""
-    system_limitations['OTP'] = syst_lim_otp_sw_loading_text.format(link=otp_sys_lim_sw_loading_link) + '<br>' + syst_lim_otp_redbend_text.format(link=otp_sys_lim_rdb_link) + '<br>' + syst_lim_otp_sw_updates_text.format(link=otp_sys_lim_sw_updates_link)
+    OTP_SYSTEM_LIMITATION = syst_lim_otp_sw_loading_text.format(link=otp_sys_lim_sw_loading_link) + '<br>' + syst_lim_otp_redbend_text.format(link=otp_sys_lim_rdb_link) + '<br>' + syst_lim_otp_sw_updates_text.format(link=otp_sys_lim_sw_updates_link)
 
     AT_GMR_FORMAT = html.escape('"<QC Metabuild ID>", "<Boot Ver>", "<Apps Ver>", "<Modem SW Ver>", "<xQCN Ver>", \
                                 "<Conti custom config Ver>", "<OEM Ver>", "<Carrier config Ver>"', quote=True)
@@ -446,11 +417,11 @@ else:
     lte_nad_href = lte_nad_href.format(base=sharepoint_base,document=LTE_NAD_DOC_NAME_HIGH)
     efs_href = efs_href_base.format(base=sharepoint_base, plat='')
     flashing_href = flashing_high_href.format(base=sharepoint_base)
-    FLASHING_PROCEDURE = gen_anchord(flashing_href, 'Flashing Procedures Document')
+    FLASHING_PROCEDURE = gen_anchord(flashing_href,'Flashing Procedures Document')
     SBL_INFO = ""
     MODEM_CONFIGURATION_MANAGER = ""
     PDP_PROFILES = ""
-    system_limitations['OTP'] = ""
+    OTP_SYSTEM_LIMITATION = ""
     AT_GMR_FORMAT = html.escape('"<Qualcomm Metabuild ID>", "<Boot version>", "<RPM version>", "<LPASS version>", "<Apps version>", \
                      "<Modem FW version>", "<Modem SW version>", "<EFS version>", "<MCFG SW version>", "<OEM version>"', quote=True)
     FLASH_IMAGES_FROM_OTP = generate_images_from_otp("Please follow the instruction in section 7 of release-notes from OTP package")
@@ -480,7 +451,7 @@ for baseline in otp_baseline:
     build_files_dir = os.path.join(docdir, otp_release_id, baseline)
     change_log_path = os.path.join(build_files_dir, git_change_log_file)
     if not os.path.exists(build_files_dir):
-        util.warning('Build not found: {}. Skipping!'.format(build_files_dir))
+       util.warning('Build not found: {}. Skipping!'.format(build_files_dir))
 
     else:
         LINUX_KERNEL_VERSION = "-"
@@ -583,7 +554,7 @@ for baseline in otp_baseline:
         API_HAL_VERSION={api_hal}
         API_FW_VERSION={api_fw}""".format(modem=MODEM_VERSION_NAME, qcom=QCOM_VERSION_BASE, otp=OTP_VERSION, kv=LINUX_KERNEL_VERSION, host=OTP_HOST_VERSION, rel=PREV_REL_DATE,hal=OTP_HAL_VERSION,fwk=OTP_FRAMEWORK_VERSION,api_hal=API_HAL_VERSION,api_fw=API_FW_VERSION,tcv=OTP_TOOLCHAIN_VERSION))
 
-        util.header("PARSING ALL INCLUDED CHANGES FROM aumovio.com for {}".format(OTP_VERSION))
+        util.header("PARSING ALL INCLUDED CHANGES FROM continental-corporation.com for {}".format(OTP_VERSION))
         change_doc_list = parse_change_log(change_log_path, OTP_VERSION)
 
         for a_change in change_doc_list:
@@ -595,8 +566,7 @@ for baseline in otp_baseline:
 
             util.debug("Processing for {} in pkg:{}-".format(ticket_name,ticket_pkg))
             # TODO: change 'in' for a RegEx
-            if ("conti" in a_change[5].lower() or "aumovio" in a_change[5].lower()
-                or ticket_name[-1]): # not the best filter but works right no
+            if "conti" in a_change[5].lower() or ticket_name[-1]: # not the best filter but works right no
                 if len(ticket_name) > 1:
                     for single_ticket in ticket_name:
                         aTicket = ChangeLogTicket(single_ticket)
@@ -634,7 +604,6 @@ LAST_MODEM_VERSION_NAME = MODEM_VERSION_NAME
 LAST_MODEM_VERSION_NUMBER = MODEM_VERSION_NUMBER
 LAST_HOST_VERSION = OTP_HOST_VERSION
 HOST_VERSION_NUMBER = OTP_HOST_VERSION.split("-")[-1]
-OTP_TOOLCHAIN_VERSION_NAME = OTP_TOOLCHAIN_VERSION.split("otp-")[1]
 LAST_OTP_HAL_VERSION = OTP_HAL_VERSION
 LAST_OTP_HAL_VERSION_NUMBER = OTP_HAL_VERSION_NUMBER
 LAST_OTP_FRAMEWORK_VERSION = OTP_FRAMEWORK_VERSION
@@ -667,9 +636,7 @@ if 'hal' in util.get_components(otp_release_id):
     doxygen_hal_url = doxygen_url.format(LAST_OTP_VERSION,'_hal')
     DOXYGEN_LINK += ', {}'.format(gen_anchord(doxygen_hal_url,doxygen_hal_url))
 
-#Storage Location
 OTP_IMAGE_LOCATION = gen_anchord(otp_image_loc.format(LAST_OTP_VERSION))
-OTP_RELEASE_AREA = get_gerrit_release_area(LAST_OTP_VERSION)
 
 util.debug("PREV_REL_DATE: {}".format(PREV_REL_DATE))
 if PREV_REL_DATE == "-":
@@ -700,8 +667,7 @@ for baseline in tvip_baseline:
             #tvip from git
             git_tvip = True
             change_log_path = os.path.join(tvip_files_dir, git_change_log_file)
-            mystring = "PARSING ALL INCLUDED CHANGES FROM aumovio.com for {}"
-            util.header(mystring.format(TVIP_VUC_VERSION_NAME))
+            util.header("PARSING ALL INCLUDED CHANGES FROM continental-corporation.com for {}".format(TVIP_VUC_VERSION_NAME))
             try:
                 tvip_change_doc_list = parse_change_log(change_log_path, TVIP_VUC_VERSION_NAME)
                 for a_change in tvip_change_doc_list:
@@ -711,8 +677,7 @@ for baseline in tvip_baseline:
                     ticket_name = re.split('[\s]+', ticket_name)
 
                     # TODO: change 'in' for a RegEx
-                    if ("conti" in a_change[5].lower() or "aumovio" in a_change[5].lower()
-                        or ticket_name[-1]): # not the best filter but works right no
+                    if "conti" in a_change[5].lower() or ticket_name[-1]: # not the best filter but works right no
                         if len(ticket_name) > 1:
                             for single_ticket in ticket_name:
                                 aTicket = ChangeLogTicket(single_ticket)
@@ -754,10 +719,9 @@ otp_host_versions = []
 for baseline in host_versions:
     build_files_dir = os.path.join(docdir, host_release_id, baseline)
     if not os.path.exists(build_files_dir):
-        raise FileNotFoundError('Host directory not found: {}'.format(build_files_dir))
+       raise FileNotFoundError('Host directory not found: {}'.format(build_files_dir))
     change_log_path = os.path.join(build_files_dir, git_change_log_file)
-    mystring = "PARSING ALL INCLUDED CHANGES FROM aumovio.com for {}"
-    util.header(mystring.format(baseline))
+    util.header("PARSING ALL INCLUDED CHANGES FROM continental-corporation.com for {}".format(baseline))
     try:
         host_change_doc_list = parse_change_log(change_log_path, baseline)
         for a_change in host_change_doc_list:
@@ -767,8 +731,7 @@ for baseline in host_versions:
             ticket_name = re.split('[\s]+', ticket_name)
 
             # TODO: change 'in' for a RegEx
-            if ("conti" in a_change[5].lower() or "aumovio" in a_change[5].lower()
-                or ticket_name[-1]): # not the best filter but works right now
+            if "conti" in a_change[5].lower() or ticket_name[-1]: # not the best filter but works right now
                 if len(ticket_name) > 1:
                     for single_ticket in ticket_name:
                         aTicket = ChangeLogTicket(single_ticket)
@@ -811,6 +774,7 @@ all_included_enablerstories = []
 remaining_cr = []
 new_defect = []
 all_remaining_defects = []   # not only those created after the previous release
+all_merged_defects = []  # Defects merged/to be merged
 all_customer_problem = []   # Holds all the customer ticket currently open
 solved_customer_ticket = []  # Contains all those customer Epics/Defects 'solved'
 ongoing_customer_problem = []  # Contains all those tickets worked release
@@ -899,8 +863,8 @@ for one_ticket in reversed(conti_change_doc_list):
                 temp_change.set_free_string_c(int_into)
                 for fsc in temp_change.get_free_string_c():
                     util.debug(fsc)
-                responsible_organization = temp_change.get_responsible_organization()
-                if responsible_organization == "Telematics Platform":
+                responsible_project = temp_change.get_responsible_project()
+                if responsible_project == "Telematics Platform":
                     util.debug("Appending Jira ticket {}".format(temp_change))
                     all_tickets.append(temp_change)
                 else:
@@ -1099,18 +1063,18 @@ for defect in jira_querier.get_remaining_tickets(variant,aOtpRelease=otp_release
     defect_head = defect.get_summary().lower()
     creation_date = defect.get_creation_date_struct()
     defect_number = defect.get_display()
-    defect_severity = defect.get_severity()
 
-    if defect_severity in allowed_severities:
-        for otp_filter in otp_baseline:
-            if (previous_release_date < creation_date) or (otp_filter in defect_head):
-                if defect_number not in [pr.get_display() for pr in new_defect]:
-                    new_defect.append(defect)
-                    util.debug("Appending new Defects {}:{}".format(defect_number,defect_head))
+    for otp_filter in otp_baseline:
+        if (previous_release_date < creation_date) or (otp_filter in defect_head):
+            if defect_number not in [pr.get_display() for pr in new_defect]:
+                new_defect.append(defect)
+                util.debug("Appending new Defects {}:{}".format(defect_number,defect_head))
+    if defect.get_status().lower() == "verifying":
+        all_merged_defects.append(defect)
+        util.debug("Appending merged Defect {}:{}".format(defect_number,defect_head))
+    else:
         all_remaining_defects.append(defect)
         util.debug("Appending open Defect {}:{}".format(defect_number,defect_head))
-    else:
-        util.debug("Ignoring {} as Severity is {}...".format(defect_number, defect_severity))
 
 
 util.header2('Getting all Resolved Customer Epic/Defect')
@@ -1141,7 +1105,7 @@ util.header2('Getting all Open Customer Epic/Defect')
 for customer_ticket in jira_querier.get_customer_tickets(otp_release_id,aVariant=variant):
     status_lower = customer_ticket.get_status().lower()
     if status_lower not in closed_state and status_lower not in epic_closed_state:
-        if status_lower in ["in progress"]:
+        if status_lower in ["working"]:
             if customer_ticket not in ongoing_customer_problem:
                 ongoing_customer_problem.append(customer_ticket)
                 util.debug("Appending Ongoing Customer {}".format(customer_ticket.get_display()))
@@ -1159,7 +1123,7 @@ for a_ticket in all_tickets:
     request_type = a_ticket.get_request_type()
     if "Epic" in request_type:
         all_included_epic.append(a_ticket)
-    elif "Problem Report" in request_type:
+    elif "Defect" in request_type:
         all_included_defects.append(a_ticket)
     elif "Sub-task" in request_type:
         all_included_subtasks.append(a_ticket)
@@ -1288,26 +1252,36 @@ template_doc = sanitizePath(template_doc)
 HTP_rn = tp_rn_doc(template_doc, rel_baseline)
 
 #locating gmr_file and banner file
-banner_path = util.find_path(banner_gmr_base_dir, "banner.txt")
-gmr_path = util.find_path(banner_gmr_base_dir, "gmr.txt", ignore_case=True)
-if banner_path:
-    banner_line = util.read_file(banner_path)
-else:
-    banner_line = '&lt;Not available&gt;'
-if gmr_path:
-    gmr_line = util.read_file(gmr_path).replace('\n', '')
-else:
-    gmr_line = '&lt;Not available&gt;'
+gmr_line = ''
+banner_line = ''
+if os.path.exists(banner_gmr_base_dir):
+   banner_gmr_dirs = os.listdir(banner_gmr_base_dir)
+   banner_gmr_dirs = sorted(banner_gmr_dirs)
+   gmr_file = os.path.join(banner_gmr_base_dir,banner_gmr_dirs[-1],'gmr.txt')
+   banner_file = os.path.join(banner_gmr_base_dir,banner_gmr_dirs[-1],'banner.txt')
 
-TVIP_BAN_TEXT = "Banner TVIP:"
-#Same directory for Bell banner and banner_vuc
-vuc_banner_path = util.find_path(banner_gmr_base_dir, "banner_vuc.txt")
-if vuc_banner_path:
-    TVIP_BANNER = util.read_file(vuc_banner_path)
+   gmr_line = ''
+   if os.path.isfile(gmr_file):
+       util.debug('Reading {}'.format(gmr_file))
+       with open(gmr_file, 'r') as gmr_text:
+           gmr_line = gmr_text.read().replace('\n', '')
+   else:
+       util.debug('{} not found!'.format(gmr_file))
+       gmr_line = '&lt;Not available&gt;'
+   banner_line = ''
+   if os.path.isfile(banner_file):
+       util.debug('Reading {}'.format(banner_file))
+       with open(banner_file, 'r') as banner_text:
+           banner_line = banner_text.read()
+   else:
+       util.debug('{} not found!'.format(banner_file))
+       banner_line = '&lt;Not available&gt;'
 else:
-    TVIP_BANNER = '&lt;Not available&gt;'
+   util.debug('Banner/gmr Directory not found: {}'.format(banner_gmr_base_dir))
+   gmr_line = '&lt;Not available&gt;'
+   banner_line = '&lt;Not available&gt;'
 
-stabilities_list = ['sop', '2.50.2', '2.64.1', '2.69.0', 'hmc']
+stabilities_list = ['sop', '2.50.2', '2.64.1', '2.69.0']
 matching = [item for item in stabilities_list if item in otp_release_id]
 if matching:
     rel_baseline_base = rel_baseline
@@ -1319,25 +1293,15 @@ else:
 sharepoint_platform = get_sharepoint_platform(otp_release_id)
 testing_href = testing_href.format(base=sharepoint_base, platform=sharepoint_platform, \
     year=CURRENT_YEAR, release=rel_baseline_base)
-TESTING_SHAREPOINT = gen_anchord(testing_href, rel_baseline_base)
-
-#The year to the path was added here mostly as a "placeholder"
-#as the path of the TVIP's location changed to also include
-#the year where it was created
-TVIP_SHAREPOINT = tvip_sp_href.format(base=sharepoint_base, platform=tvip_repository, \
-    year=CURRENT_YEAR, release=TVIP_SCCD)
+TESTING_SHAREPOINT = gen_anchord(testing_href, 'Testing Report in SharePoint: ' + rel_baseline_base)
 
 OTP_TARGET = OTP_TARGET.format(LAST_HOST_VERSION)
-oss_packages_href = oss_packages_href.format(base=CONFLUENCE_URL)
-OSS_PACKAGE_LINK = gen_anchord(oss_packages_href, oss_packages_docname)
+oss_packages_href = oss_packages_href.format(base=sharepoint_base, oss_packages_docname=oss_packages_docname)
+OSS_PACKAGE_LINK = gen_anchord(oss_packages_href)
 
 util.header2('Section 2.2: Identification')
 HTP_rn.remove_fw_baseline_text()
 HTP_rn.remove_framework_component_row()
-
-util.header2('Section 3: Documentation Baseline')
-if is_fermi:
-    HTP_rn.remove_lte_nad_row_text()
 
 util.header2('Section 4.1: API Changes')
 if not API_HAL_VERSION == "-":
@@ -1354,26 +1318,6 @@ else:
 if API_HAL_VERSION_CODE + API_FW_VERSION_CODE:
     API_FW_VERSION_CODE += api_version_separator
 
-PUBLIC_INTERFACES_CHANGE = gen_anchord(pubilc_interfaces_change_href.format(base=CONFLUENCE_URL),
-                                       "Public Interface Change Notifications")
-
-util.header2('Section 6: Installation')
-ubuntu_migration_page_id = "1345159890"
-qdart_qrct_page_id = "1345185162"
-if not is_fermi:
-    UBUNTU_VERSION = ubuntu16_text
-else:
-    ubuntu_migration_href =confluence_pageid_href.format(base = CONFLUENCE_URL,
-                                                         pageid = ubuntu_migration_page_id)
-    ubuntu_migration_link = gen_anchord(ubuntu_migration_href, 'Ubuntu 18 Migration')
-    UBUNTU_VERSION = ubuntu18_text.format(line=OTP_VERSION.split(".")[0],
-                                          link=ubuntu_migration_link)
-PD_PLATFORM_CHANGES = gen_anchord(pd_platform_changes_href.format(base=CONFLUENCE_URL),
-                                  'How to PD take Platform changes')
-QPST_LINK = gen_anchord(qpst_href.format(base=CONFLUENCE_URL),'QPST')
-qdart_qrct_href = confluence_pageid_href.format(base=CONFLUENCE_URL, pageid=qdart_qrct_page_id)
-QDART_QRCT_LINK = gen_anchord(qdart_qrct_href, 'QDART & QRCT')
-
 util.header2('Section 9.6: External Documents')
 if otp_release_id in util.external_documents_releases:
     ext_doc_link = external_documents_url.format(LAST_OTP_VERSION)
@@ -1384,22 +1328,8 @@ else:
     util.debug("Release {} not suitable for External Documens: Removing section!".format(otp_release_id))
     HTP_rn.remove_external_documents()
 
-UNSUPPORTED_FUNCTIONALITIES_ROWS = fill_row_content(COMPONENTS_ROWS_TEMPLATE,
-                                                    platform_components,
-                                                    unsupported_functionalities)
-SYSTEM_LIMITATION_ROWS = fill_row_content(COMPONENTS_ROWS_TEMPLATE,
-                                          platform_components,
-                                          system_limitations)
-INTEGRATION_OBSERVATIONS_ROWS = fill_row_content(COMPONENTS_ROWS_TEMPLATE,
-                                                 platform_components,
-                                                 integration_observations)
-
-CM_TOOLS_VERSION_TABLE = generate_tools_version_table(cm_tools_version)
-UT_TOOLS_VERSION_TABLE = generate_tools_version_table(ut_tools_version)
-
 tvips = [ a['version'] for a in tvip_versions ]
 util.debug("TVIP Versions: {}".format(tvips))
-HTP_rn.update_tokens("TITLE.PROJECT_NAME", PROJECT_NAME)
 HTP_rn.update_tokens("TITLE.GMR_STRING", gmr_line)
 HTP_rn.update_tokens("TITLE.BANNER_STRING", banner_line)
 HTP_rn.update_tokens("TITLE.RELEASE_NAME", rel_baseline_base)
@@ -1424,7 +1354,7 @@ HTP_rn.update_tokens("TITLE.EFS_VERSION_ANCHOR", EFS_VERSION_ANCHOR)
 HTP_rn.update_tokens("TITLE.TEST_CONFIGURATIONS_TEXT", TEST_CONFIGURATIONS_TEXT)
 HTP_rn.update_tokens("TITLE.TVIP_VERSION_NAME", TVIP_VERSION_NAME)
 HTP_rn.update_tokens("TITLE.TVIP_VERSIONS_NAME", ', '.join(tvips))
-HTP_rn.update_tokens("TITLE.TVIP_DIR_NAME", TVIP_SHAREPOINT)
+HTP_rn.update_tokens("TITLE.TVIP_DIR_NAME", TVIP_SCCD)
 HTP_rn.update_tokens("TITLE.TVIP_VERSION_NUMBER", TVIP_VERSION_NUMBER)
 HTP_rn.update_tokens("TITLE.TVIP_FLASHING", TVIP_FLASHING)
 HTP_rn.update_tokens("TITLE.REQUIREMENTS_LINK", REQUIREMENTS_LINK)
@@ -1448,7 +1378,6 @@ HTP_rn.update_tokens("TITLE.SW_CONFIG_COMPILERS_INFO", SW_CONFIG_COMPILERS_INFO)
 HTP_rn.update_tokens("TITLE.AT_GMR_FORMAT", AT_GMR_FORMAT)
 HTP_rn.update_tokens("TITLE.FLASH_IMAGES_FROM_OTP", FLASH_IMAGES_FROM_OTP)
 HTP_rn.update_tokens("TITLE.OTP_IMAGE_LOCATION", OTP_IMAGE_LOCATION)
-HTP_rn.update_tokens("URL.OTP_RELEASE_AREA", OTP_RELEASE_AREA)
 HTP_rn.update_tokens("TITLE.DOXYGEN_LABEL", DOXYGEN_LABEL)
 HTP_rn.update_tokens("TITLE.DOXYGEN_LINK", DOXYGEN_LINK)
 HTP_rn.update_tokens("TITLE.TVIP_ICD_RH850_LABEL", TVIP_ICD_RH850_LABEL)
@@ -1465,28 +1394,17 @@ HTP_rn.update_tokens("TITLE.VARIANT", variant)
 HTP_rn.update_tokens("TITLE.DEFECTS_DISCLAIMER", DEFECTS_DISCLAIMER)
 HTP_rn.update_tokens("TITLE.API_HAL_VERSION_CODE", API_HAL_VERSION_CODE)
 HTP_rn.update_tokens("TITLE.API_FW_VERSION_CODE", API_FW_VERSION_CODE)
-HTP_rn.update_tokens("URL.PUBLIC_INTERFACES_CHANGE", PUBLIC_INTERFACES_CHANGE)
 HTP_rn.update_tokens("TITLE.OTP_NAME", OTP_NAME)
 HTP_rn.update_tokens("TITLE.OTP_REPO_NAME", OTP_REPO_NAME)
 HTP_rn.update_tokens("TITLE.INSERT_TBD", TBD_SECTIONS)
 HTP_rn.update_tokens("TITLE.TESTING_NAD", UNSUPPORTED_SECTIONS)
 HTP_rn.update_tokens("TITLE.TESTING_TVIP", UNSUPPORTED_SECTIONS)
 HTP_rn.update_tokens("TITLE.OTP_RELEASE_ID", OTP_NAME)
-HTP_rn.update_tokens("TITLE.OTP_TOOLCHAIN_VERSION", OTP_TOOLCHAIN_VERSION_NAME)
+HTP_rn.update_tokens("TITLE.OTP_TOOLCHAIN_VERSION", OTP_TOOLCHAIN_VERSION)
 HTP_rn.update_tokens("TITLE.LINUX_KERNEL_VERSION", LINUX_KERNEL_VERSION)
 HTP_rn.update_tokens("TITLE.MODEM_CONFIGURATION_MANAGER", MODEM_CONFIGURATION_MANAGER)
 HTP_rn.update_tokens("TITLE.PDP_PROFILES", PDP_PROFILES)
-HTP_rn.update_tokens("TITLE.TVIP_BAN_TEXT", TVIP_BAN_TEXT)
-HTP_rn.update_tokens("TITLE.TVIP_BANNER", TVIP_BANNER)
-HTP_rn.update_tokens("TABLE.UNSUPPORTED_FUNCIONALITY_ROWS", UNSUPPORTED_FUNCTIONALITIES_ROWS)
-HTP_rn.update_tokens("TABLE.SYSTEM_LIMITATIONS_ROWS", SYSTEM_LIMITATION_ROWS)
-HTP_rn.update_tokens("TABLE.INTEGRATION_OBSERVATIONS_ROWS", INTEGRATION_OBSERVATIONS_ROWS)
-HTP_rn.update_tokens("TABLE.CM_TOOLS_VERSION_TABLE", CM_TOOLS_VERSION_TABLE)
-HTP_rn.update_tokens("TABLE.UT_TOOLS_VERSION_TABLE", UT_TOOLS_VERSION_TABLE)
-HTP_rn.update_tokens("TEXT.UBUNTU_VERSION", UBUNTU_VERSION)
-HTP_rn.update_tokens("URL.PD_PLATFORM_CHANGES", PD_PLATFORM_CHANGES)
-HTP_rn.update_tokens("URL.QPST_LINK", QPST_LINK)
-HTP_rn.update_tokens("URL.QDART_QRCT", QDART_QRCT_LINK)
+HTP_rn.update_tokens("TITLE.OTP_SYSTEM_LIMITATION", OTP_SYSTEM_LIMITATION)
 
 util.header2('Filtering unwanted projects from all sets')
 all_customer_problem = list(filter(filter_db, all_customer_problem))
@@ -1505,6 +1423,9 @@ for ticket in all_included_defects:
 util.debug(included_tickets)
 all_remaining_defects = [ change for change in all_remaining_defects if change.get_display().strip() not in included_tickets ]
 
+util.header2('Filtering Solved Defects from Merged Defects')
+all_merged_defects = [ change for change in all_merged_defects if change.get_display().strip() not in included_tickets ]
+
 
 util.header2('Section 6.1: Build Info')
 HTP_rn.remove_framework_build_text()
@@ -1517,27 +1438,38 @@ included_story_ids = [ x.get_display() for x in all_included_stories ]
 included_enablerstory_ids = [ x.get_display() for x in all_included_enablerstories ]
 included_defect_ids = [ x.get_display() for x in all_included_defects ]
 
-util.header2('Section 9.4: Sub-tasks Implemented in This Release. Just for log and debug purposes')
+util.header2('Section 9.4: Sub-tasks Implemented in This Release')
 all_included_subtasks = sorted(all_included_subtasks, key=lambda change: sort_free_string_c(change))
 for key, group in groupby(all_included_subtasks, key=lambda change: sort_free_string_c(change)):
+    length = 0
     for task in sorted(group, key=lambda jira_ticket: jira_ticket.get_status()):
         task_id = task.get_display()
         task_head = task.get_summary()
         task_status = task.get_status()
         task_baseline = ','.join(sorted(task.get_free_string_c(),reverse=True))
         task_review_link = task.get_review_link() if task.get_review_link() else util.VOID
+        util.debug("Processing Sub-task_review_link: " + task_review_link)
+        task_review = parse_ticket_reviews(task_review_link)
+
+        task_review = '&lt;void&gt;' if task_review == util.VOID else task_review
 
         if task_status.lower() != 'rejected':
-            task_text = "{id}: \"{head}\"; {status}; {review}; {baseline}".format(id=task_id,
-                head=task_head, status=task_status, review=task_review_link,
-                baseline=task_baseline)
-            util.debug(task_text)
+            row_color = None if task_status.lower() in closed_state else 'red'
+            included_task_row = HTP_rn.get_included_txt(task_id, task_head, task_status, task_review, task_baseline, row_color, section = 'Subtask')
+            HTP_rn.insert_text(included_task_row, section_9_4)
+            length += 1
         else:
             util.debug("{} ommited becasue of {}".format(task_id, task_status))
 
-util.header2('Section 9.3: Stories Implemented in This Release. Just for log and debug purposes.')
+    if length:
+        division = '{} [{}]'.format(key, length)
+        HTP_rn.insert_text(HTP_rn.get_division(section_9_4, division), section_9_4)
+
+
+util.header2('Section 9.3: Stories Implemented in This Release')
 all_included_stories = sorted(all_included_stories, key=lambda change: sort_free_string_c(change))
 for key, group in groupby(all_included_stories, key=lambda change: sort_free_string_c(change)):
+    length = 0
     for story in sorted(group, key=lambda jira_ticket: jira_ticket.get_status()):
         story_id = story.get_display()
         story_head = story.get_summary()
@@ -1558,13 +1490,23 @@ for key, group in groupby(all_included_stories, key=lambda change: sort_free_str
                 util.debug("New baselines: {}".format(story_baseline))
         #End Story may not be implemented directly
 
+        util.debug("Processing story_review_link: " + story_review_link)
+        story_review = parse_ticket_reviews(story_review_link)
+
+        story_review = '&lt;void&gt;' if story_review == util.VOID else story_review
+
         if story_status.lower() != 'rejected':
-            story_text = "{id}: \"{head}\"; {status}; {review}; {baseline}".format(id=story_id,
-                head=story_head, status=story_status, review=story_review_link,
-                baseline=story_baseline)
-            util.debug(story_text)
+            row_color = None if story_status.lower() in closed_state else 'red'
+            included_story_row = HTP_rn.get_included_txt(story_id, story_head, story_status, story_review, story_baseline, row_color, section = 'Story')
+            HTP_rn.insert_text(included_story_row, section_9_3)
+            length += 1
         else:
             util.debug("{} ommited because of {}".format(story_id, story_status))
+
+    if length:
+        division = '{} [{}]'.format(key, length)
+        HTP_rn.insert_text(HTP_rn.get_division(section_9_3, division), section_9_3)
+
 
 util.header2('Section 9.2: Defects Corrected in This Release')
 all_included_defects = sorted(all_included_defects)
@@ -1574,7 +1516,7 @@ for key, group in groupby(all_included_defects, key=lambda change: change.get_se
     for defect in sorted(group, key=lambda s_change: s_change.get_status(), reverse=True):
         defect_id = defect.get_display()
         defect_head = defect.get_summary()
-        defect_status = defect.get_status() if defect.iResponsible_organization == 'Telematics Platform' else "{} <br> ({})".format(defect.get_status(), defect.iResponsible_organization)
+        defect_status = defect.get_status() if defect.iResponsible_project == 'Telematics Platform' else "{} <br> ({})".format(defect.get_status(), defect.iResponsible_project)
         defect_severity = str(defect.get_severity())
         defect_baseline = ','.join(sorted(defect.get_free_string_c(),reverse=True))
 
@@ -1602,7 +1544,7 @@ for key, group in groupby(all_included_defects, key=lambda change: change.get_se
         defect_review = '&lt;void&gt;' if defect_review == util.VOID else defect_review
 
         if defect_status != 'rejected':
-            row_color = None if defect.get_status().lower() in closed_state or defect.get_status().lower() == 'in progress' else 'red'
+            row_color = None if defect.get_status().lower() in closed_state or defect.get_status().lower() == 'working' else 'red'
             included_row = HTP_rn.get_included_txt(defect_id, defect_head, defect_status, defect_review, defect_baseline, row_color, severity = defect_severity, section = 'Defect')
             HTP_rn.insert_text(included_row, section_9_2)
             length += 1
@@ -1621,10 +1563,10 @@ for key, group in groupby(all_included_epic, key=lambda change: sort_free_string
     for epic in sorted(group, key=lambda sub_change: sub_change.get_status()):
         epic_id = epic.get_display()
         epic_head = epic.get_summary()
-        if epic.iResponsible_organization == 'Telematics Platform':
+        if epic.iResponsible_project == 'Telematics Platform':
             epic_status = epic.get_status()
         else:
-            epic_status = "{} <br> ({})".format(epic.get_status(), epic.iResponsible_organization)
+            epic_status = "{} <br> ({})".format(epic.get_status(), epic.iResponsible_project)
         epic_baseline = ','.join(sorted(epic.get_free_string_c(),reverse=True))
         cr_ftr_str = epic.get_review_link()
         if not cr_ftr_str:
@@ -1700,13 +1642,16 @@ for key, group in groupby(all_remaining_defects, key=lambda jira_ticket: jira_ti
         defect_summary = defect.get_summary()
         defect_status = defect.get_status()
         defect_severity = str(defect.get_severity())
+        if defect.get_fix_versions():
+            defect_fix_versions = ','.join(defect.get_fix_versions())
+        else:
+            defect_fix_versions = ""
         if defect.get_affects_versions():
             defect_affects_versions = ','.join(defect.get_affects_versions())
         else:
             defect_affects_versions = ""
 
-        critical_row = HTP_rn.get_open_defect_txt(defect_id, defect_summary, defect_status,
-                                                  defect_severity, defect_affects_versions)
+        critical_row = HTP_rn.get_open_defect_txt(defect_id, defect_summary, defect_status, defect_severity, defect_fix_versions, defect_affects_versions)
         HTP_rn.insert_text(critical_row, section_11_1)
         length += 1
 
@@ -1714,22 +1659,55 @@ for key, group in groupby(all_remaining_defects, key=lambda jira_ticket: jira_ti
         division = '{} [{}]'.format(key, length)
         HTP_rn.insert_text(HTP_rn.get_division(section_11_tp, division), section_11_1)
 
+util.header2('Section 11.2: Defect Merged but not tested')
+all_merged_defects = sorted(all_merged_defects)
+otp_release_base = otp_release_id.split(".")[0]
+tvip_base = first_tvip_baseline.split(".")[0]
+for key, group in groupby(all_merged_defects, key=lambda jira_ticket: jira_ticket.get_severity()):
+    length = 0
+    for defect in sorted(group, key=lambda jira_ticket: jira_ticket.get_status()):
+        defect_id = defect.get_display()
+        defect_summary = defect.get_summary()
+        defect_status = defect.get_status()
+        defect_severity = str(defect.get_severity())
+        if defect.get_fix_versions():
+            defect_fix_versions = ','.join(defect.get_fix_versions())
+        else:
+            defect_fix_versions = ""
+        if defect.get_affects_versions():
+            defect_affects_versions = ','.join(defect.get_affects_versions())
+        else:
+            defect_affects_versions = ""
+
+        defect_baselines = defect.get_free_string_c()
+        if defect_baselines:
+            for baseline in defect_baselines:
+                util.debug("Processing {} for {}".format(defect_id, baseline))
+                if otp_release_base in baseline:
+                    if baseline < first_baseline:
+                        defect_id = '*' + defect_id if not defect_id.startswith("*") else defect_id
+                if tvip_base in baseline:
+                    if baseline < first_tvip_baseline:
+                        defect_id = '*' + defect_id if not defect_id.startswith("*") else defect_id
+
+
+        critical_row = HTP_rn.get_open_defect_txt(defect_id, defect_summary, defect_status, defect_severity, defect_fix_versions, defect_affects_versions)
+        HTP_rn.insert_text(critical_row, section_11_2)
+        length += 1
+
+    if length:
+        division = '{} [{}]'.format(key, length)
+        HTP_rn.insert_text(HTP_rn.get_division(section_11_tp, division), section_11_2)
+
+
 util.header2('Section 12: Customer Epic/Defect Status')
 
 util.header3('Section 12.1: Resolved Customer Epic/Defect')
-new_solved_customer_ticket = []
-for customer in solved_customer_ticket:
-    customer.determine_customer(jira_project)
-    util.debug(customer.get_display() + " " + customer.get_customer())
-    new_solved_customer_ticket.append(customer)
-solved_customer_ticket = sorted(new_solved_customer_ticket, key=lambda jira_ticket: jira_ticket.get_customer())
-#util.debug("After sorting...")
-#for customer in solved_customer_ticket:
-#    util.debug("Sorted: " +customer.get_display() + " " + customer.get_customer())
+solved_customer_ticket = sorted(solved_customer_ticket, key=lambda jira_ticket: jira_ticket.get_customer())
 for key, group in groupby(solved_customer_ticket, key=lambda jira_ticket: jira_ticket.get_customer()):
     length = 0
 
-    for epic in sorted(group, key=lambda jira_ticket: jira_ticket.get_status()):
+    for epic in sorted(group):
         epic_id = epic.get_display()
         epic_summary = epic.get_summary() #+ new_line
         epic_status = epic.get_status()
@@ -1744,12 +1722,10 @@ for key, group in groupby(solved_customer_ticket, key=lambda jira_ticket: jira_t
         HTP_rn.insert_text(HTP_rn.get_division(section_12_1,division), section_12_1)
 
 util.header3('Section 12.2: Ongoing Customer CR/Defect')
-new_ongoing_customer_problem = []
 for customer in ongoing_customer_problem:
     customer.determine_customer(jira_project)
     util.debug(customer.get_display() + " " + customer.get_customer())
-    new_ongoing_customer_problem.append(customer)
-ongoing_customer_problem = sorted(new_ongoing_customer_problem, key=lambda jira_ticket: jira_ticket.get_customer())
+ongoing_customer_problem = sorted(ongoing_customer_problem, key=lambda jira_ticket: jira_ticket.get_customer())
 #util.debug("After sorting...")
 #for customer in ongoing_customer_problem:
 #    util.debug("Sorted: " +customer.get_display() + " " + customer.get_customer())
@@ -1769,17 +1745,15 @@ for key, group in groupby(ongoing_customer_problem, key=lambda jira_ticket: jira
         HTP_rn.insert_text(HTP_rn.get_division(section_12_2, division), section_12_2)
 
 util.header3('Section 12.3: Open Customer Epic/Defect')
-new_all_customer_problem = []
 for customer in all_customer_problem:
     customer.determine_customer(jira_project)
-    new_all_customer_problem.append(customer)
-all_customer_problem = sorted(new_all_customer_problem, key=lambda jira_ticket: jira_ticket.get_customer())
+all_customer_problem = sorted(all_customer_problem, key=lambda jira_ticket: jira_ticket.get_customer())
 #util.debug("After sorting...")
 #for customer in all_customer_problem:
 #    util.debug("Sorted: " +customer.get_display() + " " + customer.get_customer())
 for key, group in groupby(all_customer_problem, key=lambda jira_ticket: jira_ticket.get_customer()):
     length = 0
-    for epic in sorted(group, key=lambda jira_ticket: jira_ticket.get_status()):
+    for epic in sorted(group):
         epic_id = epic.get_display()
         epic_summary = epic.get_summary()
         epic_status = epic.get_status()
@@ -1797,27 +1771,6 @@ for kpi in kpi_list:
     print(kpi)
     kpi_row = HTP_rn.get_kpi_txt(kpi)
     HTP_rn.insert_text(kpi_row, section_13)
-
-#APP Metrics
-otp_filesystem_title = confluence_filesystemsize_title.format(release = otp_release_id)
-util.debug('Looking for page: {}'.format(otp_filesystem_title))
-page_id = get_page_id(title=otp_filesystem_title)
-if page_id:
-    otp_filesystemsize_href = confluence_pageid_href.format(base = CONFLUENCE_URL, pageid = page_id)
-    FILESYSTEMSIZELINK = gen_anchord(otp_filesystemsize_href, otp_filesystem_title.replace('+',' '))
-else:
-    FILESYSTEMSIZELINK = '{} not found'.format(otp_filesystem_title)
-    util.debug('No metrics page found for {}'.format(otp_filesystem_title))
-
-HTP_rn.update_tokens("TITLE.FILESYSTEMSIZELINK", FILESYSTEMSIZELINK)
-
-util.header2('Section 15: Workarounds')
-if not is_fermi:
-    util.debug('Not a FERMI line, leaving workarounds')
-    HTP_rn.remove_workarounds_dash()
-else:
-    util.debug('Removing workarounds...')
-    HTP_rn.remove_workarounds_text()
 
 util.header2('Section 16.3: Middleware Documentation')
 HTP_rn.remove_middleware_docu_text()

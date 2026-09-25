@@ -2,7 +2,7 @@
 """
 # ******************************************************************************
 # *
-# * (c) 2013-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2013-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -26,7 +26,7 @@ from urllib.parse import urlparse
 
 from cmlib.confluence import CONFLUENCE_HOST, CONFLUENCE_CONTENT_API_URL, CONFLUENCE_USER_API_URL
 from cmlib.confluence import ConfluenceAlreadyExistException, PageNotFoundException
-from cmlib.confluence import CONFLUENCE_API_SEARCH_URL, from_json, CONFLUENCE_SPACE_DEFAULT
+from cmlib.confluence import CONFLUENCE_API_SEARCH_URL, from_json
 from cmlib.util import util
 from cmlib.util.util import remove_proxy, load_properties
 
@@ -264,10 +264,10 @@ class Query:
 
         return self.send_get(url, values)
 
-    def search(self, space=CONFLUENCE_SPACE_DEFAULT, content=None, title=None, limit=25, url=None):
+    def search(self, space="TP", content=None, title=None, limit=25, url=None):
         """
 
-        :param space:   Defined in CONFLUENCE_SPACE_DEFAULT
+        :param space:   TP by default
         :param content: page, comment, attachment
         :param title:   Do an exact search of the name
         :param limit:   Number of results to return
@@ -287,17 +287,10 @@ class Query:
         # Final url = query + behavior
         url = '/'.join([url, "?cql={}".format(query)])
 
-        try:
-            result = self.send_get(url, values)
-        except urllib.error.HTTPError as http_error:
-            print("Error: when searching for {}:{}".format(url, values))
-            print(http_error)
-            result = None
-
-        return result
+        return self.send_get(url, values)
 
     # Manipulating content
-    def create_child_page(self, title, ancestor_id, value, space=CONFLUENCE_SPACE_DEFAULT, url=None):
+    def create_child_page(self, title, ancestor_id, value, space="TP", url=None):
         """curl -u admin:admin -X POST -H 'Content-Type: application/json' -d'{"type":"page","title":"new page", "space":{"key":"TST"},"body":{"storage":{"value":"<p>This is <br/> a new page</p>","representation": "storage"}}}' http://localhost:8080/confluence/rest/api/content/ | python -mjson.tool
 
         :param title:
@@ -336,7 +329,7 @@ class Query:
         # Go to sleep 5 seconds so the cache can be refreshed
         time.sleep(5)
 
-    def update_page(self, page_id, title, value, version, space=CONFLUENCE_SPACE_DEFAULT, url=None):
+    def update_page(self, page_id, title, value, version, space="TP", url=None):
         """ For an existing page update its storage contents """
         page_id = str(page_id)
         url = self.base_url if not url else url

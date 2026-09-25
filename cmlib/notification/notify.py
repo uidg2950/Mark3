@@ -41,7 +41,7 @@ class Notification:
                                                  self._port,
                                                  util.email_defaults['endpoint'])
         self._server = server if server else default_server
-        self._domain = 'aumovio.com' if aDomain is None else ''
+        self._domain = 'continental-corporation.com' if aDomain is None else ''
         self._encoding = 'utf-8' if aEncoding is None else aEncoding
         self._sender_name = sanitize.sanitizeString(sender_name)
         self._sender_email = sanitize.sanitizeEmail(sender_email, self._domain)

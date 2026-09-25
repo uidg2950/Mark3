@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # *****************************************************************************
 # *
-# *   (c) 2016 Continental Automotive Systems, Inc., all rights reserved
+# *   (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY
 # *   Any reproduction of this material without written consent from
@@ -23,9 +23,9 @@ exec > >(tee $LOGFILE);
 # ----------------------------------------------------------- #
 # All output from commands in this block sent to file $LOGFILE.
 echo "START: $(basename $0) $(date)"
-if [ "$#" -lt 2 ] || [ "$#" -gt 4 ]; then
+if [ "$#" -lt 2 ] || [ "$#" -gt 5 ]; then
     echo "Illegal number of parameters"
-    echo "USAGE: `basename $0` <BASELINE_NAME> <SUFFIX> [BUILD_FLAG]"
+    echo "USAGE: `basename $0` <BASELINE_NAME> <SUFFIX> [BUILD_FLAG] [PROD_STR]"
     exit 1
 fi
 
@@ -34,6 +34,8 @@ WORKSPACE=$1
 BASELINE_NAME=$2
 SUFFIX=$3
 BUILD_FLAG=$4
+PROD_STR=$5
+[ "$PROD_STR" ] || PROD_STR="devel"
 
 RET_CODE=0
 
@@ -62,8 +64,8 @@ if [[ ! -e "${BANNER_FILE}" ]]; then
         fi
     done
 
-    echo "make ${package}"
-    make ${package}
+    echo "make ${package} ${PROD_STR}"
+    make ${package} ${PROD_STR}
 
     BANNER_FILE=$(find ${WORKSPACE}/${release_dir} -name make_banner -print -quit)
     [[ ! -e "${BANNER_FILE}" ]] && bail "Banner file cannot be found at ${WORKSPACE}/${release_dir}"
@@ -84,16 +86,26 @@ header1 "update banner ${NEW_BANNER}"
 echo "sed -i \"s/${PREVIOUS_BANNER}/${NEW_BANNER}/g\" ${BANNER_FILE}"
 sed -i "s/${PREVIOUS_BANNER}/${NEW_BANNER}/g" ${BANNER_FILE}
 
-echo "sed -i -E s@[0-9]{2,4}\ (Continental)@${NEW_DATE}\ \1@g ${BANNER_FILE}"
-sed -i -E "s@[0-9]{2,4}\ (Continental)@${NEW_DATE}\ \1@g" ${BANNER_FILE}
+echo "sed -i -E s@[0-9]{2,4}\ (Aumovio)@${NEW_DATE}\ \1@g ${BANNER_FILE}"
+sed -i -E "s@[0-9]{2,4}\ (Aumovio)@${NEW_DATE}\ \1@g" ${BANNER_FILE}
 
 header1 "RESULT BANNER"
 echo "grep -i ${NEW_BANNER} ${BANNER_FILE}"
 grep -i "${NEW_BANNER}" ${BANNER_FILE}
 
+# also create a banner in 'tst' partition
+# search if 'tst' directory exists in release dir...
+TEST_DIR=$(find ${WORKSPACE}/${release_dir} -name tst -type d -print -quit)
+if [[ "$TEST_DIR" != "" ]]; then
+    header1 "Saving Baseline name for tst partition version..."
+    echo "$BASELINE_NAME" > "$TEST_DIR/.version"
+else
+    echo "'tst' partition does not exist! Cannot create tst version file!"
+fi
+
 if [ "${BUILD_FLAG}" == "true" ]; then
     header1 "MAKE IMAGE"
-    make image
+    make image ${PROD_STR}
     RET_CODE=$((${RET_CODE} + $?))
 fi
 

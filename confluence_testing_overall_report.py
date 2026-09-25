@@ -20,7 +20,7 @@ import sys
 
 from datetime import datetime
 
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.documents.testing_overall_report import TestingReportDocument
 from cmlib.testing.metric import TestResultMetric
 from cmlib.testing.report import Report
@@ -89,9 +89,10 @@ def main():
     # Confluence connection
     #
     util.header2('Writing to confluence')
+    parent_page = 'Testing Daily Reports'
     page_name = 'Smoke and Sanity' if acceptance else 'Domain Testing'
     page_name = '{} (Releases)'.format(page_name) if only_release else page_name
-    write_artifactory(page_name, html_content,)
+    write_confluence(page_name, html_content, parent_page)
 
 
 if __name__ == '__main__':

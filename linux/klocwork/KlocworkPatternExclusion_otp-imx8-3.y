@@ -18,25 +18,3 @@
 **/test/**
 **/tst/**
 *generated*
-# [conti-flash-scrub]
-**/flash_scrub_config.cpp
-# [conti-health-monitor]
-**/ActionPlugin.cpp
-**/ActionThread.cpp
-**/HealthMonitorCfg.cpp
-**/HealthMonitorMain.cpp
-**/HealthMonitorService.cpp
-**/MonitoringPlugin.cpp
-**/ProcCpuMemMonitoring.cpp
-**/RamMonitoring.cpp
-**/RebootNode.cpp
-**/LogProcStats.cpp
-**/OutputSet.cpp
-**/OutputBase.cpp
-**/OutputBinaryFile.cpp
-**/OutputTextFile.cpp
-**/PeriodicTrigger.cpp
-**/DeserializeBinaryLogProcStats.cpp
-**/FsSpaceMonitoring.cpp
-# [conti-v2x-apps]
-**/Apps_data.c

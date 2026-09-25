@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2018-2021 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2018-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -27,22 +27,25 @@ export WORKSPACE=${1}
 export PROJECT=${2}
 export BASELINE_NAME=${3}
 export CAS_TARGET_HW=${4}
-export UPDATE_BANNER=${5}
-export BUILD_RPM=${6}
-export BUILD_CLOBBER=${7}
-export PUSH_RESULTS=${8}
-export BUILD_NUMBER=${9}
-export RELEASE_ID=${10}
-export OTP_PROJECT=${11}
-export OTP_VERSION=${12}
-export PRODUCT_VERSION=${13}
+export FLAVOR=${5}
+export UPDATE_BANNER=${6}
+export BUILD_RPM=${7}
+export BUILD_CLOBBER=${8}
+export PUSH_RESULTS=${9}
+export BUILD_NUMBER=${10}
+export RELEASE_ID=${11}
+export OTP_PROJECT=${12}
+export OTP_VERSION=${13}
+export PRODUCT_VERSION=${14}
 
 echo "Import external libraries"
 source "${WORKSPACE}/.launchers/linux/base.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/modem.lib"
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 13 ]; then
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
+if [ "$#" -lt 7 ] || [ "$#" -gt 14 ]; then
     bail "Illegal number of parameters: $#"
 fi
 
@@ -335,11 +338,11 @@ popd
 
 header2 "CLOBBER WORK AREA"
 if [ "${BUILD_CLOBBER}" == "false" ]; then
-    echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make clean CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 else
-    echo "make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
     RET_CODE=$((RET_CODE + $?))
     [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to make clobber"
 fi
@@ -349,7 +352,7 @@ if [ -d "${LINUX_DIR}" ]; then
     pushd ${LINUX_DIR}
         LINUX_VERSION=$(git describe --tags --always --dirty 2>/dev/null)
         echo "LINUX_VERSION=${LINUX_VERSION}"
-        LINUX_KERNEL_VERSION=$(make -s kernelversion)
+        LINUX_KERNEL_VERSION=$(make ${PROD_STR} -s kernelversion)
         echo "LINUX_KERNEL_VERSION=${LINUX_KERNEL_VERSION}"
     popd
 fi
@@ -364,8 +367,8 @@ RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to get a manifest file"
 
 header2 "make pull and compile latest"
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-make CAS_TARGET_HW=${CAS_TARGET_HW}
+echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to compile"
 
@@ -406,16 +409,16 @@ fi
 # If conti-fs was nos built we won't have the correct timestamp
 if [ "${UPDATE_BANNER}" == "true" ]; then
     header2 "Update banner"
-    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false"
-    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false
+    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}"
+    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}
     RET_CODE=$((RET_CODE + $?))
 fi
 
 # Create images
 if [[ ! "${PROJECT}" =~ otp-toolchain ]]; then
     header2 "MAKE image"
-    echo "make image"
-    make image
+    echo "make image ${PROD_STR}"
+    make image ${PROD_STR}
     RET_CODE=$((RET_CODE + $?))
 fi
 [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to 'make image'"
@@ -424,7 +427,7 @@ fi
 # version will be detected and cause warning during compilation and run
 # time.
 header2 "Check for multiple kernel presence"
-check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW}
+check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW} ${FLAVOR}
 RET_CODE=$((RET_CODE + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to multiple kernel failure"
 

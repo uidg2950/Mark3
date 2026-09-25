@@ -2,7 +2,7 @@
 """
 # ******************************************************************************
 # *
-# * (c) 2013-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2013-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -17,7 +17,7 @@
 """
 import sys
 
-from cmlib.confluence.manifest_matrix.util import write_artifactory, map_project_to_release
+from cmlib.confluence.manifest_matrix.util import write_confluence, map_project_to_release
 from cmlib.confluence.util import calculate_master_deviations, download_manifests, generate_html
 from cmlib.confluence.util import get_jenkins_jobs, get_remote_live_branches, submit_single_manifest
 from cmlib.django import BULK_PROJECTS_DB_URL
@@ -47,21 +47,20 @@ def write_results(master_projects, jobs_config, manifest_dic, hooked_projects):
     master_jobs_projects_subset = {k: v for k, v in master_projects.items() if k == 'master'}
     html_content = generate_html(master_jobs_projects_subset, confluence_page_title)
 
+    util.header2('Writing to confluence')
     # Now comes the interesting part: generating a map for all projects with their enabled releases
     project_association = map_project_to_release(jobs_config, manifest_dic)
+    write_confluence(confluence_page_title, html_content, jenkins_job_projects=project_association)
+
+    util.header2('BULK Upload')
+    with DjangoQuery(url=BULK_PROJECTS_DB_URL) as query:
+        query.send_post(data=project_association, cls=JobConfigProjectEncoder)
 
     util.header2('Submit new manifest changes to gerrit')
     for branch, jenkins_hook_project in hooked_projects.items():
         # Here the product of master_job_projects needs to be linked against the jenkins definition
         jenkins_hook_project.projects = master_projects[branch].projects
         submit_single_manifest(jenkins_hook_project)
-
-    util.header2('BULK Upload')
-    with DjangoQuery(url=BULK_PROJECTS_DB_URL) as query:
-        query.send_post(data=project_association, cls=JobConfigProjectEncoder)
-
-    util.header2('Writing to confluence')
-    write_artifactory(confluence_page_title, html_content)
 
 
 def main():
@@ -85,8 +84,7 @@ def main():
     # Main execution
     util.header('Get Jenkins Jobs projects')
     # This calculates the entry points for our hooks
-    get_jenkins_jobs(hooked_projects, master_projects, deviations, master_releases,
-                     search_pattern=jenkins_master_job_name)
+    get_jenkins_jobs(hooked_projects, master_projects, deviations, master_releases, search_pattern=jenkins_master_job_name)
 
     # These are the sources which will feed the entry points
     get_jenkins_jobs(jobs_config, jobs_projects, deviations, enabled_releases)
@@ -102,8 +100,7 @@ def main():
 
     util.header2('Calculate deviations')
     branches = get_remote_live_branches(branches, enabled_releases)
-    calculate_master_deviations(branches, sub_manifests, manifest_dic,
-                                master_projects, covered, deviations)
+    calculate_master_deviations(branches, sub_manifests, manifest_dic, master_projects, covered, deviations)
 
     util.header('Write results')
     write_results(master_projects, jobs_config, manifest_dic, hooked_projects)

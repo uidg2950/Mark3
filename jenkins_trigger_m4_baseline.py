@@ -33,7 +33,6 @@ from cmlib.django import verify_m4_tag_db
 
 def main():
     """main function"""
-    product_line = 'IMXM4'
     previous_days = 0
     job = "XL_BLD"  # Jenkins Job
     parameters = ""
@@ -46,7 +45,7 @@ def main():
     while parameters == "" and previous_days != 7:
         previous_days = previous_days + 1
         tag_date = date_of_last_tag(tag_date)
-        tvip_label = "refs/tags/" + verify_m4_tag_db.VerifyM4tag(line, tag_date, product_line).get_tag()
+        tvip_label = "refs/tags/" + verify_m4_tag_db.VerifyM4tag(line, tag_date).get_tag()
         for tag_information in list_tags.__reversed__():
             if tvip_label == tag_information["ref"]:
                 old_tag = tag_information['ref'].replace("refs/tags/", "")

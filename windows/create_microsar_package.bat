@@ -1,7 +1,7 @@
 ECHO OFF
 REM  ******************************************************************************
 REM  *
-REM  * (c) 2019 - 2025 Continental Automotive Systems, Inc., all rights reserved
+REM  * (c) 2019 Continental Automotive Systems, Inc., all rights reserved
 REM  *
 REM  * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 REM  * Any reproduction of this material without written consent from
@@ -19,10 +19,8 @@ SET RELEASE_ID=%2
 SET BASELINE_NAME=%3
 SET CI_JOB=%4
 SET SAVE_PACKAGE_TO=%5
-SET PROJECT_LOCAL_PATH=%6
-SET MEMORY_TYPE=%7
 
-SET SHARED_DRIVE=dpfs02p001.automotive-wan.com\didt6639
+SET SHARED_DRIVE=dpfs01p1.auto.contiwan.com\didt6639
 SET TELEMATICS_DIR=\\%SHARED_DRIVE%\TELEMATICS_PLATFORM
 
 D:
@@ -30,18 +28,9 @@ FOR /F "DELIMS=/ TOKENS=1,2" %%i IN ("%RELEASE_ID%") DO (SET RELEASE_ID=%%i)
 REM TRAILING SLASH IS DUE TO ROBOCOPY
 SET STAGE_BLD_DIR=\\%SHARED_DRIVE%\TELEMATICS_PLATFORM\Jenkins\builds\%HOSTNAME%\%JOB_NAME%
 SET STAGE_DOC_DIR=\\%SHARED_DRIVE%\TELEMATICS_PLATFORM\Jenkins\documents\%RELEASE_ID%\%BASELINE_NAME%
+SET BUILD_FILE=%BASELINE_NAME%.7z
 SET TELEMATICS_TVIP_DIR=%TELEMATICS_DIR%\TEST_SW\TVIP
 SET PACKAGE_TOOL=C:\Program Files\7-Zip\7z.exe
-
-IF "%MEMORY_TYPE%" == "default" (
-    :: default workflow ("conti-tvip-microsar" repo located in the root of %WORKSPACE%)
-    SET BUILD_FILE=%BASELINE_NAME%.7z
-    SET PROJECT_SRC=%WORKSPACE%\_macronix\%BASELINE_NAME%
-) ELSE (
-    :: workflow for any other %MEMORY_TYPE% value ("conti-tvip-microsar" repo synced into it's own sub-folder)
-    SET BUILD_FILE=%BASELINE_NAME%_%MEMORY_TYPE%.7z
-    SET PROJECT_SRC=%WORKSPACE%\_%MEMORY_TYPE%\%BASELINE_NAME%
-)
 
 ECHO ===============================================
 ECHO BASELINE_NAME       = %BASELINE_NAME%
@@ -51,20 +40,16 @@ ECHO SAVE_PACKAGE_TO     = %SAVE_PACKAGE_TO%
 ECHO STAGE_BLD_DIR       = %STAGE_BLD_DIR%
 ECHO STAGE_DOC_DIR       = %STAGE_DOC_DIR%
 ECHO WORKSPACE           = %WORKSPACE%
-ECHO PROJECT_LOCAL_PATH  = %PROJECT_LOCAL_PATH%
-ECHO PROJECT_SRC         = %PROJECT_SRC%
-ECHO MEMORY_TYPE         = %MEMORY_TYPE:default=default (macronix)%
-ECHO CI_JOB              = %CI_JOB%
 ECHO ===============================================
 
 cd %WORKSPACE%
-IF NOT EXIST "%PROJECT_SRC%\TVIP\tvip_microsar\StartApplication" MKDIR "%PROJECT_SRC%\TVIP\tvip_microsar\StartApplication"
+IF NOT EXIST "%BASELINE_NAME%\TVIP\tvip_microsar\StartApplication" MKDIR "%BASELINE_NAME%\TVIP\tvip_microsar\StartApplication"
 
 ECHO **********************************
 ECHO         CREATE .7z FILE
 ECHO **********************************
-XCOPY "%PROJECT_LOCAL_PATH%\TVIP\tvip_microsar\StartApplication" "%PROJECT_SRC%\TVIP\tvip_microsar\StartApplication" /i /s /r /y
-"%PACKAGE_TOOL%" a -r "%BUILD_FILE%" "%PROJECT_SRC%" -x!.git
+XCOPY "%WORKSPACE%\TVIP\tvip_microsar\StartApplication" "%WORKSPACE%\%BASELINE_NAME%\TVIP\tvip_microsar\StartApplication" /i /s /r /y
+"%PACKAGE_TOOL%" a -r "%BUILD_FILE%" "%WORKSPACE%\%BASELINE_NAME%" -x!.git
 
 IF "%CI_JOB%" == "true" (
     ECHO ***********************************

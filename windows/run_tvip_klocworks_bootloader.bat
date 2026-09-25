@@ -6,8 +6,8 @@
  REM        WORKSPACE, where execution is running or will be placing any temp files
 
  SET DPASS_URL=https://%KLOCWORK_SERVER%
- SET KLOCWORK_USER_BIN=\\zufs01p2.automotive-wan.com\cax_data\scc\klocwork\User\11.3\bin
- SET KLOCWORK_BMGR_BIN=\\zufs01p2.automotive-wan.com\cax_data\scc\klocwork\BuildManager\11.3\bin
+ SET KLOCWORK_USER_BIN=\\zufs01p2.cw01.contiwan.com\cax_data\scc\klocwork\User\11.3\bin
+ SET KLOCWORK_BMGR_BIN=\\zufs01p2.cw01.contiwan.com\cax_data\scc\klocwork\BuildManager\11.3\bin
 
  SET BUILD_SCRIPTS=D:\Jenkins_Builds\build_scripts
 

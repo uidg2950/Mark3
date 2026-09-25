@@ -3,7 +3,6 @@
 # *****************************************************************************
 # *
 # *  (c) 2016-2025 Continental Automotive Systems, Inc., all rights reserved
-# *  Copyright 2025 AUMOVIO. All rights reserved.
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -24,7 +23,6 @@ import string
 import subprocess
 import sys
 import time
-import glob
 
 from datetime import timezone
 from multiprocessing import TimeoutError
@@ -37,7 +35,7 @@ from xml.etree import ElementTree
 # Custom Conti
 from cmlib import util
 from cmlib.util.release import edison_releases, bell_releases, watson_releases, \
-    fermi_releases, fermi_tvip_releases, stability_lines_releases
+    fermi_releases, fermi_tvip_releases
 
 try:
     BUIDIR = os.environ['BUIDIR']
@@ -53,9 +51,6 @@ end_line = '\n'
 NBSP = '&nbsp;'
 MAX_VERSION_SPLIT = 4
 
-# PMT suggest to stop using FR, switching to NorthAmerica for tests
-DEFAULT_GERRIT_SERVER_SUFFIX = 'dpk' # default server
-
 # Exclusion patterns
 FUNCTIONAL_USERS = [
     'uidg4627',  # Telematics Functional Account
@@ -63,10 +58,8 @@ FUNCTIONAL_USERS = [
 ]
 
 # Service Servers
-email_server = "qh00381vmx.qh.us.int.automotive-wan.com"
-SERVER_TO_DB = "qh00380vmx.qh.us.int.automotive-wan.com"
-URI = "http://{}:8000/api/addbaseline/".format(SERVER_TO_DB)
-DB_URL = "http://{}:8000/api/baselineplan/?".format(SERVER_TO_DB)
+rest_api_server = "qh00380vmx.qh.us.int.automotive-wan.com"
+email_server = rest_api_server
 
 # Used to split a CSV
 separator = re.compile(r'[\s;,:]+')
@@ -76,7 +69,6 @@ empty_pattern = re.compile('^$')
 shebang_bash_pattern = re.compile(r'#!/bin/(?:ba)?sh')
 shebang_python_pattern = re.compile(r'#!/usr/bin/python')
 shebang_groovy_pattern = re.compile(r'#!/usr/bin/groovy')
-shebang_yaml_pattern = re.compile(r'#!/usr/bin/yaml')
 
 # Used to split the change-log.txt
 commit_delimiter_pattern = re.compile(r'^commit [0-9a-f]{40}')
@@ -87,81 +79,6 @@ COMMIT_HASH_PATTERN = re.compile(r'[0-9a-fA-F]{40}')
 # LDAP
 EMAIL_PATTERN = re.compile(r'^[a-z0-9]+(?:[-\._]?[a-z0-9])+[@][-\w]+[.]\w{2,3}$',
                            flags=re.IGNORECASE)
-
-# Populate the platform dictionary with key-value pairs
-platform = {
-    "conmod-sa515m-cl46-3.y": "CONMOD_5_G",
-    "otp-sa415m-3.y": "FERMI_AP_4_5_G",
-    "otp-sa415m-sop-3.y": "FERMI_SOP_AP_4_5G",
-    "otp-sa415m-sop2-3.y": "FERMI_SOP2_AP_4_5G",
-    "otp-sa415m-sop3-3.y": "FERMI_SOP3_AP_4_5G",
-    "otp-sa415m-sop4-3.y": "FERMI_SOP4_AP_4_5G",
-    "otp-sa515m-le-2-1-3.y": "FERMI_LE2.1_AP_5_G",
-    "otp-sa515m-le-2-1-sop-3.y": "FERMI_LE2.1_SOP_AP_5_G",
-    "otp-sa515m-le-2-1-sop2-3.y": "FERMI_LE2.1_SOP2_AP_5_G",
-    "otp-sa515m-le-2-1-sop3-3.y": "FERMI_LE2.1_SOP3_AP_5_G",
-    "otp-sa515m-le-2-1-sop4-3.y": "FERMI_LE2.1_SOP4_AP_5_G",
-    "otp-sa515m-le-2-1-sop5-3.y": "FERMI_LE2.1_SOP5_AP_5_G",
-    "tvip_tresos": "FERMI_EB_AP_4_5_G",
-    "tvip_tresos_le_2_1": "FERMI_EB_LE2.1_AP_5_G"
-}
-
-FERMI_DICT = {
-    "FERMI_AP_4_5G": {
-        "A7_type": "otp-sa415m-3.y",
-        "A35_type": "otp-imx8-3.y"
-    },
-    "FERMI_SOP_AP_4_5G": {
-        "A7_type": "otp-sa415m-sop-3.y"
-    },
-    "FERMI_SOP2_AP_4_5G": {
-        "A7_type": "otp-sa415m-sop2-3.y"
-    },
-    "FERMI_SOP3_AP_4_5G": {
-        "A7_type": "otp-sa415m-sop3-3.y"
-    },
-    "FERMI_SOP4_AP_4_5G": {
-        "A7_type": "otp-sa415m-sop4-3.y"
-    },
-    "CONMOD_5G": {
-        "A7_type": "conmod-sa515m-3.y"
-    },
-    "CONMOD_5G_CL46R3": {
-        "A7_type": "conmod-sa515m-cl46r3-3.y"
-    },
-    "FERMI_LE2.1_AP_5G": {
-        "A7_type": "otp-sa515m-le-2-1-3.y",
-        "A35_type": "otp-imx8-sa515m-le-2-1-3.y"
-    },
-    "FERMI_LE2.1_SOP_AP_5G": {
-        "A7_type": "otp-sa515m-le-2-1-sop-3.y",
-        "A35_type": "otp-imx8-sa515m-le-2-1-sop-3.y"
-    },
-    "FERMI_LE2.1_SOP2_AP_5G": {
-        "A7_type": "otp-sa515m-le-2-1-sop2-3.y",
-        "A35_type": "otp-imx8-sa515m-le-2-1-sop2-3.y"
-    },
-    "FERMI_LE2.1_SOP3_AP_5G": {
-        "A7_type": "otp-sa515m-le-2-1-sop3-3.y",
-        "A35_type": "otp-imx8-sa515m-le-2-1-sop3-3.y"
-    },
-    "FERMI_LE2.1_SOP4_AP_5G": {
-        "A7_type": "otp-sa515m-le-2-1-sop4-3.y",
-        "A35_type": "otp-imx8-sa515m-le-2-1-sop4-3.y"
-    },
-    "FERMI_LE2.1_SOP5_AP_5G": {
-        "A7_type": "otp-sa515m-le-2-1-sop5-3.y",
-        "A35_type": "otp-imx8-sa515m-le-2-1-sop5-3.y"
-    },
-    "FERMI_EB_AP_4_5G": {
-        #"A7_type": "otp-sa415m-3.y",
-        "A35_type": "otp-imx8-eb-3.y"
-    },
-    "FERMI_EB_LE2.1_AP_5G": {
-        #"A7_type": "otp-sa515m-le-2-1-3.y",
-        "A35_type": "otp-imx8-eb-sa515m-le-2-1-3.y"
-    }
-}
 
 email_defaults = {
     'reply_to': '07WWMGTPINT@conti.de',
@@ -183,9 +100,9 @@ metrics_usage = {
 }
 
 # Parser and Release Notes
-closed_state = ['approval', 'closed']
-epic_closed_state = ['closed']
-epic_working_state = ['approval', 'in progress']
+closed_state = ['verifying', 'closed']
+epic_closed_state = ['releasing', 'closed']
+epic_working_state = ['verifying', 'working']
 filtered_db = ['MobisDpk']
 internal_db = ['ETP_Dpk', 'NAD_Dpk', 'OTP_Dpk', 'TP_Dpk']
 internal_releases = [
@@ -194,8 +111,7 @@ internal_releases = [
     "Platform_Apps",
     "Tvip_Vuc",
     "Tvip_Tools",
-    "tvip_micro",
-    "tvip_eb"
+    "tvip_micro"
 ]
 external_documents_releases = ['otp-mdm9x28-2.y', 'otp-mdm9x50-2.y']
 
@@ -231,29 +147,23 @@ baseline_pattern = re.compile('.+-.+(:project:.+)?', re.VERBOSE)
 atp_banner_pattern = re.compile(r'(#{67})')
 atp_vuc_banner_pattern = re.compile(r'\$#+$')
 atp_gmr_pattern = re.compile(r'\+GMR:')
-atp_started_step_number_pattern = re.compile(
-    r'Started to run (\d+).TEST STEP')
-atp_step_verdict_failed_pattern = re.compile(
-    r'description = (.+), fct = (.+), verdict = FAILED, reason = (.+)')
+atp_started_step_number_pattern = re.compile(r'Started to run (\d+).TEST STEP')
+atp_step_verdict_failed_pattern = re.compile(r'description = (.+), fct = (.+), verdict = FAILED, reason = (.+)')
 atp_case_verdict_failed_pattern = re.compile(
     r'Finished running TEST CASE execution: id = (.+), name = (.+); verdict: FAILED')
 atp_finished_test_case_pattern = re.compile(r'Finished running TEST CASE execution')
 atp_timestamp_pattern = re.compile('('
-                                   r'(\d{1,4}/?){3}'  # match: MM/DD/YYYY
-                                   r'\s'  # match: whitespace
-                                   r'(\d+:?){4}'  # match: 00:00:00:000
-                                   r'\s'  # match: whitespace
+                                   '(\d{1,4}/?){3}'  # match: MM/DD/YYYY
+                                   '\s'  # match: whitespace
+                                   '(\d+:?){4}'  # match: 00:00:00:000
+                                   '\s'  # match: whitespace
                                    '->'  # match: ->
-                                   r'\s'  # match: whitespace
-                                   r'\(COM\d+[<>]\)'  # match: COM69> | COM15<
+                                   '\s'  # match: whitespace
+                                   '\(COM\d+[<>]\)'  # match: COM69> | COM15<
                                    ')'
                                    ':'  # separator
                                    '(.*)'  # message
                                    , re.VERBOSE + re.IGNORECASE)
-atp_fermi_banner_pattern = {
-    'NAD': re.compile(r'OTP-SA[45]15'),
-    'APP': re.compile(r'i\.MX8'),
-    'VUC': re.compile(r'\$#+$')}
 
 # Windows Builds are using static libraries
 cmlib_dir = os.path.realpath('.')
@@ -276,9 +186,9 @@ cmlib_dir = os.path.normpath(cmlib_dir)
 
 # IMPORTANT: DO NOT FORMAT this sting as it is used as it is in confluence.
 html_template = """{style}
-
+    
         <table>
-
+        
     <tbody>{header}
         {rows}
         </tbody></table>"""
@@ -327,10 +237,6 @@ def header(message) -> None:
 
 
 def header2(message) -> None:
-    """
-
-    :rtype : None
-    """
     message_length = len(message)
     offset = (width2 - message_length) // 2
     print()
@@ -341,10 +247,6 @@ def header2(message) -> None:
 
 
 def header3(message) -> None:
-    """
-
-    :rtype : None
-    """
     message_length = len(message)
     offset = (width2 - message_length) // 2
     print(flush=True)
@@ -352,10 +254,6 @@ def header3(message) -> None:
 
 
 def warning(message, error=False):
-    """
-
-    :rtype : None
-    """
     head = 'ERROR' if error else 'WARNING'
     message_length = len(message)
     offset = (width - message_length) // 2
@@ -367,18 +265,10 @@ def warning(message, error=False):
 
 
 def debug(message):
-    """
-
-    :rtype : None
-    """
     print('DEBUG: ', message, flush=True)
 
 
 def average_hours(solved_date, analysis_date):
-    """
-
-    :rtype : None
-    """
     delta_time = solved_date - analysis_date
     total_days = delta_time.days
     working_days = total_days - (round(total_days / 7) * 2)
@@ -387,48 +277,25 @@ def average_hours(solved_date, analysis_date):
 
 
 def createdir(directory):
-    """
-
-    :rtype : None
-    """
     if not os.path.exists(directory):
         print("CREATING DIRECTORY: {0}".format(directory))
         os.mkdir(directory)
 
 
-def find_path(directory, filename, ignore_case=False):
-    """
-
-    :rtype : None
-    """
+def find_path(directory, filename):
     print("Looking for file {} into {}".format(filename, directory))
     return_value = None
-    for result in glob.iglob(directory):
-        if os.path.isdir(result):
-            print("Processing {}:".format(result))
-            for root, _, files in os.walk(result):
-                for file in files:
-                    if file == filename:
-                        return_value = os.path.join(root, file)
-                        print("{} found!".format(filename))
-                        return os.path.realpath(return_value)
-                    elif ignore_case and file.lower() == filename.lower():
-                        return_value = os.path.join(root, file)
-                        print("{} found ignoring case!".format(filename))
-                        return os.path.realpath(return_value)
+    for root, dirs, files in os.walk(directory):
+        for file in files:
+            if file == filename:
+                return_value = os.path.join(root, file)
 
-    print("{} not found!".format(filename))
-    return None
-
+    return os.path.realpath(return_value)
 
 
 def no_merge(baseline_obj):
-    """
-
-    :rtype : baseline_obj type
-    """
     baseline_name = baseline_obj.get_name()
-    # TO DO: change for a RE...
+    # TODO: change for a RE...
     if len(baseline_name.split('_')[-1]) != 3:  # _M01
         return baseline_obj
 
@@ -494,16 +361,16 @@ pr_output_notification_jira = '''   TP-{}: {}
 old_collaborator_host = r'fr00761vma.cw01.contiwan.com:4500'
 collaborator_host = r'collab-ic.conti.de'
 
-wiki_host = r'buic-scm.auto.automotive-wan.com'
+wiki_host = r'buic-scm.auto.contiwan.com'
 wiki_url = r'http://{}/wiki'.format(wiki_host)
-publish_url = r'http://dpvx024x.qh.us.int.automotive-wan.com'
-dfs_server = r'dpfs02p001.automotive-wan.com\didt6639'
-mongo_server = 'mongodb://dpvx024x.qh.us.int.automotive-wan.com:27017'
+publish_url = r'http://dpvx024x.auto.contiwan.com'
+dfs_server = r'dpfs02p001.auto.contiwan.com\didt6639'
+mongo_server = 'mongodb://dpvx024x.auto.contiwan.com:27017'
 cs_dpk_host = r'dpkw091x.dp.us.conti.de'
 cs_dpk_port = 8635
 cs_ccm_dpk_port = 8412
-cs_oslc_url = r'http://{}:{}/change/oslc/db/df44d20c-3b53-42ee-b59c-2694061e0aab/role/User/cr/'
-cs_oslc_url = cs_oslc_url.format(cs_dpk_host, cs_dpk_port)
+cs_oslc_url = r'http://{}:{}/change/oslc/db/df44d20c-3b53-42ee-b59c-2694061e0aab/role/User/cr/'.format(cs_dpk_host,
+                                                                                                       cs_dpk_port)
 
 # Jenkins Settings
 try:
@@ -517,7 +384,7 @@ try:
     else:
         jenkins_port = 80
 except KeyError:
-    jenkins_host = r'buic-jenkins-dpk-1.automotive-wan.com'
+    jenkins_host = r'buic-jenkins-dpk-1.contiwan.com'
     jenkins_port = 443
 
 GERRIT_MANUAL_TRIGGER = urljoin('https://' + jenkins_host, 'gerrit_manual_trigger')
@@ -550,36 +417,6 @@ synergy_hosts = {
     'Marc_Gdl': 'zuas091x.zu.mx.conti.de'
 }
 
-FERMI_MAINLINES = [
-    "otp-sa415m-3.y",
-    "otp-sa415m-sop-3.y",
-    "otp-sa415m-sop2-3.y",
-    "otp-sa415m-sop3-3.y",
-    "otp-sa415m-sop4-3.y",
-    "otp-sa515m-le-2-1-3.y",
-    "otp-sa515m-le-2-1-sop-3.y",
-    "otp-sa515m-le-2-1-sop2-3.y",
-    "otp-sa515m-le-2-1-sop3-3.y",
-    "otp-sa515m-le-2-1-sop4-3.y",
-    "otp-sa515m-le-2-1-sop5-3.y",
-    "otp-imx8-3.y",
-    "otp-imx8-sa515m-le-2-1-3.y",
-    "otp-imx8-sa515m-le-2-1-sop-3.y",
-    "otp-imx8-sa515m-le-2-1-sop2-3.y",
-    "otp-imx8-sa515m-le-2-1-sop4-3.y"
-]
-
-FERMI_HOSTS = [
-    "otp-host-3.y"
-]
-
-FERMI_TOOLCHAINS = [
-    "otp-toolchain-imx8-3.y",
-    "otp-toolchain-imx8-nxp-3.y",
-    "otp-toolchain-sa415m-3.y",
-    "otp-toolchain-sa515m-3.y",
-    "otp-toolchain-sa515m-qc-3.y"
-]
 #
 KLOCWORK_SERVER = 'kw-vni-otp.contiwan.com:8092'
 klocwork_projects = dict()
@@ -587,16 +424,12 @@ klocwork_projects.update({'etp': dict(server=KLOCWORK_SERVER, project='EntryTele
 klocwork_projects.update({'etp_plus': dict(server=KLOCWORK_SERVER, project='ETP_Plus_NAD_SW')})
 klocwork_projects.update({'otp-1': dict(server=KLOCWORK_SERVER, project='OTP_Conti_Pckgs_1y')})
 klocwork_projects.update({'otp-2': dict(server=KLOCWORK_SERVER, project='OTP_Conti_Pckgs_2y')})
-klocwork_projects.update({'otp-imx8-3': dict(server=KLOCWORK_SERVER,
-                                             project='OTP_Conti_Pckgs_imx8_3y')})
-klocwork_projects.update({'otp-sa415m-3': dict(server=KLOCWORK_SERVER,
-                                               project='OTP_Conti_Pckgs_sa415m_3y')})
-klocwork_projects.update({'otp-sa515m-3': dict(server=KLOCWORK_SERVER,
-                                               project='OTP_Conti_Pckgs_sa515m_3y')})
+klocwork_projects.update({'otp-imx8-3': dict(server=KLOCWORK_SERVER, project='OTP_Conti_Pckgs_imx8_3y')})
+klocwork_projects.update({'otp-sa415m-3': dict(server=KLOCWORK_SERVER, project='OTP_Conti_Pckgs_sa415m_3y')})
+klocwork_projects.update({'otp-sa515m-3': dict(server=KLOCWORK_SERVER, project='OTP_Conti_Pckgs_sa515m_3y')})
 klocwork_projects.update({'otp-m': dict(server=KLOCWORK_SERVER, project='OTP_Conti_Pckgs_2y')})
 # temporary project for 9x40 otp
-klocwork_projects.update({'otp-m40': dict(server='zuas711x.zu.mx.conti.de:8098',
-                                          project='OTP_Conti_Pckgs_2.y-TEST')})
+klocwork_projects.update({'otp-m40': dict(server='zuas711x.zu.mx.conti.de:8098', project='OTP_Conti_Pckgs_2.y-TEST')})
 klocwork_projects.update({'tvi': dict(server=KLOCWORK_SERVER, project='TVIP_HTP')})
 klocwork_projects.update({'tvi850': dict(server=KLOCWORK_SERVER, project='TVIP_RH850_HTP')})
 klocwork_projects.update({'nad': dict(server=KLOCWORK_SERVER, project='modem_proc_9x15')})
@@ -612,27 +445,9 @@ klocwork_projects.update({'mod50': dict(server=KLOCWORK_SERVER, project='modem_p
 
 
 # Metrics:
-
-def read_file(file_path=""):
-    """
-    Reads the contents of a text file
-    :param file_path: str path of the file to be read
-    :return: contents of text file
-    """
-    file_contents = ""
-    if file_path:
-        try:
-            with open(file_path, 'r') as file:
-                file_contents = file.read()
-        except OSError:
-            print("Could not open/read file:{}".format(file_path))
-        except Exception as err:
-            print("Unexpected error opening {} is: {}".format(file_path, err))
-    return file_contents
-
 def get_raw_banner_from_trace(trace_file, domain='APP'):
     """
-    Only used on ctp-metrics-generator.py
+
 
     :rtype : str
     :param trace_file:
@@ -641,12 +456,11 @@ def get_raw_banner_from_trace(trace_file, domain='APP'):
 
     banner_found = False
     banner_text_list = []
-    domain_list = ['APP', 'NAD', 'NADIF', 'APPFW', 'INFRA', 'MODEMAPP', 'SECLO', 'SOCLL',
-                   'CAP', 'PKG', 'SYS', 'HAL']
-    trace_txt = trace_file.read().splitlines()
+    domain_list = ['APP', 'NAD', 'NADIF', 'APPFW', 'INFRA', 'MODEMAPP', 'SECLO', 'SOCLL']
+    trace_txt = trace_file.read()
     if domain not in domain_list:
-        # TO DO apply a similar logic for a MULTILINE pattern in the VuC
-        for line in trace_txt:
+        # TODO apply a similar logic for a MULTILINE pattern in the VuC
+        for line in trace_txt.splitlines():
             line = remove_timestamp(line).pop()
             match = atp_vuc_banner_pattern.search(line)
             if match and banner_found:
@@ -656,95 +470,9 @@ def get_raw_banner_from_trace(trace_file, domain='APP'):
                 banner_found = True
                 banner_text_list.append(line)
     else:
-        banner_text_list = get_banner_text(trace_txt)
+        banner_text_list = get_banner_text(trace_txt.splitlines())
 
     return banner_text_list
-
-
-def write_banner(banner_text, filename):
-    """
-
-    :rtype : None
-    :param banner_text, filename:
-    """
-    if banner_text:
-        with open(filename, 'w+') as banner_file:
-            print('Writing Banner output to: {}'.format(filename))
-            for line in banner_text:
-                banner_file.write(line + end_line)
-
-
-def get_fermi_banner_from_trace(trace_file, device):
-    """
-    Searches the devices banner pattern in the trace files
-
-    :param trace_file: list, paths of files where banners are found
-    :param device:     str
-    :return:           list, banner_lines
-
-    """
-    if not device or not trace_file:
-        return ''
-    banner_found = False
-    banner_lines = []
-    recorder = False
-    trace_lines = trace_file.read().splitlines()
-    if device == 'VUC':
-        for line in trace_lines:
-            line = remove_timestamp(line).pop().strip()
-            match = atp_fermi_banner_pattern['VUC'].search(line)
-            if match and banner_found:
-                banner_lines.append(line)
-                break
-            elif match or banner_found:
-                banner_found = True
-                banner_lines.append(line)
-    elif device in atp_fermi_banner_pattern:
-        for line in trace_lines:
-            line = remove_timestamp(line).pop().strip()
-            if line.startswith('#####') and (not recorder):
-                recorder = True
-                banner_lines.append(line)
-            elif recorder and line.startswith('######'):
-                banner_lines.append(line)
-                break
-            elif recorder and line.startswith('#'):
-                banner_lines.append(line)
-                match = atp_fermi_banner_pattern[device].search(line)
-                if match:
-                    banner_found = True
-            else:
-                recorder = False
-                banner_found = False
-                banner_lines.clear()
-
-    if banner_found:
-        return banner_lines
-    else:
-        return ''
-
-def get_banner(trace_files, device='', is_fermi=False):
-    """
-    Used to retrive fermi's (nad, app, vuc) banners and bell/watson's (nad, vuc) banner
-
-    :param trace_files: list, paths of files where banners are found
-    :param device:      str
-    :return:            list, banner_text
-
-    """
-    for (name, path) in trace_files:
-        with codecs.open(path, 'r', util.encoding, 'ignore') as trace_file:
-            if is_fermi or device == 'VUC':
-                banner_text = get_fermi_banner_from_trace(trace_file, device)
-            else:
-                banner_text = get_banner_text(trace_file)
-        if banner_text:
-            print('{} BANNER information found in {}'.format(device, path))
-            print('\n'.join(banner_text))
-            return banner_text
-
-    print('{} Banner info not found'.format(device))
-    return None
 
 
 def get_raw_gmr_from_trace(trace_file):
@@ -778,11 +506,7 @@ def get_failed_steps_from_test_case(test_case_file):
                 reason = reason + ' ' + test_case_lines[line_number + 1]
             elif reason == 'Did not receive the following message(s): ':
                 reason = reason + ' ' + test_case_lines[line_number + 1]
-            failed_steps.append({'step': atp_step,
-                                 'description': description,
-                                 'fct': fct,
-                                 'reason': reason
-                                })
+            failed_steps.append({'step': atp_step, 'description': description, 'fct': fct, 'reason': reason})
         else:
             match = atp_case_verdict_failed_pattern.search(line)
             if match:
@@ -810,7 +534,7 @@ def remove_timestamp(raw_text):
     return message
 
 
-def execute_cmd(cmd, cwd=None, verbose=False, stderr=None):
+def execute_cmd(cmd, cwd=None, verbose=False):
     '''
 
     :param cmd:
@@ -819,8 +543,7 @@ def execute_cmd(cmd, cwd=None, verbose=False, stderr=None):
     '''
     if verbose:
         print('CMD: {}'.format(cmd))
-    output = subprocess.check_output(cmd, shell=True, universal_newlines=True,
-                                     cwd=cwd, stderr=stderr)
+    output = subprocess.check_output(cmd, shell=True, universal_newlines=True, cwd=cwd)
     if verbose and output:
         print(output)
 
@@ -908,7 +631,7 @@ def check_errorlevel(output):
     :return:
     """
     for line in output:
-        if re.match(r'ERRORLEVEL IS : [1-9]\d*', line):
+        if re.match('ERRORLEVEL IS : [1-9]\d*', line):
             return True
         elif re.search('Build Tools does not exist!', line):
             return True
@@ -957,7 +680,7 @@ def get_success_rate(release_id=None):
     elif edison_releases.match(release_id):
         success_rate = 100
     elif fermi_releases.match(release_id) or fermi_tvip_releases.match(release_id):
-        success_rate = 100
+        success_rate = 90
     else:
         success_rate = 100
 
@@ -967,34 +690,16 @@ def get_success_rate(release_id=None):
 def get_components(release_id=None):
     components = {
         'otp-mdm9x28-2.y': ['otp', 'framework', 'hal'],
-        'otp-mdm9x28-le-2-4-2.y': ['otp', 'framework', 'hal'],
-        'otp-mdm9x28-le-2-4-2.34.y': ['otp', 'framework', 'hal'],
-        'otp-mdm9x28-hmc-2.y': ['otp', 'framework', 'hal'],
         'otp-mdm9x28-2.50.2.y': ['otp', 'framework', 'hal'],
         'otp-mdm9x28-2.64.1.y': ['otp', 'framework', 'hal'],
         'otp-mdm9x28-2.69.0.y': ['otp', 'framework', 'hal'],
-        'otp-mdm9x28-ngecall-toyota-2.y': ['otp', 'framework', 'hal'],
-        'otp-mdm9x28-ngecall-aivc-2.y':   ['otp', 'framework', 'hal'],
         'otp-mdm9x50-2.y': ['otp', 'framework', 'hal'],
         'otp-mdm9x50-sop-2.y': ['otp', 'framework', 'hal'],
         'otp-mdm9x50-sop1-2.y': ['otp', 'framework', 'hal'],
         'otp-sa415m-2.y': ['otp', 'framework', 'hal'],
         'otp-sa415m-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa415m-sop-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa415m-sop2-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa415m-sop3-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa415m-sop4-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa415m-rc-3.y': ['otp', 'framework', 'hal'],
         'otp-sa515m-3.y': ['otp', 'framework', 'hal'],
         'otp-sa515m-le-2-1-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa515m-le-2-1-sop-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa515m-le-2-1-sop2-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa515m-le-2-1-sop3-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa515m-le-2-1-sop4-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa515m-le-2-1-sop5-3.y': ['otp', 'framework', 'hal'],
-        'otp-sa515m-le-2-1-rc-3.y': ['otp', 'framework', 'hal'],
-        'otp-mdm9x28-rc-2.50.2.y': ['otp', 'framework', 'hal'],
-        'otp-mdm9x50-rc-2.y': ['otp', 'framework', 'hal'],
     }
     return components.get(release_id, ['otp'])
 
@@ -1006,55 +711,29 @@ def get_modem_from_otp(otp_release_id=None):
         'otp-1.30.2.y': 'MODEM9x15',
         'otp-ipth-1.y': 'MODEM9x15',
         'otp-mdm9x28-2.y': 'MODEM9x28',
-        'otp-mdm9x28-le-2-4-2.y': 'MODEM9X28_LE.2.4',
-        'otp-mdm9x28-le-2-4-2.34.y': 'MODEM9X28_LE.2.4',
-        'otp-mdm9x28-hmc-2.y': 'MODEM9x28_HMC',
         'otp-mdm9x28-aivc-2.y': 'MODEM9x28',
         'otp-mdm9x28-2.50.2.y': 'MODEM9x28',
         'otp-mdm9x28-2.64.1.y': 'MODEM9x28',
         'otp-mdm9x28-2.69.0.y': 'MODEM9x28',
-        'otp-mdm9x28-ngecall-toyota-2.y': 'MODEM9x28_NGTOY',
-        'otp-mdm9x28-ngecall-aivc-2.y': 'MODEM9x28_NGAIV',
+        'otp-mdm9x28-r00168.1-2.y': 'MODEM9x28',
+        'otp-mdm9x28-r16805.1-2.y': 'MODEM9x28',
+        'otp-mdm9x28-r00017.1-2.50.2.y': 'MODEM9x28',
         'otp-mdm9x50-2.y': 'MODEM9x50',
         'otp-mdm9x50-sop1-2.y': 'MODEM9x50',
         'otp-mdm9x50-sop-2.y': 'MODEM9x50',
-        'otp-mdm9x50-r15123.2-sop-2.y': 'MODEM9x50',
-        'otp-mdm9x50-r15134.1-sop-2.y': 'MODEM9x50',
+        'otp-mdm9x50-r15119.1-2.y': 'MODEM9x50',
         'otp-sa415m-2.y': 'MODEMSA415M',
         'otp-sa415m-3.y': 'MODEMSA415M',
-        'otp-sa415m-sop-3.y': 'MODEMSA415M_SOP',
-        'otp-sa415m-sop2-3.y': 'MODEMSA415M_SOP2',
-        'otp-sa415m-sop3-3.y': 'MODEMSA415M_SOP3',
-        'otp-sa415m-sop4-3.y': 'MODEMSA415M_SOP4',
         'otp-sa515m-3.y': 'MODEMSA515M',
+        'otp-sa515m-r00160.1-3.y': 'MODEMSA515M',
         'otp-sa515m-le-2-1-3.y': 'MODEMSA515M',
-        'otp-sa515m-le-2-1-sop-3.y': 'MODEMSA515M_SOP',
-        'otp-sa515m-le-2-1-sop2-3.y': 'MODEMSA515M_SOP2',
-        'otp-sa515m-le-2-1-sop3-3.y': 'MODEMSA515M_SOP3',
-        'otp-sa515m-le-2-1-sop4-3.y': 'MODEMSA515M_SOP4',
-        'otp-sa515m-le-2-1-sop5-3.y': 'MODEMSA515M_SOP5',
+        'otp-sa515m-thick-le-2-1-3.y': 'MODEMSA515M',
         # Integration lines
-        #'otp-sa415m-r00180.4-3.y': 'MODEMSA415M',
-        'otp-sa515m-le-2-1-r00750.1-3.y': 'MODEMSA515M',
-        'otp-sa515m-thick-le-2-1-r00120.3-3.y': 'MODEMSA515M',
+        'otp-sa415m-r00110.1-3.y': 'MODEMSA415M',
+        'otp-sa515m-le-2-1-r00090.1-3.y': 'MODEMSA515M',
+        'otp-sa515m-thick-le-2-1-r00090.1-3.y': 'MODEMSA515M',
         'otp-mdm9x28-2.64.1.16.y': 'MODEM9x28',
-        'otp-mdm9x28-r00242.1-2.y': 'MODEM9x28',
-        'otp-mdm9x28-r00041.1a-2.50.2.y': 'MODEM9x28',
-        'otp-mdm9x28-r16830.1-2.69.0.y': 'MODEM9x28',
-        'otp-mdm9x28-r16864.1-2.69.0.y': 'MODEM9x28',
-        'otp-mdm9x28-le-2-4-r00165.3-2.y': 'MODEM9x28',
-        'otp-mdm9x28-le-2-4-r00155.1-2.y': 'MODEM9x28',
-        'otp-mdm9x28-r16830.1-2.64.1.y': 'MODEM9x28',
-        'otp-mdm9x28-hmc-r16839.6-2.y': 'MODEM9x28_HMC',
-        'otp-mdm9x28-r00006.1d-ngecall-toyota-2.y': 'MODEM9x28_NGTOY',
-        'otp-mdm9x28-r00006.1d-ngecall-aivc-2.y': 'MODEM9x28_NGAIV',
-        'otp-mdm9x50-r00260.1-2.y': 'MODEM9x50',
-        # Release Candidate lines for baseline + fix
-        'otp-mdm9x28-rc-2.50.2.y': 'MODEM9x28',
-        'otp-mdm9x28-rc-2.64.1.y': 'MODEM9x28',
-        'otp-mdm9x50-rc-2.y': 'MODEM9x50',
-        'otp-sa415m-rc-3.y': 'MODEMSA415M',
-        'otp-sa515m-le-2-1-rc-3.y': 'MODEMSA515M'
+        'otp-mdm9x28-r01503.2-2.50-2.y': 'MODEM9x28',
     }
     return modems_map.get(otp_release_id, None)
 
@@ -1108,14 +787,12 @@ def set_subject(TestDocumentobj, baseline, test_result, domain, test_type, short
     :return:
     """
     subject = "Test Report ({domain}-{type}): {baseline} [{result}] {suite}"
-    default_subject = subject.format(baseline=baseline, result=test_result,
-                                     domain=domain, type=test_type,
+    default_subject = subject.format(baseline=baseline, result=test_result, domain=domain, type=test_type,
                                      suite=short_test_suite)
     execution_atr = TestDocumentobj.execution_atr
 
     if execution_atr:
-        regex = r'HW:(?=BL28|WT50)([\w\-\d]+).*(?:FEAT):(\w+).*(?:RAT):(\w+).*(?:BAND):\w(\w\d+)'
-        pattern = re.compile(regex)
+        pattern = re.compile(r'HW:(?=BL28|WT50)([\w\-\d]+).*(?:FEAT):(\w+).*(?:RAT):(\w+).*(?:BAND):\w(\w\d+)')
         subject = "Test Report ({domain}-{type}): {baseline} [{result}] {hw} {feat} {rat} {band}"
         with open(execution_atr) as file:
             data = file.read()
@@ -1125,9 +802,8 @@ def set_subject(TestDocumentobj, baseline, test_result, domain, test_type, short
                 feat = match.group(2)
                 rat = match.group(3)
                 test_band = match.group(4)
-                return subject.format(baseline=baseline, result=test_result, domain=domain,
-                                      type=test_type, hw=hw_variant, feat=feat,
-                                      rat=rat, band=test_band)
+                return subject.format(baseline=baseline, result=test_result, domain=domain, type=test_type,
+                                      hw=hw_variant, feat=feat, rat=rat, band=test_band)
             else:
                 return default_subject
     return default_subject
@@ -1150,75 +826,37 @@ release_to_chipset = {
     'otp-1.30.2.y': 'generic',
     'otp-1.y': 'generic',
     'otp-imx8-3.y': 'imx8-xl-gm',
+    'otp-imx8-sa515m-3.y': 'imx8-xl-gm',
     'otp-imx8-sa515m-le-2-1-3.y': 'imx8-xl-gm',
     'otp-ipth-1.y': 'generic',
     'otp-mdm9x28-2.y': 'mdm9x28',
-    'otp-mdm9x28-le-2-4-2.y': 'mdm9x28',
-    'otp-mdm9x28-le-2-4-2.34.y': 'mdm9x28',
-    'otp-mdm9x28-hmc-2.y': 'mdm9x28',
     'otp-mdm9x28-aivc-2.y': 'mdm9x28',
     'otp-mdm9x28-2.50.2.y': 'mdm9x28',
     'otp-mdm9x28-2.64.1.y': 'mdm9x28',
     'otp-mdm9x28-2.69.0.y': 'mdm9x28',
-    'otp-mdm9x28-ngecall-toyota-2.y': 'mdm9x28',
-    'otp-mdm9x28-ngecall-aivc-2.y': 'mdm9x28',
+    'otp-mdm9x28-r16805.1-2.y': 'mdm9x28',
     'otp-mdm9x28-openssl-2.y': 'mdm9x28',
     'otp-mdm9x28-swl-feature-2.y': 'mdm9x28',
     'otp-mdm9x50-2.y': 'mdm9x50',
     'otp-mdm9x50-sop1-2.y': 'mdm9x50',
     'otp-mdm9x50-sop-2.y': 'mdm9x50',
+    'otp-mdm9x50-r15119.1-2.y': 'mdm9x50',
     'otp-mdm9x50-swl-feature-2.y': 'mdm9x50',
     'otp-sa415m-2.y': 'sa415m',
     'otp-sa415m-3.y': 'sa415m',
+    'otp-sa515m-3.y': 'sa515m',
     'otp-sa515m-le-2-1-3.y': 'sa515m',
-    # Stability lines
-    'otp-sa415m-sop-3.y': 'sa415m',
-    'otp-sa415m-sop2-3.y': 'sa415m',
-    'otp-sa415m-sop3-3.y': 'sa415m',
-    'otp-sa415m-sop4-3.y': 'sa415m',
-    'otp-sa515m-le-2-1-sop-3.y': 'sa515m',
-    'otp-sa515m-le-2-1-sop2-3.y': 'sa515m',
-    'otp-sa515m-le-2-1-sop3-3.y': 'sa515m',
-    'otp-sa515m-le-2-1-sop4-3.y': 'sa515m',
-    'otp-sa515m-le-2-1-sop5-3.y': 'sa515m',
-    'otp-imx8-sa515m-le-2-1-sop-3.y': 'imx8-xl-gm',
-    'otp-imx8-sa515m-le-2-1-sop2-3.y': 'imx8-xl-gm',
-    'otp-imx8-sa515m-le-2-1-sop4-3.y': 'imx8-xl-gm',
+    'otp-sa515m-thick-le-2-1-3.y': 'sa515m',
     # Integration lines
-    'otp-mdm9x28-r16805.1-2.y': 'mdm9x28',
-    'otp-mdm9x28-r00041.1a-2.50.2.y': 'mdm9x28',
-    'otp-mdm9x28-r16830.1-2.69.0.y': 'mdm9x28',
-    'otp-mdm9x28-r16864.1-2.69.0.y': 'mdm9x28',
-    'otp-mdm9x28-le-2-4-r00165.3-2.y': 'mdm9x28',
-    'otp-mdm9x28-le-2-4-r00155.1-2.y': 'mdm9x28',
+    'otp-mdm9x28-r01503.2-2.50.2.y': 'mdm9x28',
     'otp-mdm9x28-2.64.1.16.y': 'mdm9x28',
-    'otp-mdm9x28-hmc-r16839.6-2.y': 'mdm9x28',
-    'otp-mdm9x28-r00006.1d-ngecall-toyota-2.y': 'mdm9x28',
-    'otp-mdm9x28-r00006.1d-ngecall-aivc-2.y': 'mdm9x28',
-    'otp-mdm9x50-r15123.2-sop-2.y': 'mdm9x50',
-    'otp-mdm9x50-r15134.1-sop-2.y': 'mdm9x50',
-    #'otp-sa415m-r00180.4-3.y': 'sa415m',
-    'otp-sa515m-le-2-1-r00750.1-3.y': 'sa515m',
-    'otp-imx8-sa515m-le-2-1-r00750.1-3.y': 'imx8-xl-gm',
-    'otp-sa515m-thick-le-2-1-r00120.3-3.y': 'sa515m',
-    #'otp-imx8-r00180.4-3.y': 'imx8-xl-gm',
-    'otp-imx8-5.4.70-2.3.11-3.y': 'imx8-xl-gm',
-    'tensor-gm-otp-sa515m-le-2-1-c3-3.y': 'sa515m',
-    'tensor-ramses-otp-sa515m-le-2-1-sop3-3.y': 'sa515m',
-    # Release Candidate lines for baseline + fix
-    'otp-mdm9x28-rc-2.50.2.y': 'mdm9x28',
-    'otp-mdm9x28-rc-2.64.1.y': 'mdm9x28',
-    'otp-mdm9x50-rc-2.y': 'mdm9x50',
-    'otp-sa415m-rc-3.y': 'sa415m',
-    'otp-sa515m-le-2-1-rc-3.y': 'sa515m',
-    'otp-imx8-sa515m-le-2-1-rc-3.y': 'imx8-xl-gm'
+    'otp-sa415m-r00110.1-3.y': 'sa415m',
+    'otp-sa515m-r00160.1-3.y': 'sa515m',
+    'otp-imx8-sa515m-r00160.1-3.y': 'imx8-xl-gm',
+    'otp-sa515m-le-2-1-r00090.1-3.y': 'sa515m',
+    'otp-sa515m-thick-le-2-1-r00090.1-3.y': 'sa515m',
+    'otp-imx8-r00110.1-3.y': 'imx8-xl-gm',
 }
-
-
-def is_release_lfs(achipset):
-    """ Check if the chipset release is contained as part of one of the lfs repositories """
-    chipsets = ["sa415m", "sa515m", "imx8-xl-gm"]
-    return achipset in chipsets
 
 
 def load_properties(filename, sep='=', comment_char='#'):
@@ -1310,7 +948,7 @@ def sort_by_name(directory):
     :return:
     """
     directory_name = os.path.basename(directory)
-    directory_name = re.sub(r'\D', '', directory_name)  # Remove non digits
+    directory_name = re.sub('\D', '', directory_name)  # Remove non digits
     ord_value = sum(10 ** i * ord(c) for i, c in enumerate(reversed(directory_name)))
 
     return ord_value
@@ -1346,7 +984,7 @@ def is_otp(release_id):
 
 def get_location_posix():
     """ Unix systems can locate based on hostname """
-    location = DEFAULT_GERRIT_SERVER_SUFFIX
+    location = 'dpk'  # PMT suggest to stop using FR, switching to NorthAmerica for tests
     hostname = socket.gethostname()
 
     if re.match('(dp|qh)', hostname, re.IGNORECASE):
@@ -1354,12 +992,12 @@ def get_location_posix():
     elif re.match('zu', hostname, re.IGNORECASE):
         location = 'zu'
 
-    return location
+    return 'zu'
 
 
 def get_location_nt():
     """ Windows nodes work better with the LOGONSERVER setting rather than hostname """
-    location = DEFAULT_GERRIT_SERVER_SUFFIX
+    location = 'zu'
 
     logon_server = os.getenv('LOGONSERVER')
     if not logon_server:
@@ -1379,29 +1017,13 @@ def get_location():
     """ Based on the host OS return the best locations """
     return get_location_nt() if os.name == 'nt' else get_location_posix()
 
-def get_digit_to_increase(release_id=None):
-    """
-    Returns a string stating the digit to be increased.
-
-    :param release_id: release string
-    :return: rebuild if a fermi release, otherwise returns minor
-
-    """
-    if fermi_releases.match(release_id):
-        digit = 'rebuild'
-    elif stability_lines_releases.match(release_id):
-        digit = 'rebuild'
-    else:
-        digit = 'minor'
-
-    return digit
 
 # Gerrit
-gerrit_host = r'buic-scm-{}.automotive-wan.com'.format(get_location())
+gerrit_host = r'buic-scm-{}.contiwan.com'.format(get_location())
 gerrit_ssh_port = 29418
 gerrit_https_port = 8443
 gerrit_review_template = r'https://{}:{}/#/c/{}/'.format(gerrit_host, gerrit_https_port, '{}')
-old_gerrit_host = r'buic-scm.auto.automotive-wan.com'
+old_gerrit_host = r'buic-scm.auto.contiwan.com'
 old_gerrit_url = 'http://{}'.format(old_gerrit_host)
 
 try:
@@ -1413,17 +1035,12 @@ except KeyError:
     gerrit_url = 'https://{}:{}'.format(gerrit_host, gerrit_https_port)
 # end: Gerrit
 
-def get_size_multiplier(unit="B"):
-    """
-    Gets the file size unit multiplier
-
-    :param unit: string
-    :return: integer value of multiplier
-    """
-    multiplier = {
-        "B": 1,
-        "KB": 1024,
-        "MB": 1048576,
-        "GB": 1073741824
-    }
-    return multiplier.get(unit, 1)
+# Sh file list for validation
+sh_files_list = [ "sfe_enable.sh", "dc-common.sh", "pca-audit-file-create.sh", "pca-audit.sh",
+  "check_for_qmi_traffic.sh", "install_logmask.sh", "get_loglevel_nadif.sh",
+  "set_loglevel_nadif.sh", "pers_group_id_to_name.sh", "persistence-precheck-test.sh",
+  "logrotate_guard.sh", "probe.sh", "probe_vfs_getname.sh", "probe_vfs_getname.sh",
+  "record+script_probe_vfs_getname.sh", "trace+probe_libc_inet_pton.sh", "trace+probe_vfs_getname.sh",
+  "filljffs2.sh", "fs_help_all.sh", "fs_run_all.sh", "fs_stress00.sh", "fs_stress01.sh",
+  "load_nandsim.sh", "runubitests.sh", "ubi-stress-test.sh", "data_udev_script.sh", "ipacm_udev.sh",
+  "init.qti.cnss2_on.sh", "configure_gpio.sh", "thermal-engine.sh", "loc_bootup_iio.sh" ]

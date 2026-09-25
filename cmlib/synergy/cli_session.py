@@ -84,7 +84,7 @@ class cli_session:
         trail = '.lxcl' if os.name == 'posix' else ''
         host_server = "V7.2.1L.{host}{trail}".format(host=host, trail=trail)
 
-        ccm_home = "/PROJ/cis/rad/tools/continuus" if os.name == 'posix' else r"\\zufs01p2.automotive-wan.com\cax_data\scc\cm_syn"
+        ccm_home = "/PROJ/cis/rad/tools/continuus" if os.name == 'posix' else r"\\zufs01p2.cw01.contiwan.com\cax_data\scc\cm_syn"
         ccm_home = os.path.join(ccm_home, host_server)
         os.environ['CCM_HOME'] = ccm_home
         print("CCM_HOME={0}".format(os.environ['CCM_HOME']))

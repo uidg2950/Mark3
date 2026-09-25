@@ -1,7 +1,7 @@
 ECHO OFF
 REM  ******************************************************************************
 REM  *
-REM  * (c) 2021 - 2025 Continental Automotive Systems, Inc., all rights reserved
+REM  * (c) 2021 Continental Automotive Systems, Inc., all rights reserved
 REM  *
 REM  * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 REM  * Any reproduction of this material without written consent from
@@ -20,7 +20,7 @@ SET BASELINE_NAME=%3
 SET CI_JOB=%4
 SET SAVE_PACKAGE_TO=%5
 
-SET SHARED_DRIVE=dpfs02p001.automotive-wan.com\didt6639
+SET SHARED_DRIVE=dpfs01p1.auto.contiwan.com\didt6639
 SET TELEMATICS_DIR=\\%SHARED_DRIVE%\TELEMATICS_PLATFORM
 
 D:

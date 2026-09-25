@@ -3013,7 +3013,8 @@ tom:.0001pt;
   text-align:center'><span style=3D'font-size:9.0pt;mso-bidi-font-size:10.0=
 pt;
   mso-bidi-font-family:Arial;mso-ansi-language:EN-US;mso-bidi-font-weight:b=
-old'>TITLE.PROJECT_NAME<o:p></o:p></span></p>
+old'>High
+  Telematics Platform<o:p></o:p></span></p>
   </td>
   <td width=3D186 style=3D'width:139.5pt;border-top:none;border-left:none;
   border-bottom:solid windowtext 1.5pt;border-right:solid windowtext 1.0pt;
@@ -3172,7 +3173,7 @@ xt 1.5pt;
 tom:.0001pt;
   text-align:center'><span style=3D'font-size:9.0pt;mso-bidi-font-size:10.0=
 pt;
-  mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>Adrian Navarro<o:p=
+  mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>Jose De La Fuente<o:p=
 ></o:p></span></p>
   </td>
   <td width=3D132 style=3D'width:99.0pt;border-top:none;border-left:none;
@@ -3186,7 +3187,7 @@ xt 1.5pt;
 tom:.0001pt;
   text-align:center'><span style=3D'font-size:9.0pt;mso-bidi-font-size:10.0=
 pt;
-  mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>BA AN<o:p></o:p></sp=
+  mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>IIC RD<o:p></o:p></sp=
 an></p>
   </td>
   <td width=3D72 style=3D'width:54.0pt;border-top:none;border-left:none;bor=
@@ -3357,7 +3358,7 @@ text .5pt;
   <p class=3DMsoNormal align=3Dleft style=3D'margin-bottom:0cm;margin-botto=
 m:.0001pt;
   text-align:center'><span lang=3DEN-US style=3D'mso-bidi-font-family:Arial;
-  mso-bidi-font-weight:bold'>Adrian Navarro<o:p></o:p></span></p>
+  mso-bidi-font-weight:bold'>Jose De La Fuente<o:p></o:p></span></p>
   </td>
   <td width=3D132 style=3D'width:99.0pt;border-top:none;border-left:none;
   border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
@@ -3368,7 +3369,7 @@ text .5pt;
 m:.0001pt;
   text-align:center'><span lang=3DEN-US style=3D'mso-bidi-font-family:Arial;
   mso-bidi-font-weight:bold'><span style=3D'mso-spacerun:yes'>&nbsp;</span>=
-BA AN<o:p></o:p></span></p>
+IIC RD<o:p></o:p></span></p>
   </td>
   <td width=3D72 style=3D'width:54.25pt;border-top:none;border-left:none;
   border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
@@ -5540,6 +5541,85 @@ mso-bidi-theme-font:minor-bidi;mso-ansi-language:EN-US'><o:p></o:p></span><=
 
 <p class=3DMsoToc2><span style=3D'mso-bookmark:_Toc130892034'><span lang=3D=
 EN-GB>9.3</span></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'font-size:11.0pt;font-f=
+amily:
+"Calibri",sans-serif;mso-ascii-theme-font:minor-latin;mso-fareast-font-fami=
+ly:
+"Times New Roman";mso-fareast-theme-font:minor-fareast;mso-hansi-theme-font:
+minor-latin;mso-bidi-font-family:"Times New Roman";mso-bidi-theme-font:mino=
+r-bidi;
+mso-ansi-language:EN-US'><span style=3D'mso-tab-count:1'>             </spa=
+n></span><span
+lang=3DEN-GB>Stories implemented in This Release<span style=3D'mso-ta=
+b-count:
+1 dotted'>.................................................................=
+................. </span></span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-element:fiel=
+d-begin'></span><span
+style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB> PAGEREF _Toc485378=
+255 \h <span
+style=3D'mso-element:field-separator'></span></span></span><![endif]--><span
+style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>16<!--[if gte mso 9=
+]><xml>
+ <w:data>08D0C9EA79F9BACE118C8200AA004BA90B02000000080000000E0000005F005400=
+6F0063003400380035003300370038003200320037000000</w:data>
+</xml><![endif]--></span></span><!--[if supportFields]><span style=3D'mso-b=
+ookmark:
+_Toc130892034'></span><span style=3D'mso-element:field-end'></span><![endif=
+]--><span
+style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-bookmark:_To=
+c130892034'><span
+style=3D'font-size:11.0pt;font-family:"Calibri",sans-serif;mso-ascii-theme-=
+font:
+minor-latin;mso-fareast-font-family:"Times New Roman";mso-fareast-theme-fon=
+t:
+minor-fareast;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:"Times =
+New Roman";
+mso-bidi-theme-font:minor-bidi;mso-ansi-language:EN-US'><o:p></o:p></span><=
+/span></p>
+
+
+<p class=3DMsoToc2><span style=3D'mso-bookmark:_Toc130892034'><span lang=3D=
+EN-GB>9.4</span></span><span
+style=3D'mso-bookmark:_Toc130892034'><!--CHANGE REQUESTS--><span
+style=3D'font-size:11.0pt;font-family:"Calibri",sans-serif;mso-ascii-theme-=
+font:
+minor-latin;mso-fareast-font-family:"Times New Roman";mso-fareast-theme-fon=
+t:
+minor-fareast;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:"Times =
+New Roman";
+mso-bidi-theme-font:minor-bidi;mso-ansi-language:EN-US'><span style=3D'mso-=
+tab-count:
+1'>             </span></span><span lang=3DEN-GB>Sub-tasks Implemented in This
+Release<span style=3D'mso-tab-count:1 dotted'>.............................=
+................................................................. </span></=
+span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-element:fiel=
+d-begin'></span><span
+style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB> PAGEREF _Toc485378=
+228 \h <span
+style=3D'mso-element:field-separator'></span></span></span><![endif]--><span
+style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>16<!--[if gte mso 9=
+]><xml>
+ <w:data>08D0C9EA79F9BACE118C8200AA004BA90B02000000080000000E0000005F005400=
+6F0063003400380035003300370038003200320038000000</w:data>
+</xml><![endif]--></span></span><!--[if supportFields]><span style=3D'mso-b=
+ookmark:
+_Toc130892034'></span><span style=3D'mso-element:field-end'></span><![endif=
+]--><span
+style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-bookmark:_To=
+c130892034'><span
+style=3D'font-size:11.0pt;font-family:"Calibri",sans-serif;mso-ascii-theme-=
+font:
+minor-latin;mso-fareast-font-family:"Times New Roman";mso-fareast-theme-fon=
+t:
+minor-fareast;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:"Times =
+New Roman";
+mso-bidi-theme-font:minor-bidi;mso-ansi-language:EN-US'><o:p></o:p></span><=
+/span></p>
+
+<p class=3DMsoToc2><span style=3D'mso-bookmark:_Toc130892034'><span lang=3D=
+EN-GB>9.5</span></span><span
 style=3D'mso-bookmark:_Toc130892034'><!--CHANGE REQUESTS--><span
 style=3D'font-size:11.0pt;font-family:"Calibri",sans-serif;mso-ascii-theme-=
 font:
@@ -5726,6 +5806,45 @@ style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>18<!--[if gte mso 9=
 ]><xml>
  <w:data>08D0C9EA79F9BACE118C8200AA004BA90B02000000080000000E0000005F005400=
 6F0063003400380035003300370038003200330032000000</w:data>
+</xml><![endif]--></span></span><!--[if supportFields]><span style=3D'mso-b=
+ookmark:
+_Toc130892034'></span><span style=3D'mso-element:field-end'></span><![endif=
+]--><span
+style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-bookmark:_To=
+c130892034'><span
+style=3D'font-size:11.0pt;font-family:"Calibri",sans-serif;mso-ascii-theme-=
+font:
+minor-latin;mso-fareast-font-family:"Times New Roman";mso-fareast-theme-fon=
+t:
+minor-fareast;mso-hansi-theme-font:minor-latin;mso-bidi-font-family:"Times =
+New Roman";
+mso-bidi-theme-font:minor-bidi;mso-ansi-language:EN-US'><o:p></o:p></span><=
+/span></p>
+
+<p class=3DMsoToc2><span style=3D'mso-bookmark:_Toc130892034'><span lang=3D=
+EN-GB>11.2</span></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'font-size:11.0pt;font-f=
+amily:
+"Calibri",sans-serif;mso-ascii-theme-font:minor-latin;mso-fareast-font-fami=
+ly:
+"Times New Roman";mso-fareast-theme-font:minor-fareast;mso-hansi-theme-font:
+minor-latin;mso-bidi-font-family:"Times New Roman";mso-bidi-theme-font:mino=
+r-bidi;
+mso-ansi-language:EN-US'><span style=3D'mso-tab-count:1'>           </span>=
+</span><span
+lang=3DEN-GB>Defects merged but not included in this release<span style=3D'mso-=
+tab-count:
+1 dotted'>.................................................................=
+................ </span></span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-element:fiel=
+d-begin'></span><span
+style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB> PAGEREF _Toc485378=
+233 \h <span
+style=3D'mso-element:field-separator'></span></span></span><![endif]--><span
+style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>18<!--[if gte mso 9=
+]><xml>
+ <w:data>08D0C9EA79F9BACE118C8200AA004BA90B02000000080000000E0000005F005400=
+6F0063003400380035003300370038003200330033000000</w:data>
 </xml><![endif]--></span></span><!--[if supportFields]><span style=3D'mso-b=
 ookmark:
 _Toc130892034'></span><span style=3D'mso-element:field-end'></span><![endif=
@@ -7196,15 +7315,6 @@ configuration changes, open defects, key performance indicators, te=
 st
 results and other qualifying information for this release.</span></p>
 
-<!-- CM_INSERT_POINT_RRR_VERDICT -->
-
-<p class=3DMsoNormal align=3Dleft style=3D'margin:0cm;text-align:left'><span
-style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-US style=3D'mso-ansi-l=
-anguage:
-EN-US'><o:p>&nbsp;</o:p></span></span></p>
-
-<!-- CM_INSERT_POINT_RRR_ISSUES -->
-
 <p class=3DMsoNormal align=3Dleft style=3D'margin:0cm;margin-bottom:.0001pt;
 text-align:left'><span style=3D'mso-bookmark:_Toc130892034'><span
 style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></p>
@@ -7366,9 +7476,9 @@ oc377115776'></span></span>
 wtext .75pt;
   mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;
   height:21.0pt'>
-  <p class=3DCell align=3Dcenter style=3D'text-align:center;style=3D'mso-ele=
-  ment:frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-ele=
-  ment-anchor-vertical:paragraph;mso-element-anchor-horizontal:
+  <p class=3DCell style=3D'mso-element:frame;mso-element-frame-hspace:9.0pt;
+  mso-element-wrap:around;mso-element-anchor-vertical:paragraph;mso-element=
+-anchor-horizontal:
   margin;mso-element-top:8.1pt;mso-height-rule:exactly'><span style=3D'mso-=
 bookmark:
   _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span
@@ -7435,30 +7545,6 @@ w Roman",serif;
 15776'><span
   style=3D'font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><o:=
 p></o:p></span></span></span></p>
-  <p class=3DMsoNormal align=3Dleft style=3D'margin:0cm;text-align:left;mso=
--element:
-  frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-=
-anchor-vertical:
-  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
-  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
-  style=3D'mso-bookmark:_Toc377115776'><span lang=3DEN-US style=3D'font-fam=
-ily:"Times New Roman",serif;
-  mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></span></p>
-  <p class=3DMsoNormal align=3Dleft style=3D'margin:0cm;text-align:left;mso=
--element:
-  frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-=
-anchor-vertical:
-  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
-  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
-  style=3D'mso-bookmark:_Toc377115776'></span></span>
-URL.OTP_RELEASE_AREA
-<span
-  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
-15776'><span
-  lang=3DEN-US style=3D'font-family:"Times New Roman",serif;mso-ansi-langua=
-ge:EN-US'>
-  <span style=3D'mso-spacerun:yes'> </span><o:p></o:p></span></span></span>=
-</p>
   </td>
   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
 oc377115776'></span></span>
@@ -7665,9 +7751,9 @@ oc377115776'></span></span>
 wtext .75pt;
   mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;
   height:21.0pt'>
-  <p class=3DCell align=3Dcenter style=3D'text-align:center;style=3D'mso-el=
-ement:frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-el=
-ement-anchor-vertical:paragraph;mso-element-anchor-horizontal:
+  <p class=3DCell style=3D'mso-element:frame;mso-element-frame-hspace:9.0pt;
+  mso-element-wrap:around;mso-element-anchor-vertical:paragraph;mso-element=
+-anchor-horizontal:
   margin;mso-element-top:8.1pt;mso-height-rule:exactly'><span style=3D'mso-=
 bookmark:
   _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span
@@ -7734,30 +7820,6 @@ w Roman",serif;
 15776'><span
   style=3D'font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><o:=
 p></o:p></span></span></span></p>
-  <p class=3DMsoNormal align=3Dleft style=3D'margin:0cm;text-align:left;mso=
--element:
-  frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-=
-anchor-vertical:
-  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
-  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
-  style=3D'mso-bookmark:_Toc377115776'><span lang=3DEN-US style=3D'font-fam=
-ily:"Times New Roman",serif;
-  mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></span></p>
-  <p class=3DMsoNormal align=3Dleft style=3D'margin:0cm;text-align:left;mso=
--element:
-  frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-=
-anchor-vertical:
-  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
-  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
-  style=3D'mso-bookmark:_Toc377115776'></span></span>
-URL.OTP_RELEASE_AREA
-<span
-  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
-15776'><span
-  lang=3DEN-US style=3D'font-family:"Times New Roman",serif;mso-ansi-langua=
-ge:EN-US'>
-  <span style=3D'mso-spacerun:yes'> </span><o:p></o:p></span></span></span>=
-  </p>
   </td>
   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
 oc377115776'></span></span>
@@ -7866,9 +7928,9 @@ left:none;
 wtext .75pt;
   mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;
   height:21.0pt'>
-  <p class=3DCell align=3Dcenter style=3D'text-align:center; style=3D'mso-e=
-lement:frame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-e=
-lement-anchor-vertical:paragraph;mso-element-anchor-horizontal:
+  <p class=3DCell style=3D'mso-element:frame;mso-element-frame-hspace:9.0pt;
+  mso-element-wrap:around;mso-element-anchor-vertical:paragraph;mso-element=
+-anchor-horizontal:
   margin;mso-element-top:8.1pt;mso-height-rule:exactly'><span style=3D'mso-=
 bookmark:
   _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span
@@ -8158,11 +8220,13 @@ pt;
   text-align:left'><span style=3D'mso-bookmark:_Toc130892034'><span
   style=3D'mso-bookmark:_Toc377115776'><a name=3D"_Toc377115774"></a></span=
 ></span><a
-  href=3D"TITLE.TVIP_DIR_NAME"><span
+  href=3D"https://continental.sharepoint.com/teams/ext_10001455/=
+Project%20Documents/Releases/Public/TVIP/TITLE.TVIP_DIR_NAME"><span
   style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
 15776'><span
   style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB style=3D'font-fam=
-ily:"Times New Roman",serif'>TITLE.TVIP_DIR_NAME
+ily:"Times New Roman",serif'>https://continental.sharepoint.com/teams/=
+ext_10001455/Project%20Documents/Releases/Public/TVIP/TITLE.TVIP_DIR_NAME
 </span></span></span></span><span style=3D'mso-bookmar=
 k:
   _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span
@@ -8786,8 +8850,22 @@ _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span style=3D'ms=
 o-bookmark:
 _Toc377115774'><span style=3D'mso-bookmark:_Toc416462149'><span style=3D'ms=
 o-ansi-language:
-EN-US'>API Changes can be found at: URL.PUBLIC_INTERFACES_CHANGE
-<span
+EN-US'>API Changes can be found at: </span></span></span></span></span><a
+href=3D"https://confluence-iic.zone2.agileci.conti.de/display/TP/Public+Interface+Ch=
+ange+Notifications"><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-bookmark:_Toc416462=
+149'><span
+style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-bidi-font-family:Ar=
+ial;
+mso-ansi-language:EN-US'>https://confluence-iic.zone2.agileci.conti.de/display/TP/Pu=
+blic+Interface+Change+Notifications
+</span></span></span></span></span><span style=3D'mso-bookmark:_Toc13089203=
+4'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'mso-bookmark:_Toc416462149'></span></span></span></span></a><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-bookmark:_Toc416462=
@@ -8920,7 +8998,104 @@ ound1;
   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
 oc377115776'></span></span>
  </tr>
-TABLE.UNSUPPORTED_FUNCIONALITY_ROWS
+ <tr style=3D'mso-yfti-irow:1'>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><a name=3D"_Toc416462152"><span
+  style=3D'mso-ansi-language:EN-US'>OTP</span></a></span></span><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-ansi-language:EN-US'><o:p></o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'></span></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'><o:p>&nbsp;</o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+ </tr>
+ <tr style=3D'mso-yfti-irow:2'>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'>NAD<o:p></o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'></span></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'><o:p>&nbsp;</o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+ </tr>
+ <tr style=3D'mso-yfti-irow:3;mso-yfti-lastrow:yes'>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><a name=3D"_Toc416462154"><span
+  style=3D'mso-ansi-language:EN-US'>TVIP</span></a></span></span><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-ansi-language:EN-US'><o:p></o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'></span></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm;page-break-after:avoid'><s=
+pan
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></span><=
+/p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+ </tr>
 </table>
 
 <p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
@@ -8988,18 +9163,6 @@ style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-fareast-font-family=
 :"Times New Roman";
 mso-bidi-font-family:Arial;mso-ansi-language:EN-US'><o:p></o:p></span></spa=
 n></span></span></h1>
-
-<p class=3DMsoNormal style=3D'margin-left:18.0pt;tab-stops:318.95pt'><span
-style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
-776'><span
-style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-ansi-language:EN-US=
-'><o:p>&nbsp;</o:p></span></span></span></span></p>
-
-<p class=3DBody1 style=3D'margin-top:0cm;margin-right:0cm;margin-bottom:10.=
-0pt;
-margin-left:0cm'><span style=3D'mso-bookmark:_Toc130892034'>
-TEXT.UBUNTU_VERSION
-</span></p>
 
 <h2 style=3D'mso-list:l9 level2 lfo2'><span style=3D'mso-bookmark:_Toc13089=
 2034'><span
@@ -9157,9 +9320,18 @@ di-font-size:
 ft'><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
-style=3D'mso-bookmark:_Toc377115774'></span></span></span>
-URL.PD_PLATFORM_CHANGES
-<span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span><a
+href=3D"http://buic-scm.auto.contiwan.com/wiki/index.php/Customer_Unit_Inte=
+gration_Notes"><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+10.0pt;mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>Customer Unit
+Integration Notes</span></span></span></span><span style=3D'mso-bookmark:_T=
+oc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'></span></span></span></a><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
@@ -9257,15 +9429,53 @@ pan></span></span></p>
 space:
 auto'><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmar=
 k:_Toc377115776'><span
-style=3D'mso-bookmark:_Toc377115774'></span></span></span>
-Please refer to: URL.QPST_LINK
-<span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span><a
+href=3D"file:///\\dpfil03\Telematics_Share\NAD\Tools\Qualcomm\"><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-family:"Helv",sans=
+-serif;
+mso-bidi-font-family:Helv;mso-ansi-language:EN-US'>\\dpfil03\Telematics_Sha=
+re\NAD\Tools\Qualcomm\</span>
+</span></span></span><span style=3D'mso-bookmark:_Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'></span></span></span></a><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-family:"Helv",sans=
 -serif;
 mso-bidi-font-family:Helv;color:black;mso-ansi-language:EN-US'><o:p></o:p><=
 /span></span></span></span></p>
+
+<p class=3DMsoListParagraphCxSpMiddle style=3D'margin-left:42.55pt;mso-add-=
+space:
+auto'><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmar=
+k:_Toc377115776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-family:"Helv",sans=
+-serif;
+mso-bidi-font-family:Helv;color:black;
+mso-ansi-language:EN-US'>qpst.win.2.7_installer_00480.14.zip<o:p></o:p>
+</span></span></span></span></p>
+
+<p class=3DMsoListParagraphCxSpMiddle style=3D'margin-left:42.55pt;mso-add-=
+space:
+auto'><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmar=
+k:_Toc377115776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-family:"Helv",sans=
+-serif;
+mso-bidi-font-family:Helv;color:black;
+mso-ansi-language:EN-US'>qpst.win.2.7_installer_00473.3.zip<o:p></o:p>
+</span></span></span></span></p>
+
+<p class=3DMsoListParagraphCxSpMiddle style=3D'margin-left:42.55pt;mso-add-=
+space:
+auto'><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmar=
+k:_Toc377115776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-family:"Helv",sans=
+-serif;
+mso-bidi-font-family:Helv;color:black;
+mso-ansi-language:EN-US'>qpst.win.2.7_installer_00495.1.zip<o:p></o:p>
+</span></span></span></span></p>
 
 <p class=3DMsoListParagraphCxSpMiddle style=3D'margin-left:42.55pt;mso-add-=
 space:
@@ -9289,15 +9499,53 @@ calibration data backup:<o:p></o:p></span></span></span></span></p>
 space:
 auto'><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmar=
 k:_Toc377115776'><span
-style=3D'mso-bookmark:_Toc377115774'></span></span></span>
-Please refer to: URL.QDART_QRCT
-<span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span><a
+href=3D"file:///\\dpfil03\Telematics_share\NAD\Tools\Qualcomm\"><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-family:"Helv",sans=
+-serif;
+mso-bidi-font-family:Helv;mso-ansi-language:EN-US'>\\dpfil03\Telematics_sha=
+re\NAD\Tools\Qualcomm\</span></span></span></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span></a><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-family:"Helv",sans=
 -serif;
 mso-bidi-font-family:Helv;color:black;mso-ansi-language:EN-US'><o:p></o:p><=
 /span></span></span></span></p>
+
+<p class=3DMsoListParagraphCxSpLast style=3D'margin-left:42.55pt;mso-add-sp=
+ace:
+auto'><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmar=
+k:_Toc377115776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB style=3D'font-famil=
+y:"Helv",sans-serif;
+mso-bidi-font-family:Helv;
+color:black'>qdart_qrct.win.3.0_installer_00277.1a.zip</span><span
+lang=3DEN-GB> </span></span></span></span><span style=3D'mso-bookmark:_Toc1=
+30892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'mso-ansi-language:EN-US'><o:p></o:p></span></span></span></span></=
+p>
+
+<p class=3DMsoListParagraphCxSpLast style=3D'margin-left:42.55pt;mso-add-sp=
+ace:
+auto'><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmar=
+k:_Toc377115776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB style=3D'font-famil=
+y:"Helv",sans-serif;
+mso-bidi-font-family:Helv;
+color:black'>qdart_qrct.win.4.0_installer_00041.5.zip</span><span
+lang=3DEN-GB> </span></span></span></span><span style=3D'mso-bookmark:_Toc1=
+30892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'mso-ansi-language:EN-US'><o:p></o:p></span></span></span></span></=
+p>
 
 <p class=3DBody1 style=3D'margin-left:42.0pt;text-indent:7.6pt'><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
@@ -9330,15 +9578,14 @@ lang=3DEN-GB style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt'>Please re=
 fer to
 Conti USB </span></span></span></span><a
 href=3D"https://continental.sharepoint.com/teams/ext_10001455/=
-Project%20Documents/Releases/Public/USB_Host_Driver/TP_USB_Host_Driver_MUST=
-_READ_UserGuide.docx">
+Project%20Documents/Releases/Public/USB_Host_Driver/MUST_READ_UserGuide.docx">
 <span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB style=3D'font-size:=
 11.0pt;
-mso-bidi-font-size:10.0pt'>TP_USB_Host_Driver_MUST_READ_UserGuide.docx</spa=
-n></span></span></span><span
+mso-bidi-font-size:10.0pt'>MUST_READ_UserGuide.docx</span></span></span></s=
+pan><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'mso-bookmark:_Toc377115774'></span></span></span></a><span
@@ -9445,11 +9692,13 @@ style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
 774'><span
 lang=3DEN-GB><span style=3D'mso-tab-count:1'>            </span></span></sp=
 an></span></span><a
-href=3D"TITLE.TVIP_DIR_NAME"><span
+href=3D"https://continental.sharepoint.com/teams/ext_10001455/=
+Project%20Documents/Releases/Public/TVIP/TITLE.TVIP_DIR_NAME"><span
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB>
-TITLE.TVIP_DIR_NAME</span>
+https://continental.sharepoint.com/teams/ext_10001455/=
+Project%20Documents/Releases/Public/TVIP/TITLE.TVIP_DIR_NAME</span>
 </span></span></span><span style=3D'mso-bookmark:=
 _Toc130892034'><span
 style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
@@ -10824,40 +11073,6 @@ amily:
 Helv;color:black;mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></=
 span></span></p>
 
-<p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
-774'><b
-style=3D'mso-bidi-font-weight:normal'><span style=3D'mso-ansi-language:EN-U=
-S'>TITLE.TVIP_BAN_TEXT<o:p></o:p></span></b></span></span></span></p>
-
-<p class=3DMsoNormal style=3D'mso-layout-grid-align:none;text-autospace:non=
-e'><span
-style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
-776'><span
-style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB style=3D'font-size:=
-11.0pt;
-font-family:Courier;mso-bidi-font-family:Courier;mso-fareast-language:ZH-CN=
-'><pre>TITLE.TVIP_BANNER</pre>
-<o:p></o:p></span></span></span></span></p>
-
-<p class=3DMsoNormal align=3Dleft style=3D'text-align:left'><span style=3D'=
-mso-bookmark:
-_Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span style=3D'ms=
-o-bookmark:
-_Toc377115774'><span style=3D'font-family:"Helv",sans-serif;mso-bidi-font-f=
-amily:
-Helv;color:black;mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></=
-span></span></p>
-
-<p class=3DMsoNormal align=3Dleft style=3D'text-align:left'><span style=3D'=
-mso-bookmark:
-_Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span style=3D'ms=
-o-bookmark:
-_Toc377115774'><span style=3D'font-family:"Helv",sans-serif;mso-bidi-font-f=
-amily:
-Helv;color:black;mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></=
-span></span></p>
-
 <p class=3DMsoNormal align=3Dleft style=3D'text-align:left'><span style=3D'=
 mso-bookmark:
 _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span style=3D'ms=
@@ -11005,7 +11220,112 @@ rk:_Toc130892034'><span
 oc377115776'><span
   style=3D'mso-bookmark:_Toc416462176'></span></span></span>
  </tr>
-TABLE.SYSTEM_LIMITATIONS_ROWS
+ <tr style=3D'mso-yfti-irow:1'>
+  <td width=3D"25%" valign=3Dtop style=3D'width:25.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'>OTP</span></span></span><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-fareast-font-family:"Times New Roman";mso-fareast-theme-font=
+:minor-fareast;
+  mso-ansi-language:EN-US'><o:p></o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+  <td width=3D"75%" valign=3Dtop style=3D'width:75.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'></span></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'><o:p>TITLE.OTP_SYSTEM_LIMITATION</o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+ </tr>
+
+<!-- REMOVE HW COMPONENTS LIMITATION ROW - BEGIN -->
+ <tr style=3D'mso-yfti-irow:2'>
+  <td width=3D"25%" valign=3Dtop style=3D'width:25.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><a name=3D"_Toc416462177"><span
+  style=3D'mso-ansi-language:EN-US'>NAD</span></a></span></span><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-ansi-language:EN-US'><o:p></o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+  <td width=3D"75%" valign=3Dtop style=3D'width:75.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'></span></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'><o:p>&nbsp;</o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+ </tr>
+ <tr style=3D'mso-yfti-irow:3;mso-yfti-lastrow:yes'>
+  <td width=3D"25%" valign=3Dtop style=3D'width:25.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><a name=3D"_Toc416462178"><span
+  style=3D'mso-ansi-language:EN-US'>TVIP</span></a></span></span><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-ansi-language:EN-US'><o:p></o:p></span></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+  <td width=3D"75%" valign=3Dtop style=3D'width:75.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'></span></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm;page-break-after:avoid'><s=
+pan
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></span><=
+/p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_T=
+oc377115776'></span></span>
+ </tr>
+<!-- REMOVE HW COMPONENTS LIMITATION ROW - END -->
 </table>
 
 <p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
@@ -11972,6 +12292,780 @@ style=3D'mso-bookmark:_Toc416462181'><span style=3D'mso-bookmark:_Toc377115=
 style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></span></s=
 pan></span></span></p>
 
+<h2 style=3D'mso-list:l9 level2 lfo2'><span style=3D'mso-bookmark:_Toc13089=
+2034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc388607=
+132'><span
+style=3D'mso-bookmark:_Toc416462181'><span style=3D'mso-bookmark:_Toc377115=
+774'><a
+name=3D"_Toc485378255"><![if !supportLists]><span lang=3DEN-GB style=3D'fon=
+t-size:
+14.0pt;mso-fareast-font-family:Arial;mso-ansi-language:EN-GB'><span
+style=3D'mso-list:Ignore'>9.3<span style=3D'font:7.0pt "Times New Roman"'>&=
+nbsp;&nbsp;&nbsp;
+</span></span></span><![endif]><span lang=3DEN-GB style=3D'mso-fareast-font=
+-family:
+"Times New Roman";mso-ansi-language:EN-GB'>Stories Implemented in This Releas=
+e</span></a></span></span></span></span></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB style=3D'mso-fareas=
+t-font-family:
+"Times New Roman";mso-ansi-language:EN-GB'><o:p></o:p></span></span></span>=
+</span></h2>
+
+
+<table class=3DMsoNormalTable border=3D1 cellspacing=3D0 cellpadding=3D0 al=
+ign=3Dleft
+ width=3D634 style=3D'width:475.2pt;border-collapse:collapse;border:none;
+ mso-border-alt:solid windowtext .75pt;mso-yfti-tbllook:480;mso-table-lspac=
+e:
+ 9.0pt;margin-left:6.75pt;mso-table-rspace:9.0pt;margin-right:6.75pt;
+ mso-table-anchor-vertical:paragraph;mso-table-anchor-horizontal:margin;
+ mso-table-left:left;mso-table-top:8.1pt;mso-padding-alt:0cm 4.25pt 0cm 4.2=
+5pt;
+ mso-border-insideh:.5pt solid windowtext;mso-border-insidev:.5pt solid win=
+dowtext'>
+ <thead>
+  <tr style=3D'mso-yfti-irow:0;mso-yfti-firstrow:yes;mso-yfti-lastrow:yes'>
+   <td width=3D124 valign=3Dtop style=3D'width:93.0pt;border:solid windowte=
+xt 1.0pt;
+   mso-border-alt:solid windowtext .75pt;background:silver;padding:0cm 4.25=
+pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><!--=
+CHANGE REQUESTS--><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Story ID <o:p></o:p></span></b></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D184 valign=3Dtop style=3D'width:138.2pt;border:solid windowt=
+ext 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Short Description<o:p></o:p></span></b></span><=
+/span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D82 valign=3Dtop style=3D'width:61.6pt;border:solid windowtex=
+t 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Status<o:p></o:p></span></b></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D116 valign=3Dtop style=3D'width:87.15pt;border:solid windowt=
+ext 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Review<o:p></o:p></span></b></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D127 valign=3Dtop style=3D'width:95.25pt;border:solid windowt=
+ext 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115774'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'>Baseline<o:p></o:p></=
+span></b></span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115774'></span></span></span>
+  </tr>
+ </thead>
+<!--Stories included --><!-- RN_AUTOMATION --><!-- SECTION 9.3, Identification=
+for the composing baselines
+
+ For section 9.3, add a section like the one below FOR EACH task included=
+ in the release. Use
+     the comment line CM_INSERT_POINT_SECTION_9.3 as a reference for the in=
+sertion point for each new row.
+
+     You will find the section divided in paragraphs, each represent a colu=
+mn (a field) that will be shown in
+     the word document and each has a unique STRING to be replaced by the c=
+orrect value.
+
+     Replace the following strings with the actual values and then insert t=
+he entire section after the insertion point:
+
+        String:    9.3.STORY_ID
+                Replace it with the Task ID (e.g. TP-370)
+
+        String:    9.3.STORY_HEADER
+                Replace it with the Task header (e.g. TPConn: Connman Startup)
+
+        String:    9.3.STORY_STATUS
+                Replace it with the Task ststus (e.g. Verifying)
+
+        String:    9.3.STORY_REVIEW
+                Replace it with the Task Free String B00 (e.g. Test)
+
+        String:    9.3.STORY_BASELINE
+                Replace it with the Task Integrated into Baseline
+
+        String:    9.3.STORY_STATUS_COLOR
+                Replace it with the color [red]
+
+
+     After populating the section and once its inserted, you will generate =
+for section 9.3 a row with the corresponding values:
+
+     | 9.3.STORY_ID | 9.3.STORY_HEADER | 9.3.STORY_STATUS | 9.3.STORY_REVIEW | 9.3.STORY_BASELINE
+
+     Find below the <tr to /tr> section for the row that must be populated =
+with the correct values replacing the stringas above
+     and to be inserted for each baseline after the insertion point:
+
+SECTION_9.3_TEMPLATE_START
+<tr style=3D'mso-yfti-irow:1;height:21.0pt'>
+  <td width=3D155 style=3D'width:93.0pt;border:solid windowtext 1.0pt;borde=
+r-top:
+  none;mso-border-top-alt:solid windowtext .75pt;mso-border-alt:solid windo=
+wtext .75pt;
+  padding:0cm 4.25pt 0cm 4.25pt;height:21.0pt'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bidi-font-family:=
+Arial;
+  mso-ansi-language:EN-US'>9.3.STORY_ID<o:p></o:p></span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+
+  <td width=3D230 valign=3Dtop style=3D'width:138.2pt;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:
+  solid windowtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;
+  height:21.0pt'><p class=3DCell style=3D'mso-element:frame;mso-element-fra=
+me-hspace:9.0pt;
+  mso-element-wrap:around;mso-element-anchor-vertical:paragraph;mso-element=
+-anchor-horizontal:
+  margin;mso-element-top:8.1pt;mso-height-rule:exactly'><span style=3D'mso-=
+bookmark:
+  _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span
+  style=3D'mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>
+  9.3.STORY_HEADER<o:p></o:p></span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+
+  <td width=3D103 valign=3Dtop style=3D'9.3.STORY_STATUS_COLOR;width:61.6pt;
+  border-top:none;border-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:solid windo=
+wtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;heigh=
+t:21.0pt;'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+ paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span lang=3DDE>9.3.STORY_STATUS
+  </span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+
+  <td width=3D145 valign=3Dtop style=3D'width:87.15pt;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:solid windo=
+wtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;heigh=
+t:21.0pt'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:
+  EN-US'>9.3.STORY_REVIEW<o:p></o:p>
+  </span></span></span></p></td><span style=3D'mso-bookmark:_Toc130892034'>=
+<span style=3D'mso-bookmark:_Toc377115776'></span></span>
+
+  <td width=3D159 valign=3Dtop style=3D'width:95.25pt;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:solid windo=
+wtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;heigh=
+t:21.0pt'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'>9.3.STORY_BASELINE<o:p></o:p></span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+</tr>
+SECTION_9.3_TEMPLATE_END
+
+SECTION_9.3_SUB_HEADER_TEMPLATE_START
+
+<tr style=3D'mso-yfti-irow:2;height:21.0pt'>
+        <td width=3D805 colspan=3D5 style=3D'width:483.1pt;border:solid win=
+dowtext 1.0pt;border-top:none;mso-border-top-alt:solid windowtext .75pt;mso=
+-border-alt:solid windowtext .75pt;background:#D9D9D9;mso-background-themec=
+olor:background1;mso-background-themeshade:217;padding:0cm 4.25pt 0cm 4.25p=
+t;height:21.0pt'>
+        <p class=3DMsoNormal align=3Dcenter style=3D'margin:0cm;margin-bott=
+om:.0001pt;text-align:center;mso-element:frame;mso-element-frame-hspace:9.0=
+pt;mso-element-wrap:around;mso-element-anchor-vertical:paragraph;mso-elemen=
+t-anchor-horizontal:margin;mso-element-top:8.1pt;mso-height-rule:exactly'>
+        <span style=3D'mso-bookmark:_Toc130892034'>
+            <span style=3D'mso-bookmark:_Toc377115776'>
+            <b style=3D'mso-bidi-font-weight:normal'>
+            <span style=3D'font-family:"Times New Roman","serif";mso-ansi-l=
+anguage:EN-US'>
+            SECTION_9.3_SUB_HEADER_TEMPLATE_CONTENT
+            <o:p></o:p></span>
+          </b>
+        </span>
+      </span>
+      </p>
+    </td>
+    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
+_Toc377115776'></span>
+
+
+SECTION_9.3_SUB_HEADER_TEMPLATE_END
+
+ -->
+<!-- CM_INSERT_POINT_SECTION_9.3 -->
+</table>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><o:p>&n=
+bsp;</o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'>Notatio=
+n:<o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><span
+style=3D'mso-spacerun:yes'>    </span>* Stories not matching <91>Integrated i=
+nto
+<92> field<o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><span
+style=3D'mso-spacerun:yes'>    </span>+ Stories not present in change the
+change-log.txt</span></span></span></span><span style=3D'mso-bookmark:_Toc1=
+30892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'font-size:12.0pt;font-family:"Times New Roman",serif;mso-ansi-lang=
+uage:
+EN-US'><o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB>Table </span></span=
+></span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span><span style=3D'ms=
+o-element:
+field-begin'></span><span style=3D'mso-bookmark:_Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+lang=3DEN-GB><span style=3D'mso-spacerun:yes'> </span>SEQ Table \* ARABIC <=
+span
+style=3D'mso-element:field-separator'></span></span></span></span></span><!=
+[endif]--><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB><span style=3D'mso-=
+no-proof:
+yes'>10</span></span></span></span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span><span style=3D'ms=
+o-element:
+field-end'></span><![endif]--><span style=3D'mso-bookmark:_Toc130892034'><s=
+pan
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'></span></span></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-ansi-language:EN-US=
+'>:
+Implemented Stories<o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></span></s=
+pan></p>
+
+
+<h2 style=3D'mso-list:l9 level2 lfo2'><span style=3D'mso-bookmark:_Toc13089=
+2034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc388607=
+132'><span
+style=3D'mso-bookmark:_Toc416462181'><span style=3D'mso-bookmark:_Toc377115=
+774'><a
+name=3D"_Toc485378228"><![if !supportLists]><span lang=3DEN-GB style=3D'fon=
+t-size:
+14.0pt;mso-fareast-font-family:Arial;mso-ansi-language:EN-GB'><span
+style=3D'mso-list:Ignore'>9.4<span style=3D'font:7.0pt "Times New Roman"'>&=
+nbsp;&nbsp;&nbsp;
+</span></span></span><![endif]><span lang=3DEN-GB style=3D'mso-fareast-font=
+-family:
+"Times New Roman";mso-ansi-language:EN-GB'>Sub-tasks Implemented in This Releas=
+e</span></a></span></span></span></span></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB style=3D'mso-fareas=
+t-font-family:
+"Times New Roman";mso-ansi-language:EN-GB'><o:p></o:p></span></span></span>=
+</span></h2>
+
+<table class=3DMsoNormalTable border=3D1 cellspacing=3D0 cellpadding=3D0 al=
+ign=3Dleft
+ width=3D634 style=3D'width:475.2pt;border-collapse:collapse;border:none;
+ mso-border-alt:solid windowtext .75pt;mso-yfti-tbllook:480;mso-table-lspac=
+e:
+ 9.0pt;margin-left:6.75pt;mso-table-rspace:9.0pt;margin-right:6.75pt;
+ mso-table-anchor-vertical:paragraph;mso-table-anchor-horizontal:margin;
+ mso-table-left:left;mso-table-top:8.1pt;mso-padding-alt:0cm 4.25pt 0cm 4.2=
+5pt;
+ mso-border-insideh:.5pt solid windowtext;mso-border-insidev:.5pt solid win=
+dowtext'>
+ <thead>
+  <tr style=3D'mso-yfti-irow:0;mso-yfti-firstrow:yes;mso-yfti-lastrow:yes'>
+   <td width=3D124 valign=3Dtop style=3D'width:93.0pt;border:solid windowte=
+xt 1.0pt;
+   mso-border-alt:solid windowtext .75pt;background:silver;padding:0cm 4.25=
+pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><!--=
+CHANGE REQUESTS--><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Task ID <o:p></o:p></span></b></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D184 valign=3Dtop style=3D'width:138.2pt;border:solid windowt=
+ext 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Short Description<o:p></o:p></span></b></span><=
+/span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D82 valign=3Dtop style=3D'width:61.6pt;border:solid windowtex=
+t 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Status<o:p></o:p></span></b></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D116 valign=3Dtop style=3D'width:87.15pt;border:solid windowt=
+ext 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Review<o:p></o:p></span></b></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'></span></span>
+   <td width=3D127 valign=3Dtop style=3D'width:95.25pt;border:solid windowt=
+ext 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115774'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'>Baseline<o:p></o:p></=
+span></b></span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115774'></span></span></span>
+  </tr>
+ </thead>
+<!--Tasks included --><!-- RN_AUTOMATION --><!-- SECTION 9.4, Identification=
+for the composing baselines
+
+ For section 9.4, add a section like the one below FOR EACH task included=
+ in the release. Use
+     the comment line CM_INSERT_POINT_SECTION_9.4 as a reference for the in=
+sertion point for each new row.
+
+     You will find the section divided in paragraphs, each represent a colu=
+mn (a field) that will be shown in
+     the word document and each has a unique STRING to be replaced by the c=
+orrect value.
+
+     Replace the following strings with the actual values and then insert t=
+he entire section after the insertion point:
+
+        String:    9.4.TASK_ID
+                Replace it with the Task ID (e.g. TP-370)
+
+        String:    9.4.TASK_HEADER
+                Replace it with the Task header (e.g. TPConn: Connman Startup)
+
+        String:    9.4.TASK_STATUS
+                Replace it with the Task ststus (e.g. Verifying)
+
+        String:    9.4.TASK_REVIEW
+                Replace it with the Task Free String B00 (e.g. Test)
+
+        String:    9.4.TASK_BASELINE
+                Replace it with the Task Integrated into Baseline
+
+        String:    9.4.TASK_STATUS_COLOR
+                Replace it with the color [red]
+
+
+     After populating the section and once its inserted, you will generate =
+for section 9.4 a row with the corresponding values:
+
+     | 9.4.TASK_ID | 9.4.TASK_HEADER | 9.4.TASK_STATUS | 9.4.TASK_REVIEW | 9.4.TASK_BASELINE
+
+     Find below the <tr to /tr> section for the row that must be populated =
+with the correct values replacing the stringas above
+     and to be inserted for each baseline after the insertion point:
+
+SECTION_9.4_TEMPLATE_START
+<tr style=3D'mso-yfti-irow:1;height:21.0pt'>
+  <td width=3D155 style=3D'width:93.0pt;border:solid windowtext 1.0pt;borde=
+r-top:
+  none;mso-border-top-alt:solid windowtext .75pt;mso-border-alt:solid windo=
+wtext .75pt;
+  padding:0cm 4.25pt 0cm 4.25pt;height:21.0pt'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bidi-font-family:=
+Arial;
+  mso-ansi-language:EN-US'>9.4.TASK_ID<o:p></o:p></span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+
+  <td width=3D230 valign=3Dtop style=3D'width:138.2pt;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:
+  solid windowtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;
+  height:21.0pt'><p class=3DCell style=3D'mso-element:frame;mso-element-fra=
+me-hspace:9.0pt;
+  mso-element-wrap:around;mso-element-anchor-vertical:paragraph;mso-element=
+-anchor-horizontal:
+  margin;mso-element-top:8.1pt;mso-height-rule:exactly'><span style=3D'mso-=
+bookmark:
+  _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span
+  style=3D'mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>
+  9.4.TASK_HEADER<o:p></o:p></span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+
+  <td width=3D103 valign=3Dtop style=3D'9.4.TASK_STATUS_COLOR;width:61.6pt;
+  border-top:none;border-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:solid windo=
+wtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;heigh=
+t:21.0pt;'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+ paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span lang=3DDE>9.4.TASK_STATUS
+  </span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+
+  <td width=3D145 valign=3Dtop style=3D'width:87.15pt;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:solid windo=
+wtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;heigh=
+t:21.0pt'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:
+  EN-US'>9.4.TASK_REVIEW<o:p></o:p>
+  </span></span></span></p></td><span style=3D'mso-bookmark:_Toc130892034'>=
+<span style=3D'mso-bookmark:_Toc377115776'></span></span>
+
+  <td width=3D159 valign=3Dtop style=3D'width:95.25pt;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .75pt;mso-border-left-alt:solid windo=
+wtext .75pt;
+  mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;heigh=
+t:21.0pt'>
+  <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fra=
+me;
+  mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-anchor=
+-vertical:
+  paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+  mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-=
+US'>9.4.TASK_BASELINE<o:p></o:p></span></span></span></p>
+  </td><span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookma=
+rk:_Toc377115776'></span></span>
+</tr>
+SECTION_9.4_TEMPLATE_END
+
+SECTION_9.4_SUB_HEADER_TEMPLATE_START
+
+<tr style=3D'mso-yfti-irow:2;height:21.0pt'>
+        <td width=3D805 colspan=3D5 style=3D'width:483.1pt;border:solid win=
+dowtext 1.0pt;border-top:none;mso-border-top-alt:solid windowtext .75pt;mso=
+-border-alt:solid windowtext .75pt;background:#D9D9D9;mso-background-themec=
+olor:background1;mso-background-themeshade:217;padding:0cm 4.25pt 0cm 4.25p=
+t;height:21.0pt'>
+        <p class=3DMsoNormal align=3Dcenter style=3D'margin:0cm;margin-bott=
+om:.0001pt;text-align:center;mso-element:frame;mso-element-frame-hspace:9.0=
+pt;mso-element-wrap:around;mso-element-anchor-vertical:paragraph;mso-elemen=
+t-anchor-horizontal:margin;mso-element-top:8.1pt;mso-height-rule:exactly'>
+        <span style=3D'mso-bookmark:_Toc130892034'>
+            <span style=3D'mso-bookmark:_Toc377115776'>
+            <b style=3D'mso-bidi-font-weight:normal'>
+            <span style=3D'font-family:"Times New Roman","serif";mso-ansi-l=
+anguage:EN-US'>
+            SECTION_9.4_SUB_HEADER_TEMPLATE_CONTENT
+            <o:p></o:p></span>
+          </b>
+        </span>
+      </span>
+      </p>
+    </td>
+    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
+_Toc377115776'></span>
+
+
+SECTION_9.4_SUB_HEADER_TEMPLATE_END
+
+ -->
+<!-- CM_INSERT_POINT_SECTION_9.4 -->
+</table>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><o:p>&n=
+bsp;</o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'>Notatio=
+n:<o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><span
+style=3D'mso-spacerun:yes'>    </span>* Sub-tasks not matching <91>Integrated i=
+nto
+<92> field<o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'font-size:11.0pt;mso-bi=
+di-font-size:
+12.0pt;font-family:"Times New Roman",serif;mso-ansi-language:EN-US'><span
+style=3D'mso-spacerun:yes'>    </span>+ Sub-tasks not present in change the
+change-log.txt</span></span></span></span><span style=3D'mso-bookmark:_Toc1=
+30892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'font-size:12.0pt;font-family:"Times New Roman",serif;mso-ansi-lang=
+uage:
+EN-US'><o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB>Table </span></span=
+></span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span><span style=3D'ms=
+o-element:
+field-begin'></span><span style=3D'mso-bookmark:_Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+lang=3DEN-GB><span style=3D'mso-spacerun:yes'> </span>SEQ Table \* ARABIC <=
+span
+style=3D'mso-element:field-separator'></span></span></span></span></span><!=
+[endif]--><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB><span style=3D'mso-=
+no-proof:
+yes'>11</span></span></span></span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'></span></span></span><span style=3D'ms=
+o-element:
+field-end'></span><![endif]--><span style=3D'mso-bookmark:_Toc130892034'><s=
+pan
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'></span></span></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-ansi-language:EN-US=
+'>:
+Implemented Sub-tasks<o:p></o:p></span></span></span></span></p>
+
+<p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></span></s=
+pan></p>
+
 <h2 style=3D'mso-list:l9 level2 lfo2'>
 <span style=3D'mso-bookmark:_Toc130892034'>
 <span style=3D'mso-bookmark:_Toc377115776'>
@@ -11981,7 +13075,7 @@ pan></span></span></p>
 <a name=3D"_Toc485378229"><![if !supportLists]><span lang=3DEN-GB
 style=3D'font-size:14.0pt;mso-fareast-font-family:Arial;
 mso-ansi-language:EN-GB'>
-<span style=3D'mso-list:Ignore'>9.3<span
+<span style=3D'mso-list:Ignore'>9.5<span
 style=3D'font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;</span>
 </span></span><![endif]><span lang=3DEN-GB style=3D'mso-fareast-font-family:
 "Times New Roman";mso-ansi-language:EN-GB'>OSS Packages</span>
@@ -12577,9 +13671,9 @@ span></span></span></h2>
 
 <table class=3DMsoNormalTable border=3D1 cellspacing=3D0 cellpadding=3D0 al=
 ign=3Dleft
- width=3D661 style=3D'border-collapse:collapse;mso-table-layout-alt:fixed;
- border:none;mso-border-alt:solid windowtext .75pt;mso-yfti-tbllook:480;
- mso-table-lspace:
+ width=3D634 style=3D'width:475.2pt;border-collapse:collapse;border:none;
+ mso-border-alt:solid windowtext .75pt;mso-yfti-tbllook:480;mso-table-lspac=
+e:
  9.0pt;margin-left:6.75pt;mso-table-rspace:9.0pt;margin-right:6.75pt;
  mso-table-anchor-vertical:paragraph;mso-table-anchor-horizontal:margin;
  mso-table-left:left;mso-table-top:8.1pt;mso-padding-alt:0cm 4.25pt 0cm 4.2=
@@ -12588,7 +13682,7 @@ ign=3Dleft
 dowtext'>
  <thead>
   <tr style=3D'mso-yfti-irow:0;mso-yfti-firstrow:yes;mso-yfti-lastrow:yes'>
-   <td width=3D85 valign=3Dtop style=3D'width:63.4pt;border:solid windowt=
+   <td width=3D110 valign=3Dtop style=3D'width:82.45pt;border:solid windowt=
 ext 1.0pt;
    mso-border-alt:solid windowtext .75pt;background:silver;padding:0cm 4.25=
 pt 0cm 4.25pt'>
@@ -12606,7 +13700,7 @@ r-vertical:
    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
 Toc377115776'><span
    style=3D'mso-bookmark:_Toc377115777'></span></span></span>
-   <td width=3D236 valign=3Dtop style=3D'width:177.2pt;border:solid window=
+   <td width=3D259 valign=3Dtop style=3D'width:194.15pt;border:solid window=
 text 1.0pt;
    border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
 lt:
@@ -12625,7 +13719,7 @@ r-vertical:
    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
 Toc377115776'><span
    style=3D'mso-bookmark:_Toc377115777'></span></span></span>
-   <td width=3D76 valign=3Dtop style=3D'width:2.0cm;border:solid windowtex=
+   <td width=3D79 valign=3Dtop style=3D'width:59.4pt;border:solid windowtex=
 t 1.0pt;
    border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
 lt:
@@ -12644,7 +13738,7 @@ an></b></span></span></span></p>
    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
 Toc377115776'><span
    style=3D'mso-bookmark:_Toc377115777'></span></span></span>
-   <td width=3D104 valign=3Dtop style=3D'width:77.95pt;border:solid windowtex=
+   <td width=3D93 valign=3Dtop style=3D'width:70.1pt;border:solid windowtex=
 t 1.0pt;
    border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
 lt:
@@ -12663,7 +13757,34 @@ span></b></span></span></span></p>
    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
 Toc377115776'><span
    style=3D'mso-bookmark:_Toc377115777'></span></span></span>
-   <td width=3D161 valign=3Dtop style=3D'width:120.5pt;border:solid windowtex=
+   <td width=3D93 valign=3Dtop style=3D'width:70.1pt;border:solid windowtex=
+t 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc377115774'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Planned for Release</span></b> </span></span></=
+span></span><span
+   style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377=
+115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc377=
+115774'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'><o:p></o:p></span></b=
+></span></span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc377=
+115774'></span></span></span></span>
+   <td width=3D93 valign=3Dtop style=3D'width:70.1pt;border:solid windowtex=
 t 1.0pt;
    border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
 lt:
@@ -12719,6 +13840,9 @@ elines
         String:    11.REMAIN_SEVERITY
                 Replace it with the CR/Defect severity (e.g. Medium)
 
+        String:    11.REMAIN_PLANNED
+                Replace it with the Planed for release value (e.g otp-1.y)
+
         String:    11.REMAIN_PLATFORM_MODULE_VERSION
 
 
@@ -12726,7 +13850,7 @@ elines
      for section 11 a row with the corresponding values:
 
     | 11.REMAIN_ID | 11.REMAIN_HEADER | 11.REMAIN_STATUS | 11.REMAIN_SEVERITY |
-    11.REMAIN_PLATFORM_MODULE_VERSION
+    11.REMAIN_PLANNED || 11.REMAIN_PLATFORM_MODULE_VERSION
 
      Find below the <tr to /tr> section for the row that must be populated with
 	 the correct values replacing the stringas above
@@ -12734,7 +13858,7 @@ elines
 
 SECTION_11_TEMPLATE_START
  <tr style=3D'mso-yfti-irow:1;height:21.0pt'>
-    <td width=3D85 style=3D'width:63.4pt;border:solid windowtext 1.0pt;b=
+    <td width=3D169 style=3D'width:101.55pt;border:solid windowtext 1.0pt;b=
 order-top:none;mso-border-top-alt:solid windowtext .75pt;
     mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;hei=
 ght:21.0pt'>
@@ -12749,7 +13873,7 @@ p></td>
     <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
 _Toc377115776'></span></span>
 
-    <td width=3D236 valign=3Dtop style=3D'width:177.2pt;border-top:none;bor=
+    <td width=3D279 valign=3Dtop style=3D'width:167.3pt;border-top:none;bor=
 der-left:none;border-bottom:solid windowtext 1.0pt;
     border-right:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext=
  .75pt;mso-border-left-alt:solid windowtext .75pt;
@@ -12766,7 +13890,7 @@ n></p></td>
     <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
 _Toc377115776'></span></span>
 
-    <td width=3D76 valign=3Dtop style=3D'width:2.0cm;border-top:none;bor=
+    <td width=3D110 valign=3Dtop style=3D'width:65.85pt;border-top:none;bor=
 der-left:none;border-bottom:solid windowtext 1.0pt;
     border-right:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext=
  .75pt;mso-border-left-alt:solid windowtext .75pt;
@@ -12783,7 +13907,7 @@ _Toc377115776'><span style=3D'mso-ansi-language:EN-    US'>
     <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
 _Toc377115776'></span></span>
 
-    <td width=3D104 valign=3Dtop style=3D'width:77.95pt;border-top:none;bor=
+    <td width=3D117 valign=3Dtop style=3D'width:70.25pt;border-top:none;bor=
 der-left:none;border-bottom:solid windowtext 1.0pt;
     border-right:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext=
  .75pt;mso-border-left-alt:solid windowtext .75pt;
@@ -12799,7 +13923,23 @@ _Toc377115776'><span style=3D'mso-ansi-language:EN-    US'>
     <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
 _Toc377115776'></span></span>
 
-    <td width=3D161 valign=3Dtop style=3D'width:120.5pt;border-top:none;bor=
+    <td width=3D117 valign=3Dtop style=3D'width:70.25pt;border-top:none;bor=
+der-left:none;border-bottom:solid windowtext 1.0pt;
+    border-right:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext=
+ .75pt;mso-border-left-alt:solid windowtext .75pt;
+    mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt;hei=
+ght:21.0pt'>
+    <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:f=
+rame;mso-element-frame-hspace:9.0pt;mso-element-wrap:around;
+    mso-element-anchor-vertical:paragraph;mso-element-anchor-horizontal:mar=
+gin;mso-element-top:8.1pt;mso-height-rule:exactly'>
+    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
+_Toc377115776'><span style=3D'mso-ansi-language:EN-    US'>
+11.REMAIN_PLANNED<o:p></o:p></span></span></span></p></td>
+    <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:=
+_Toc377115776'></span></span>
+
+    <td width=3D117 valign=3Dtop style=3D'width:70.25pt;border-top:none;bor=
 der-left:none;border-bottom:solid windowtext 1.0pt;
     border-right:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext=
  .75pt;mso-border-left-alt:solid windowtext .75pt;
@@ -12820,8 +13960,8 @@ SECTION_11_TEMPLATE_END
 
 SECTION_11_SUB_HEADER_TEMPLATE_START
 
-<tr style=3D'mso-yfti-irow:1;height:21.0pt'>
-        <td width=3D661 colspan=3D5 style=3D'width:495.75pt;border:solid win=
+<tr style=3D'mso-yfti-irow:2;height:21.0pt'>
+        <td width=3D805 colspan=3D6 style=3D'width:483.1pt;border:solid win=
 dowtext 1.0pt;border-top:none;mso-border-top-alt:solid windowtext .75pt;mso=
 -border-alt:solid windowtext .75pt;background:#D9D9D9;mso-background-themec=
 olor:background1;mso-background-themeshade:217;padding:0cm 4.25pt 0cm 4.25p=
@@ -12931,12 +14071,316 @@ style=3D'font-size:18.0pt;mso-bidi-font-size:10.0pt;mso-font-kerning:14.0pt;
 mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></b></span></span></span><=
 /span></p>
 
+<h2 style=3D'mso-list:l9 level2 lfo2'><span style=3D'mso-bookmark:_Toc13089=
+2034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
+777'><span
+style=3D'mso-bookmark:_Toc377115774'><a name=3D"_Toc430006886"></a><a
+name=3D"_Toc485378233"><span style=3D'mso-bookmark:_Toc430006886'><![if !su=
+pportLists]><span
+style=3D'font-size:14.0pt;mso-fareast-font-family:Arial'><span style=3D'mso=
+-list:
+Ignore'>11.2<span style=3D'font:7.0pt "Times New Roman"'> </span></span></s=
+pan><![endif]>Defects
+merged but not included in this release</span></a><span style=3D'mso-bookma=
+rk:
+_Toc430006886'> </span></span></span></span></span></h2>
+
+<table class=3DMsoNormalTable border=3D1 cellspacing=3D0 cellpadding=3D0 al=
+ign=3Dleft
+ width=3D634 style=3D'width:475.2pt;border-collapse:collapse;border:none;
+ mso-border-alt:solid windowtext .75pt;mso-yfti-tbllook:480;mso-table-lspac=
+e:
+ 9.0pt;margin-left:6.75pt;mso-table-rspace:9.0pt;margin-right:6.75pt;
+ mso-table-anchor-vertical:paragraph;mso-table-anchor-horizontal:margin;
+ mso-table-left:left;mso-table-top:8.1pt;mso-padding-alt:0cm 4.25pt 0cm 4.2=
+5pt;
+ mso-border-insideh:.5pt solid windowtext;mso-border-insidev:.5pt solid win=
+dowtext'>
+ <thead>
+  <tr style=3D'mso-yfti-irow:0;mso-yfti-firstrow:yes;mso-yfti-lastrow:yes'>
+   <td width=3D110 valign=3Dtop style=3D'width:82.45pt;border:solid windowt=
+ext 1.0pt;
+   mso-border-alt:solid windowtext .75pt;background:silver;padding:0cm 4.25=
+pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Defect ID<o:p></o:p></span></b></span><=
+/span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc430=
+006886'></span></span></span></span>
+   <td width=3D259 valign=3Dtop style=3D'width:194.15pt;border:solid window=
+text 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Short Description<o:p></o:p></span></b></span><=
+/span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc430=
+006886'></span></span></span></span>
+   <td width=3D79 valign=3Dtop style=3D'width:59.4pt;border:solid windowtex=
+t 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Status<o:p></o:p></span></b></span></span></spa=
+n></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc430=
+006886'></span></span></span></span>
+   <td width=3D93 valign=3Dtop style=3D'width:70.1pt;border:solid windowtex=
+t 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><b><span style=3D'font-size:11.0pt;
+   mso-ansi-language:EN-US'>Priority</span></b> </span></span></span></span=
+><span
+   style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377=
+115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc430=
+006886'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'><o:p></o:p></span></b=
+></span></span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc430=
+006886'></span></span></span></span>
+   <td width=3D93 valign=3Dtop style=3D'width:70.1pt;border:solid windowtex=
+t 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377=
+115774'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'>Planned for Release</=
+span></b>
+   </span></span></span></span></span><span style=3D'mso-bookmark:_Toc13089=
+2034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377=
+115774'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'><o:p></o:p></span></b=
+></span></span></span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc430=
+006886'><span
+   style=3D'mso-bookmark:_Toc377115774'></span></span></span></span></span>
+   <td width=3D93 valign=3Dtop style=3D'width:70.1pt;border:solid windowtex=
+t 1.0pt;
+   border-left:none;mso-border-left-alt:solid windowtext .75pt;mso-border-a=
+lt:
+   solid windowtext .75pt;background:silver;padding:0cm 4.25pt 0cm 4.25pt'>
+   <p class=3DCell align=3Dcenter style=3D'text-align:center;mso-element:fr=
+ame;
+   mso-element-frame-hspace:9.0pt;mso-element-wrap:around;mso-element-ancho=
+r-vertical:
+   paragraph;mso-element-anchor-horizontal:margin;mso-element-top:8.1pt;
+   mso-height-rule:exactly'><span style=3D'mso-bookmark:_Toc130892034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377=
+115774'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'>Platform Module Versi=
+on</span></b>
+   </span></span></span></span></span><span style=3D'mso-bookmark:_Toc13089=
+2034'><span
+   style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377=
+115777'><span
+   style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377=
+115774'><b><span
+   style=3D'font-size:11.0pt;mso-ansi-language:EN-US'><o:p></o:p></span></b=
+></span></span></span></span></span></p>
+   </td>
+   <span style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_=
+Toc377115776'><span
+   style=3D'mso-bookmark:_Toc377115777'><span style=3D'mso-bookmark:_Toc430=
+006886'><span
+   style=3D'mso-bookmark:_Toc377115774'></span></span></span></span></span>
+  </tr>
+ </thead>
+<!-- RN_AUTOMATION --><!-- SECTION 11_2, Identification for the composing
+baselines
+
+     For section 11.2, add a section like the one below FOR EACH PR merged
+for the release. Use
+     the comment line CM_INSERT_POINT_SECTION_11_2 as a reference for the
+insertion point for each new row.
+
+     You will find the section divided in paragraphs, each represent a
+column (a field) that will be shown in
+     the word document and each has a unique STRING to be replaced by the c=
+orrect value.
+
+     Replace the following strings with the actual values and then insert t=
+he entire section after the insertion point:
+
+        String:    11.REMAIN_ID
+                   Replace it with the CR/Defect/Task ID (e.g. TP-2412)
+
+        String:    11.REMAIN_HEADER
+                   Replace it with the CR/Defect summary (e.g. Code Implementation
+                   for TP-802)
+
+        String:    11.REMAIN_STATUS
+                Replace it with the CR/Defect ststus (e.g. Verifying)
+        String:    11.REMAIN_PLANNED
+
+        String:    11.REMAIN_PLATFORM_MODULE_VERSION
+
+
+     After populating the section and once its inserted, you will generate =
+for section 11_2 a row with the corresponding values:
+
+     | 11.REMAIN_ID | 11.REMAIN_HEADER | 11.REMAIN_STATUS | 11.REMAIN_SEVERITY
+     | 11.REMAIN_PLANNED || 11.REMAIN_PLATFORM_MODULE_VERSION
+
+     Template is defined in SECTION 11_1 above
+     You can use the above strings SECTION_11_TEMPLATE_START and
+     SECTION_11_TEMPLATE_END to get the section for your automation tool.
+     Try to keep alignment and indentation properly for the sake of the final
+     document correctness.
+ -->
+<!-- CM_INSERT_POINT_SECTION_11.2 -->
+</table>
+
+<span style=3D'mso-bookmark:_Toc377115777'></span>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'font-size:11.0pt;mso-bidi-font-size:12.0pt;font-family:"Times New =
+Roman",serif;
+mso-ansi-language:EN-US'>Notation:<o:p></o:p></span></span></span></span></=
+span></p>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
+margin-bottom:0cm;margin-left:36.0pt;margin-bottom:.0001pt;text-align:left'=
+><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'font-size:11.0pt;mso-bidi-font-size:12.0pt;font-family:"Times New =
+Roman",serif;
+mso-ansi-language:EN-US'>* Defects fixed in previous baselines.<o:p></o:p></spa=
+n></span></span></span></span></p>
+
+<p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+lang=3DEN-GB>Table </span></span></span></span></span><!--[if supportFields=
+]><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377115=
+774'></span></span></span></span><span
+style=3D'mso-element:field-begin'></span><span style=3D'mso-bookmark:_Toc13=
+0892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc430006=
+886'><span
+style=3D'mso-bookmark:_Toc377115774'><span lang=3DEN-GB><span
+style=3D'mso-spacerun:yes'> </span>SEQ Table \* ARABIC <span style=3D'mso-e=
+lement:
+field-separator'></span></span></span></span></span></span><![endif]--><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+lang=3DEN-GB><span style=3D'mso-no-proof:yes'>14</span></span></span></span=
+></span></span><!--[if supportFields]><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377115=
+774'></span></span></span></span><span
+style=3D'mso-element:field-end'></span><![endif]--><span style=3D'mso-bookm=
+ark:
+_Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span style=3D'ms=
+o-bookmark:
+_Toc430006886'><span style=3D'mso-bookmark:_Toc377115774'></span></span></s=
+pan></span><span
+style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
+776'><span
+style=3D'mso-bookmark:_Toc430006886'><span style=3D'mso-bookmark:_Toc377115=
+774'><span
+style=3D'mso-ansi-language:EN-US'>: Merged Defects<o:p></o:p></span=
+></span></span></span></span></p>
+
 <span style=3D'font-size:10.0pt;font-family:"Arial",sans-serif;
 mso-fareast-font-family:"Times New Roman";
 mso-bidi-font-family:"Times New Roman";mso-ansi-language:EN-US;
 mso-fareast-language:EN-US;mso-bidi-language:AR-SA'><br clear=3Dall
 style=3D'mso-special-character:line-break;page-break-before:always'>
 </span>
+
+<p class=3DMsoNormal align=3Dleft style=3D'margin:0cm;margin-bottom:.0001pt;
+text-align:left'><span style=3D'mso-bookmark:_Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc430006=
+886'><span
+style=3D'mso-bookmark:_Toc377115774'><b style=3D'mso-bidi-font-weight:norma=
+l'><span
+style=3D'font-size:18.0pt;mso-bidi-font-size:10.0pt;mso-font-kerning:14.0pt;
+mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></b></span></span></span><=
+/span></p>
 
 <!-- RN_AUTOMATION --><!-- REMOVE CUSTOMER EPIC CR/DEFECT SECTION - BEGIN -->
 <h1 style=3D'mso-list:l9 level1 lfo2'><span style=3D'mso-bookmark:_Toc13089=
@@ -14111,9 +15555,15 @@ er-left:
 wtext .75pt;
   mso-border-alt:solid windowtext .75pt;padding:0cm 4.25pt 0cm 4.25pt'>
   <p class=3DCell><span style=3D'mso-bookmark:_Toc130892034'><span
-  style=3D'mso-bookmark:_Toc377115776'></span></span>
-  TITLE.FILESYSTEMSIZELINK
-  <span style=3D'mso=
+  style=3D'mso-bookmark:_Toc377115776'></span></span><a
+  href=3D"http://buic-scm.auto.contiwan.com/wiki/index.php/Filesystem_track=
+ing"><span
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc3771=
+15776'><span
+  style=3D'mso-ansi-language:EN-US'>http://buic-scm.auto.contiwan.com/wiki/=
+index.php/Filesystem_tracking</span>
+  </span></span><span style=3D'mso-bookmark:_Toc130892034'><span
+  style=3D'mso-bookmark:_Toc377115776'></span></span></a><span style=3D'mso=
 -bookmark:
   _Toc130892034'><span style=3D'mso-bookmark:_Toc377115776'><span
   style=3D'color:black;mso-ansi-language:EN-US'><o:p></o:p></span></span></=
@@ -14336,7 +15786,7 @@ margin-bottom:0cm;margin-left:85.65pt;margin-bottom:.0001pt;text-align:left=
 style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 776'><span
 style=3D'color:black;mso-themecolor:text1;mso-ansi-language:EN-US'>
-Testing Report in SharePoint: TESTING.TESTING_SHAREPOINT
+TESTING.TESTING_SHAREPOINT
 <o:p></o:p></span></span></span></p>
 
 <!-- REMOVE NAD AND TVIP TESTING TEXT - BEGIN -->
@@ -14401,7 +15851,157 @@ lang=3DEN-GB>Regression Test</span></span></a></span></span></h3>
 Toc130892034'><span
 style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
 black;
-mso-themecolor:text1'>See Test Report.<o:p></o:p></span></span></span></p>
+mso-themecolor:text1'>Covers the features based on the system requirements
+documents:<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>General Requirements<o:p></o:p></span></span></span><=
+/p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Interfaces<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Call Control<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Cellular Technology Interactions<o:p></o:p></span></s=
+pan></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Call Handling<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>SMS<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Audio<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>SIM Card<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Low Power Mode<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Command Control<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Cellular Network and Operator<o:p></o:p></span></span=
+></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>System Selection<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Antenna Support<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>GPS Location Determination<o:p></o:p></span></span></=
+span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Power Management<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>NAD Automatic Power Down<o:p></o:p></span></span></sp=
+an></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>SW Development Tools<o:p></o:p></span></span></span><=
+/p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Flashing and SW Binaries<o:p></o:p></span></span></sp=
+an></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>SVLTE Requirements<o:p></o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>WCDMA/LTE voice/SMS/packet interaction scenarios<o:p>=
+</o:p></span></span></span></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>QMI Commands based on ICD<o:p></o:p></span></span></s=
+pan></p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>Qualcomm AT commands<o:p></o:p></span></span></span><=
+/p>
+
+<p class=3DBody1 style=3D'margin-left:50.2pt'><span style=3D'mso-bookmark:_=
+Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span style=3D'font-size:10.0pt;color:=
+black;
+mso-themecolor:text1'>LTE_NAD AT commands<o:p></o:p></span></span></span></=
+p>
 
 <h3 style=3D'mso-list:l9 level3 lfo2'><span style=3D'mso-bookmark:_Toc13089=
 2034'><span
@@ -14467,6 +16067,10 @@ measurements</span></a></span></span><span style=3D'mso-bookmark:_Toc130892=
 style=3D'mso-bookmark:_Toc377115776'><span lang=3DEN-GB style=3D'mso-ansi-l=
 anguage:
 EN-GB'><o:p></o:p></span></span></span></h2>
+
+<p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
+style=3D'mso-bookmark:_Toc377115776'><span lang=3DEN-GB><o:p>&nbsp;</o:p></=
+span></span></span></p>
 
 <p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
 style=3D'mso-bookmark:_Toc377115776'><span lang=3DEN-GB><o:p>&nbsp;</o:p></=
@@ -15379,14 +16983,6 @@ style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
 style=3D'mso-fareast-font-family:"Times New Roman";mso-ansi-language:EN-US'=
 ><o:p></o:p></span></span></span></h1>
 
-<!-- REMOVE WORKAROUNDS DASH - BEGIN -->
-<p class=3DBody1 style=3D'margin-top:0cm;margin-right:0cm;margin-bottom:10.=
-0pt;
-margin-left:0cm'><span style=3D'mso-bookmark:_Toc130892034'>
--
-</span></p>
-<!-- REMOVE WORKAROUNDS DASH - END -->
-
 <!-- REMOVE WORKAROUNDS INFO - BEGIN -->
 <p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
 style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-ansi-language:EN-US=
@@ -15546,8 +17142,85 @@ rk:_Toc130892034'><b
   </td>
   <span style=3D'mso-bookmark:_Toc130892034'></span>
  </tr>
+ <tr style=3D'mso-yfti-irow:1'>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-ansi-language:EN-US'>OTP<o:p></o:p></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'></span>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'></span>
+ </tr>
 
-TABLE.INTEGRATION_OBSERVATIONS_ROWS
+<!-- REMOVE HW INTEGRATION TEXT - BEGIN -->
+ <tr style=3D'mso-yfti-irow:2'>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-ansi-language:EN-US'>NAD<o:p></o:p></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'></span>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-ansi-language:EN-US'><o:p>&nbsp;</o:p></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'></span>
+ </tr>
+ <tr style=3D'mso-yfti-irow:3;mso-yfti-lastrow:yes'>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border:solid windowte=
+xt 1.0pt;
+  border-top:none;mso-border-top-alt:solid windowtext .5pt;mso-border-alt:s=
+olid windowtext .5pt;
+  padding:0cm 5.4pt 0cm 5.4pt'>
+  <p class=3DMsoNormal style=3D'margin-right:0cm'><span style=3D'mso-bookma=
+rk:_Toc130892034'><span
+  style=3D'mso-ansi-language:EN-US'>TVIP<o:p></o:p></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'></span>
+  <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;borde=
+r-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1=
+.0pt;
+  mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid window=
+text .5pt;
+  mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'><span
+  style=3D'mso-bookmark:_Toc130892034'></span>
+  <p class=3DMsoNormal style=3D'margin-right:0cm;page-break-after:avoid'><s=
+pan
+  style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-ansi-language:EN-=
+US'><o:p>&nbsp;</o:p></span></span></p>
+  </td>
+  <span style=3D'mso-bookmark:_Toc130892034'></span>
+ </tr>
+<!-- REMOVE HW INTEGRATION TEXT - END -->
 </table>
 
 <p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
@@ -15573,90 +17246,6 @@ font-weight:normal;mso-bidi-font-weight:bold'><o:p></o:p></span></span></p>
 style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
 '><o:p>&nbsp;</o:p></span></span></p>
 
-<h2 style=3D'mso-list:l9 level2 lfo2'><span style=3D'mso-bookmark:_Toc13089=
-2034'><a
-name=3D"_Toc485378252"></a><a name=3D"_Toc416462193"><span style=3D'mso-boo=
-kmark:
-_Toc485378252'><![if !supportLists]><span style=3D'font-size:14.0pt;mso-far=
-east-font-family:
-Arial'><span style=3D'mso-list:Ignore'>16.2<span style=3D'font:7.0pt "Times=
- New Roman"'>
-</span></span></span><![endif]><span style=3D'mso-fareast-font-family:"Time=
-s New Roman"'>CM Tools Version
-</span></span></a></span><span style=3D'mso-bookmark:_Toc13=
-0892034'><span
-style=3D'mso-fareast-font-family:"Times New Roman"'><o:p></o:p></span></spa=
-n></h2>
-
-TABLE.CM_TOOLS_VERSION_TABLE
-
-<p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
-style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>Table </span></span=
-><!--[if supportFields]><span
-style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-element:fiel=
-d-begin'></span><span
-style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB><span
-style=3D'mso-spacerun:yes'> </span>SEQ Table \* ARABIC <span style=3D'mso-e=
-lement:
-field-separator'></span></span></span><![endif]--><span style=3D'mso-bookma=
-rk:
-_Toc130892034'><span lang=3DEN-GB><span style=3D'mso-no-proof:yes'>22</span=
-></span></span><!--[if supportFields]><span
-style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-element:fiel=
-d-end'></span><![endif]--><span
-style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>. CM Tools Version.
-</span></span><span
-style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-ansi-language:EN-US;
-font-weight:normal;mso-bidi-font-weight:bold'><o:p></o:p></span></span></p>
-
-<p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
-'><o:p>&nbsp;</o:p></span></span></p>
-
-<h3 style=3D'mso-list:l9 level3 lfo2'><span style=3D'mso-bookmark:_Toc13089=
-2034'><span
-style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
-774'><a
-name=3D"_Toc485378215"></a><a name=3D"_Toc416462166"><span style=3D'mso-boo=
-kmark:
-_Toc485378215'><![if !supportLists]><span style=3D'mso-fareast-font-family:=
-Arial;
-mso-bidi-font-family:Arial;mso-ansi-language:EN-US'><span style=3D'mso-list=
-:Ignore'>16.2.1<span
-style=3D'font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp; </span></sp=
-an></span><![endif]><span
-style=3D'mso-ansi-language:EN-US'>UT Tools Version</span></span></a></span>=
-</span></span><span
-style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-bookmark:_Toc377115=
-776'><span
-style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-ansi-language:EN-US=
-'><o:p></o:p></span></span></span></span></h3>
-
-TABLE.UT_TOOLS_VERSION_TABLE
-
-<p class=3DMsoCaption align=3Dcenter style=3D'text-align:center'><span
-style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>Table </span></span=
-><!--[if supportFields]><span
-style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-element:fiel=
-d-begin'></span><span
-style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB><span
-style=3D'mso-spacerun:yes'> </span>SEQ Table \* ARABIC <span style=3D'mso-e=
-lement:
-field-separator'></span></span></span><![endif]--><span style=3D'mso-bookma=
-rk:
-_Toc130892034'><span lang=3DEN-GB><span style=3D'mso-no-proof:yes'>23</span=
-></span></span><!--[if supportFields]><span
-style=3D'mso-bookmark:_Toc130892034'></span><span style=3D'mso-element:fiel=
-d-end'></span><![endif]--><span
-style=3D'mso-bookmark:_Toc130892034'><span lang=3DEN-GB>. UT Tools Version.
-</span></span><span
-style=3D'mso-bookmark:_Toc130892034'><span style=3D'mso-ansi-language:EN-US;
-font-weight:normal;mso-bidi-font-weight:bold'><o:p></o:p></span></span></p>
-
-<p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
-'><o:p>&nbsp;</o:p></span></span></p>
-
 <!-- REMOVE LTE WIKI INFO - BEGIN -->
 <h2 style=3D'mso-list:l9 level2 lfo2'><span style=3D'mso-bookmark:_Toc13089=
 2034'><a
@@ -15664,7 +17253,7 @@ name=3D"_Toc485378252"></a><a name=3D"_Toc416462193"><span style=3D'mso-boo=
 kmark:
 _Toc485378252'><![if !supportLists]><span style=3D'font-size:14.0pt;mso-far=
 east-font-family:
-Arial'><span style=3D'mso-list:Ignore'>16.3<span style=3D'font:7.0pt "Times=
+Arial'><span style=3D'mso-list:Ignore'>16.2<span style=3D'font:7.0pt "Times=
  New Roman"'>
 </span></span></span><![endif]><span style=3D'mso-fareast-font-family:"Time=
 s New Roman"'>LTE
@@ -15681,13 +17270,13 @@ style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
 text-align:left'><span style=3D'mso-bookmark:_Toc130892034'><span
 style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
 '>Various
-LTE development info can be found on Confluence at </span></span><a
-href=3D"https://confluence.auto.continental.cloud/display/TP/Telematics%2BP=
-latform"><span style=3D'mso-bookmark:_Toc130892034'><i style=3D'mso-bidi-fo=
-nt-style:normal'><span
+LTE development info can be found on wiki at </span></span><a
+href=3D"http://buic-scm.auto.contiwan.com/wiki/index.php/Main_Page"><span
+style=3D'mso-bookmark:_Toc130892034'><i style=3D'mso-bidi-font-style:normal=
+'><span
 style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
-'>https://confluence.auto.continental.cloud/display/TP/Telematics%2BPlatfor=
-m</span></i></span><span
+'>http://buic-scm.auto.contiwan.com/wiki/index.php/Main_Page</span></i></sp=
+an><span
 style=3D'mso-bookmark:_Toc130892034'></span></a><span style=3D'mso-bookmark=
 :_Toc130892034'><i
 style=3D'mso-bidi-font-style:normal'><span lang=3DEN-GB style=3D'font-size:=
@@ -15733,13 +17322,13 @@ text-align:left'><span style=3D'mso-bookmark:_Toc130892034'><span
 style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
 '>Documentation of
 how to use Middleware can be found on Confluence at </span></span><a
-href=3D"https://confluence.auto.continental.cloud/display/TP/TP-11674:%2BFr=
-amework%2Bonly%2Bbuild"><span
+href=3D"https://confluence-iic.zone2.agileci.conti.de/display/TP/TP-11674%3A+Framewo=
+rk+only+build"><span
 style=3D'mso-bookmark:_Toc130892034'><i style=3D'mso-bidi-font-style:normal=
 '><span
 style=3D'font-size:11.0pt;mso-bidi-font-size:10.0pt;mso-ansi-language:EN-US=
-'>https://confluence.auto.continental.cloud/display/TP/TP-11674: Framework =
-only build</span></i></span><span
+'>https://confluence-iic.zone2.agileci.conti.de/display/TP/TP-11674: Framework only =
+build</span></i></span><span
 style=3D'mso-bookmark:_Toc130892034'></span></a><span style=3D'mso-bookmark=
 :_Toc130892034'><i
 style=3D'mso-bidi-font-style:normal'><span lang=3DEN-GB style=3D'font-size:=

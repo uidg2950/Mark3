@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2016 - 2025 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -37,7 +37,7 @@ class WikiMediaAPI:
         try:
             self.domain = os.environ['USERDOMAIN']
         except KeyError:
-            self.domain = 'AUTOMOTIVE-WAN'
+            self.domain = 'CW01'
 
         self.gerrit_host = util.gerrit_host
         self.base_url = util.gerrit_url

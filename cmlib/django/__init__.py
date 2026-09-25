@@ -13,9 +13,9 @@
 # *****************************************************************************
 """
 from urllib.parse import urljoin
-from cmlib.util.util import SERVER_TO_DB
+from cmlib.util.util import rest_api_server
 
-DJANGO_SERVER = "http://{}:8000/".format(SERVER_TO_DB)
+DJANGO_SERVER = "http://{}:8000/".format(rest_api_server)
 BULK_PROJECTS_DB_URL = urljoin(DJANGO_SERVER, 'api/bulk_projects/')
 RELEASE_PLAN_DB_URL = urljoin(DJANGO_SERVER, 'api/baselineplan')
 REVISIONS_DB_URL = urljoin(DJANGO_SERVER, 'api/revisions/')

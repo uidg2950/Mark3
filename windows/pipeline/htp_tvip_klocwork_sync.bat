@@ -27,7 +27,7 @@ GOTO loop
 REM Main execution
 SET DPASS_URL=http://%KLOCWORK_SERVER%
 SET KLOCWORK_VERSION=12.3
-SET KLOCWORK_USER_BIN=\\zufs01p2.automotive-wan.com\cax_data\scc\klocwork\User\%KLOCWORK_VERSION%\bin
-SET KLOCWORK_BMGR_BIN=\\zufs01p2.automotive-wan.com\cax_data\scc\klocwork\BuildManager\%KLOCWORK_VERSION%\bin
+SET KLOCWORK_USER_BIN=\\zufs01p2.cw01.contiwan.com\cax_data\scc\klocwork\User\%KLOCWORK_VERSION%\bin
+SET KLOCWORK_BMGR_BIN=\\zufs01p2.cw01.contiwan.com\cax_data\scc\klocwork\BuildManager\%KLOCWORK_VERSION%\bin
 
 %KLOCWORK_BMGR_BIN%\kwxsync --url http://%KLOCWORK_SERVER% --full %KLOCWORK_PROJECTS%

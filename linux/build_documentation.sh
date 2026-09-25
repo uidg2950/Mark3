@@ -1,7 +1,7 @@
 #!/bin/bash
 #******************************************************************************
 # *
-# *   (c) 2013-2021 Continental Automotive Systems, Inc., all rights reserved
+# *   (c) 2013-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *   Any reproduction of this material without written consent from
@@ -29,28 +29,15 @@ BUILD_FILES_URL=${4?BUILD_FILES_URL is required}
 RELEASE_ID=${5?RELEASE_ID is required}
 BASELINE_NAME=${6?BASELINE_NAME is required}
 PUSH_RESULTS=${7?PUSH_RESULTS is required}
-REFACTORING=${8?REFACTORING is required}
-
-
-call_verbosely()
-{
-    echo "$*"
-    "$@"
-}
-
-is_selinux_enabled_on_target()
-{
-    # apart from configuration setting, it is also required that the
-    # most important repositories are avail in working area:
-    grep -E "^SELINUX=(enforcing|permissive)" "${BUILD_FILES_URL}/layers/project"/*/config/pkgcfg/selinux/config >/dev/null 2>/dev/null \
-        && [ -d "${BUILD_FILES_URL}/package/opensource/refpolicy" ] \
-        && [ -d "${BUILD_FILES_URL}/package/conti/conti-tp-core-sepolicy" ]
-}
+POINT_RELEASE=${8?POINT_RELEASE is required}
+FLAVOR=${9?FLAVOR is required}
 
 echo "Import common.lib library"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 echo "Import api_html.lib library"
 source "${WORKSPACE}/.launchers/linux/api_html.lib"
+
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
 
 pushd "${WORKSPACE}"
 # Cleanup
@@ -116,14 +103,9 @@ else
     echo "No PREVIOUS_API ${PREVIOUS_API} available"
 fi
 
-if is_selinux_enabled_on_target ; then
-    header1 "Generate SELinux policy documentation"
-    call_verbosely make -C "${BUILD_FILES_URL}" refpolicy-doc
-    # if command fails, the next make command will automatically fail as well -> we can ignore the return value here
-fi
-
 header1 "Generate Doxygen documentation"
-call_verbosely make -C "${BUILD_FILES_URL}" conti-tp-common-docs
+echo "make -C ${BUILD_FILES_URL} conti-tp-common-docs ${PROD_STR}"
+make -C "${BUILD_FILES_URL}" conti-tp-common-docs ${PROD_STR}
 RET_CODE=$?
 
 if [ "${RET_CODE}" -eq 0 ]; then
@@ -160,8 +142,8 @@ fi
 
 # FIXME: Future integrators I hope you fix the duplication when executing this scrip twice ;)
 header1 "Deploy documentation"
-if [ "${PUSH_RESULTS}" = "true" ] || [[ ! "${REFACTORING}" =~ .*JENKINS.* ]]; then
-    # This is share drive used for storing the SDKs
+if [[ "${PUSH_RESULTS}" = "true" ]] || [[ "${POINT_RELEASE}" == "true" ]]; then
+    # This is the server used for storing the SDKs
     dir_sdk_remote="/u01/app/jenkins/documents/sdk_documents"
     if [ -d "${dir_sdk_remote}" ]; then
         echo "Deploying documentation to ${dir_sdk_remote}"

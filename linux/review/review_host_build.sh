@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2020 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -28,14 +28,15 @@ export PROJECT=${3}
 export BASE_VERSION=${4}
 export BASELINE_NAME=${5}
 export CAS_TARGET_HW=${6}
-export BUILD_CLOBBER=${7}
-export GERRIT_PROJECT=${8}
-export GERRIT_BRANCH=${9}
-export GERRIT_CHANGE_NUMBER=${10}
-export GERRIT_PATCHSET_NUMBER=${11}
-export GERRIT_REFSPEC=${12}
-export REPO_DOWNLOAD_TYPE=${13}
-export FRAMEWORK_ONLY=${14}
+export FLAVOR=${7}
+export BUILD_CLOBBER=${8}
+export GERRIT_PROJECT=${9}
+export GERRIT_BRANCH=${10}
+export GERRIT_CHANGE_NUMBER=${11}
+export GERRIT_PATCHSET_NUMBER=${12}
+export GERRIT_REFSPEC=${13}
+export REPO_DOWNLOAD_TYPE=${14}
+export FRAMEWORK_ONLY=${15}
 # Depends-On was handled as optional here, making impossible to handle more
 # optional parameters. key=value is now introduced from this point to allow
 # empty values for Depends-On and further unlimited flags as OTP_TOOLCHAIN_VERSION=
@@ -47,7 +48,10 @@ source "${WORKSPACE}/.launchers/linux/base.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/review.lib"
 
-if [[ "$#" -lt 13 ]] || [[ "$#" -gt 16 ]]; then
+# is able to handle FLAVOR="NOT_USED"
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
+if [[ "$#" -lt 14 ]] || [[ "$#" -gt 17 ]]; then
     bail "Illegal number of parameters: $#"
 fi
 
@@ -239,7 +243,7 @@ if [[ -d "${RELEASE_DIR}/.git" ]]; then
     # So we need to force bootstrap to avoid cleaning empty paths
     if [ -n "${FORCE_BOOTSTRAP}" ]; then
         header2 "Forced bootstrap found, manifest has changed or release is missing"
-        make_bootstrap ${CAS_TARGET_HW}
+        make_bootstrap ${CAS_TARGET_HW} ${PROD_STR}
     fi
 fi
 
@@ -252,11 +256,11 @@ if [[ "${BUILD_CLOBBER}" == "true" ]]; then
     # TODO: WE could speed thing up by creating a release/.git repository instead of fetching the latest release
     # TODO: However we'd need to leave the release area to an stable point at the end be deleting it.
 
-    make_clobber ${CAS_TARGET_HW}
+    make_clobber ${CAS_TARGET_HW} ${PROD_STR}
     RET_MAKE=$((RET_MAKE + $?))
 else
     header2 "Reestablish release to the previous known stable state"
-    make_clean ${CAS_TARGET_HW}
+    make_clean ${CAS_TARGET_HW} ${PROD_STR}
     RET_MAKE=$((RET_MAKE + $?))
 
     # Reset UNTRACKED_FILES state
@@ -296,7 +300,7 @@ if [[ -n "${DEPENDS_ON}" ]]; then
                 echo "Checking for [${project[@]}] ..."
                 for meta_project in "${project[@]}"; do
                     header2 "${meta_project}"
-                    make ${meta_project}-clobber && make ${meta_project}-uninstall
+                    make ${meta_project}-clobber ${PROD_STR} && make ${meta_project}-uninstall ${PROD_STR}
                     RET_MAKE=$((RET_MAKE + $?))
                 done
             else
@@ -327,7 +331,7 @@ RET_MAKE=$((RET_MAKE + $?))
 [ ${RET_MAKE} -ne 0 ] && bail "unable to get a manifest file"
 
 header2 "Bootstrap the system"
-make_bootstrap ${CAS_TARGET_HW}
+make_bootstrap ${CAS_TARGET_HW} ${PROD_STR}
 RET_MAKE=$((RET_MAKE + $?))
 [[ ${RET_MAKE} -ne 0 ]] && bail "unable to bootstrap the project"
 
@@ -340,28 +344,28 @@ if [ "${BUILD_CLOBBER}" == "false" ]; then
     echo "CAS_PROJECT=${CAS_PROJECT[*]}"
 
     for project in ${CAS_PROJECT}; do
-        echo "make ${project}-clobber && make ${project}-uninstall"
-        make "${project}-clobber" && make "${project}-uninstall"
+        echo "make ${project}-clobber ${PROD_STR} && make ${project}-uninstall ${PROD_STR}"
+        make "${project}-clobber" ${PROD_STR} && make "${project}-uninstall" ${PROD_STR}
     done
 
     header2 "MAKE pull and compile latest"
     for project in ${CAS_PROJECT}; do
         header2 "Building ${project}-host"
-        echo "make ${project}-host CAS_TARGET_HW=${CAS_TARGET_HW} V=1"
-        make "${project}-host" "CAS_TARGET_HW=${CAS_TARGET_HW}" V=1
+        echo "make ${project}-host ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW} V=1"
+        make "${project}-host" ${PROD_STR} "CAS_TARGET_HW=${CAS_TARGET_HW}" V=1
         RET_MAKE=$((RET_MAKE + $?))
 
         header2 "Building ${project}-host dependant packages"
-        echo "make ${project}-host-deps CAS_TARGET_HW=${CAS_TARGET_HW}"
-        make "${project}-host-deps" "CAS_TARGET_HW=${CAS_TARGET_HW}"
+        echo "make ${project}-host-deps ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+        make "${project}-host-deps" ${PROD_STR} "CAS_TARGET_HW=${CAS_TARGET_HW}"
     done
 else
     header2 "Current revisions"
     current_revisions
 
     header2 "Compile whole platform"
-    echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make "CAS_TARGET_HW=${CAS_TARGET_HW}"
+    echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make ${PROD_STR} "CAS_TARGET_HW=${CAS_TARGET_HW}"
     RET_MAKE=$((RET_MAKE + $?))
 fi
 [[ ${RET_MAKE} -ne 0 ]] && bail "unable to commit results due to 'make'"
@@ -372,7 +376,7 @@ echo "PACKAGES=${PACKAGES}"
 
 header2 "MAKE"
 echo "make"
-make
+make ${PROD_STR}
 RET_MAKE_IMAGE=$((RET_MAKE_IMAGE + $?))
 
 [[ ${RET_MAKE_IMAGE} -ne 0 ]] && bail "unable to commit results due to 'make image'"

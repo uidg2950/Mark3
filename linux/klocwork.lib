@@ -133,6 +133,23 @@ kw_modules() {
     echo ${data}
 }
 
+kw_generate_build_taxonomy() {
+    local build_name=${1?build_name is required}
+
+    local status="Analyze,Fix,Defer"
+    local ret_code=0
+
+    local query="project=${KW_PROJECT}&user=${KW_USER}&ltoken=${KW_LTOKEN}&action=search&query=build:${build_name} status:${status} severity:"
+
+    local serious_difference=$(curl -k -s --data "${query}1" "${KW_API_SERVER}" | wc -l)
+    local considerable_difference=$(curl -k -s --data "${query}2" "${KW_API_SERVER}" | wc -l)
+    local marginal_difference=$(curl -k -s --data "${query}3" "${KW_API_SERVER}" | wc -l)
+
+    printf '{"1": %s, "2": %s, "3": %s}' "${serious_difference}" "${considerable_difference}" "${marginal_difference}" > kw_metrics.json
+
+    return ${ret_code}
+}
+
 kw_update_build() {
     local build_name=${1?build_name is required}
     local keepit=${2?keepit is required}

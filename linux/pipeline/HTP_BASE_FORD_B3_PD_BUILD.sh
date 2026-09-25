@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2017 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2017-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -25,6 +25,7 @@ BUILD_CLOBBER=${BUILD_CLOBBER}
 BUILD_NUMBER=${BUILD_NUMBER}
 BUILD_RPM=${BUILD_RPM}
 CAS_TARGET_HW=${CAS_TARGET_HW}
+FLAVOR=${FLAVOR}
 JOB_NAME=${JOB_NAME}
 NEW_VERSION=${NEW_VERSION}
 PREVIOUS_VERSION=${PREVIOUS_VERSION}
@@ -88,6 +89,7 @@ echo "BASELINE_NAME=${BASELINE_NAME}"
 echo "BUILD_RPM=${BUILD_RPM}"
 echo "BUILD_SHARE=${BUILD_SHARE}"
 echo "CAS_TARGET_HW=${CAS_TARGET_HW}"
+echo "FLAVOR=${FLAVOR}"
 echo "PREVIOUS_VERSION=${PREVIOUS_VERSION}"
 echo "OTP_BASELINE=${OTP_BASELINE}"
 echo "PROJECT=${PROJECT}"
@@ -106,8 +108,8 @@ RET_CODE=0
 # Check for SSH connection
 check_remote_availability localhost || bail "SSH connection is not available"
 
-echo "ssh -tt localhost bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${OTP_BASELINE} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${PREVIOUS_VERSION} ${EXTERNAL_PACKAGE} ${EXTERNAL_BRANCH} ${RELEASE_ID}"
-ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${OTP_BASELINE} ${CAS_TARGET_HW} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${PREVIOUS_VERSION} ${EXTERNAL_PACKAGE} ${EXTERNAL_BRANCH} ${RELEASE_ID}"
+echo "ssh -tt localhost bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${OTP_BASELINE} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${PREVIOUS_VERSION} ${EXTERNAL_PACKAGE} ${EXTERNAL_BRANCH} ${RELEASE_ID}"
+ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${OTP_BASELINE} ${CAS_TARGET_HW} ${FLAVOR} ${UPDATE_BANNER} ${BUILD_RPM} ${BUILD_CLOBBER} ${PUSH_RESULTS} ${PREVIOUS_VERSION} ${EXTERNAL_PACKAGE} ${EXTERNAL_BRANCH} ${RELEASE_ID}"
 RET_CODE=$?
 
 export TELEMATICS_DIR="/u01/app/jenkins/releases/${RELEASE_ID}"

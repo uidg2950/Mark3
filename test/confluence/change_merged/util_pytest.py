@@ -107,7 +107,7 @@ class UploadAttachmentTestCase(unittest.TestCase):
                 'subject': 'CPL-24722: Added mk file to install SFE on Conmod',
                 'uploader': 'raj.pandey-ext',
                 'ticket_id': 'CPL-24722',
-                'change_url': 'https://buic-scm-zu.automotive-wan.com:8443/2032976',
+                'change_url': 'https://buic-scm-zu.contiwan.com:8443/2032976',
                 'branch': 'otp-sa515m-3.y',
                 'base': 'TBD',
                 'project': 'p1/project/vivace/specs',

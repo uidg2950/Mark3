@@ -1,7 +1,7 @@
 #!/usr/bin/python
 # ******************************************************************************
 # *
-# *   (c) 2013-2026 Continental Automotive Systems, Inc., all rights reserved
+# *   (c) 2013-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *   All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *   Any reproduction of this material without written consent from
@@ -35,7 +35,6 @@ import calendar
 
 from cmlib.util import DOCDIR_WIN
 from cmlib.util.util import separator, debug, warning
-from cmlib.jira.util import jira_server
 
 anchord = "<a href=3D'{href}'>{title}</a>"
 change_pattern = re.compile(r'^[a-z\/\-\.\#]*(\d+)([/[\d+])*$')
@@ -48,25 +47,6 @@ url_port_pattern = re.compile(r'^\d+.')
 
 collab_review_pattern = re.compile(r'.*ui\#review$', re.IGNORECASE)
 collab_id_pattern = re.compile(r'^id=\d+.')
-
-cm_tools_version = [["Git", "v2.17.1"],
-                    ["Jira", "v10.3.15"],
-                    ["Doors Next Gen", "v7.0.3"],
-                    ["RQM", "v7.0.3"],
-                    ["Gerrit", "2.16.28-RP-1.11.0.2"],
-                    ["Code Collaborator", "N/A"],
-                    ["Sharepoint", "SharePoint in Microsoft 365"],
-                    ["Rhapsody", "v7.0.3"],
-                    ["Klocwork", "21.4.0.26"],
-                    ["Jenkins", "2.235.5"],
-                    ["ATP", "ATP_v3.8.0 (or later)"],
-                    ["Confluence", "9.2.12"],
-                    ["Artifactory", "7.111.12"]]
-
-ut_tools_version = [["Cmake", "v3.14.0_tp"],
-                    ["lcov", "v1.14"],
-                    ["Valgrind", "3_14_0_tp"],
-                    ["GoogleTest", "release-1.8.1_tp"]]
 
 hw_supplier_comments_nl = "<o:p></o:p></span></span></span></span></p> \
                            <p class=3DMsoNormal><span style=3D'mso-bookmark:_Toc130892034'> \
@@ -166,117 +146,6 @@ sw_config_row = """
 </tr>
 """
 
-platform_component_row = """
-<tr style=3D'mso-yfti-irow:1;mso-yfti-lastrow:{platform_component_last_row}'>
-    <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;border-left:
-        solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-        border-right:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext .5pt;
-        mso-border-left-alt:solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;
-        padding:0cm 5.4pt 0cm 5.4pt'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-bookmark:_Toc377115776'></span></span>
-        <p class=3DMsoNormal style=3D'margin-right:0cm'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-ansi-language:EN-US'>
-        {platform_component_name}
-        <o:p></o:p></span></span></p>
-    </td>
-    <span style=3D'mso-bookmark:_Toc130892034'></span>
-    <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;border-left:none;
-        border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
-        mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid windowtext .5pt;
-        mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'>
-        <span style=3D'mso-bookmark:_Toc130892034'></span>
-        <p class=3DMsoNormal style=3D'margin-right:0cm'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-ansi-language:EN-US'>
-        {platform_component_token}
-        <o:p>&nbsp;</o:p></span></span></p>
-    </td>
-    <span style=3D'mso-bookmark:_Toc130892034'></span>
- </tr>
-"""
-
-table_structure = """
-<table class=3DMsoTableGrid border=3D1 cellspacing=3D0 cellpadding=3D0 width=3D"100%"
-    style=3D'width:100.0%;border-collapse:collapse;border:none;
-    mso-border-alt:solid windowtext .5pt;mso-yfti-tbllook:1184;
-    mso-padding-alt:0cm 5.4pt 0cm 5.4pt'>
-    {top_row}
-    {content_rows}
-</table>"""
-
-tools_version_header = """
-<tr style=3D'mso-yfti-irow:0;mso-yfti-firstrow:yes'>
-    <td width=3D"25%" valign=3Dtop style=3D'width:25.0%;border:solid windowtext 1.0pt;
-        mso-border-alt:solid windowtext .5pt;background:#BFBFBF;mso-background-themecolor:
-        background1;mso-background-themeshade:191;padding:0cm 5.4pt 0cm 5.4pt'>
-        <p class=3DMsoNormal style=3D'margin-right:0cm'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-bookmark:_Toc377115776'>
-        <span style=3D'mso-bookmark:_Toc416462176'>
-        <b style=3D'mso-bidi-font-weight:normal'>
-        <span style=3D'font-size:11.0pt;mso-ansi-language:EN-US'>
-        Tools
-        <o:p></o:p></span></b>
-        </span></span></span></p>
-    </td>
-    <span style=3D'mso-bookmark:_Toc130892034'>
-    <span style=3D'mso-bookmark:_Toc377115776'>
-    <span style=3D'mso-bookmark:_Toc416462176'>
-    </span></span></span>
-    <td width=3D"75%" valign=3Dtop style=3D'width:75.0%;border:solid windowtext 1.0pt;
-        border-left:none;mso-border-left-alt:solid windowtext .5pt;mso-border-alt:
-        solid windowtext .5pt;background:#BFBFBF;mso-background-themecolor:background1;
-        mso-background-themeshade:191;padding:0cm 5.4pt 0cm 5.4pt'>
-        <p class=3DMsoNormal style=3D'margin-right:0cm'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-bookmark:_Toc377115776'>
-        <span style=3D'mso-bookmark:_Toc416462176'>
-        <b style=3D'mso-bidi-font-weight:normal'>
-        <span style=3D'font-size:11.0pt;mso-ansi-language: EN-US'>
-        Versions
-        <o:p></o:p></span></b>
-        </span></span></span></p>
-    </td>
-    <span style=3D'mso-bookmark:_Toc130892034'>
-    <span style=3D'mso-bookmark:_Toc377115776'>
-    <span style=3D'mso-bookmark:_Toc416462176'>
-    </span></span></span>
-</tr>
-"""
-
-tools_version_row = """
-<tr style=3D'mso-yfti-irow:1;mso-yfti-lastrow:{tool_versions_last_row}'>
-    <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;
-        border-left:solid windowtext 1.0pt;border-bottom:solid windowtext 1.0pt;
-        border-right:solid windowtext 1.0pt;mso-border-top-alt:solid windowtext .5pt;
-        mso-border-left-alt:solid windowtext .5pt;mso-border-alt:solid windowtext .5pt;
-        padding:0cm 5.4pt 0cm 5.4pt'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-bookmark:_Toc377115776'></span></span>
-        <p class=3DMsoNormal style=3D'margin-right:0cm'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-ansi-language:EN-US'>
-        {tool_name}
-        <o:p></o:p></span></span></p>
-    </td>
-    <span style=3D'mso-bookmark:_Toc130892034'></span>
-    <td width=3D"50%" valign=3Dtop style=3D'width:50.0%;border-top:none;border-left:none;
-        border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
-        mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt:solid windowtext .5pt;
-        mso-border-alt:solid windowtext .5pt;padding:0cm 5.4pt 0cm 5.4pt'>
-        <span style=3D'mso-bookmark:_Toc130892034'></span>
-        <p class=3DMsoNormal style=3D'margin-right:0cm'>
-        <span style=3D'mso-bookmark:_Toc130892034'>
-        <span style=3D'mso-ansi-language:EN-US'>
-        {tool_version}
-        <o:p>&nbsp;</o:p></span></span></p>
-    </td>
-    <span style=3D'mso-bookmark:_Toc130892034'></span>
- </tr>
-"""
-
 repo_sync_code = """
 <p class=3DBody1 style=3D'margin-left:35.5pt'><span
 style=3D'mso-bookmark:_Toc130892034'><span
@@ -290,7 +159,7 @@ make_code = """
 Toc130892034'><span
 style=3D'mso-bookmark:_Toc377115776'><span style=3D'mso-bookmark:_Toc377115=
 774'>$
-make {cas_target_hw}</span></span></span></p>
+make {cas_target_hw} {p_param}</span></span></span></p>
 """
 
 tvip_flashing_bolero = """
@@ -496,78 +365,6 @@ style=3D'mso-bookmark:_Toc377115774'><span style=3D'mso-ansi-language:EN-US=
 '><o:p></o:p></span></span></span></span></p>
 """
 
-ubuntu16_text = "The instructions in this chapter must be performed using an Ubuntu 16 Container."
-
-ubuntu18_text = "For OTP versions after \"{line}.1.18.54\", the instructions in this chapter \
-    must be performed using an Ubuntu 18 Container, and versions prior to \"{line}.1.18.52\" must\
-    use Ubuntu 16. For more details, please refer to: {link}"
-
-rrr_verdict_template = """
-<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
-margin-bottom:4.0pt;margin-left:0cm;text-align:left'>
-<span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'mso-bookmark:_Toc377115776'><span
-style=3D'mso-bookmark:_Toc377115774'><span
-style=3D'mso-bookmark:_Toc416462149'><span
-style=3D'font-size:11.0pt;mso-bidi-font-size:11.0pt;
-mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>RRR Result:
-</span></span></span></span></span>
-<span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'mso-bookmark:_Toc377115776'><span
-style=3D'mso-bookmark:_Toc377115774'><span
-style=3D'mso-bookmark:_Toc416462149'><span
-style=3D'font-size:11.0pt;mso-bidi-font-size:11.0pt;
-mso-bidi-font-family:Arial;mso-ansi-language:EN-US'<b> {rrr_verdict}</b>
-</span></span></span></span></span>
-<span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'mso-bookmark:_Toc377115776'><span
-style=3D'mso-bookmark:_Toc377115774'><span
-style=3D'mso-bookmark:_Toc416462149'><span
-style=3D'font-size:11.0pt;mso-bidi-font-size:11.0pt;
-mso-bidi-font-family:Arial;mso-ansi-language:EN-US'> (see Details in {rrr_page_anchord})
-</span></span></span></span></span></p>
-"""
-
-rrr_known_issues_template = """
-<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
-margin-bottom:4.0pt;margin-left:0cm;text-align:left'>
-<span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'mso-bookmark:_Toc377115776'><span
-style=3D'mso-bookmark:_Toc377115774'><span
-style=3D'mso-bookmark:_Toc416462149'><span
-style=3D'font-size:11.0pt;mso-bidi-font-size:11.0pt;
-mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>Blockers:
-</span></span></span></span></span></p>
-{issues}
-"""
-
-rrr_blocker_template = """
-<p class=3DMsoNormal align=3Dleft style=3D'margin-top:0cm;margin-right:0cm;
-margin-bottom:4.0pt;margin-left:1.0cm;text-align:left'>
-<span style=3D'mso-bookmark:_Toc130892034'><span
-style=3D'mso-bookmark:_Toc377115776'><span
-style=3D'mso-bookmark:_Toc377115774'><span
-style=3D'mso-bookmark:_Toc416462149'><span
-style=3D'font-size:11.0pt;mso-bidi-font-size:11.0pt;
-mso-bidi-font-family:Arial;mso-ansi-language:EN-US'>- {ticket}
-</span></span></span></span></span></p>
-"""
-
-ticket_url_base = "{server}/browse/{ticket_id}"
-
-def get_rrr_issue_list_text(ticket_list):
-    """
-    Function to generate the list of blockers to
-    be inserted into rrr_known_issues_template
-
-    :param ticket_list: list
-    :return:            string
-    """
-    issue_list = ""
-    for ticket in ticket_list:
-        ticket_anchord = generate_anchord(ticket_url_base.format(server=jira_server, ticket_id=ticket))
-        issue_list += rrr_blocker_template.format(ticket=ticket_anchord)
-    return issue_list
 
 def parse_review(review):
     for token in separator.split(review):
@@ -591,36 +388,36 @@ def parse_collaborator_review(review, previous_review):
     return None, review
 
 def get_last_number(theUrl):
-    number_pattern = re.compile(r'\d+')
-    numbers_found = number_pattern.findall(theUrl)
-    review = numbers_found[-1]
-    return review
+   number_pattern = re.compile(r'\d+')
+   numbers_found = number_pattern.findall(theUrl)
+   review = numbers_found[-1]
+   return review
 
 def parse_collaborator_url(search_url):
-    match = url_cc_pattern.match(search_url)
-    if match:
-        return match, get_last_number(match.group())
-    return None, search_url
+   match = url_cc_pattern.match(search_url)
+   if match:
+      return match, get_last_number(match.group())
+   return None, search_url
 
 def parse_gerrit_url(search_url):
-    match = url_gerrit_pattern.match(search_url)
-    if match:
-        return match, get_last_number(match.group())
-    return None, search_url
+   match = url_gerrit_pattern.match(search_url)
+   if match:
+      return match, get_last_number(match.group())
+   return None, search_url
 
 def generate_anchord(href, title=None):
     if not title:
         title = href.split('/')[-1]
     return anchord.format(href=href, title=title)
 
-def generate_images_from_otp(text, bulletText=None):
+def generate_images_from_otp (text, bulletText=None):
     if not bulletText:
         return text
     else:
         return text + pre_bulletText + bulletText + post_bulletText
 
-def generate_hw_supplier_comments(text):
-    return text.replace("\n", hw_supplier_comments_nl)
+def generate_hw_supplier_comments (text):
+    return text.replace("\n",hw_supplier_comments_nl)
 
 def generate_vuc_info (vuc_target_hw):
     vuc_target_hw = vuc_target_hw.replace("\n",vuc_hw_nl)
@@ -632,36 +429,6 @@ def generate_sw_config_row (component_name,compiler_name_version,compiler_vendor
     compiler_vendor = html.escape(compiler_vendor)
     return sw_config_row.format(sw_component_name=component_name,sw_compiler_name_version=compiler_name_version,
            sw_compiler_vendor=compiler_vendor,sw_config_last_row=lastrow)
-
-def generate_platform_component_row(component_name, last_row="no"):
-    component_text = "TEXT.{}".format(component_name)
-    return platform_component_row.format(platform_component_name=component_name,
-                                         platform_component_last_row=last_row,
-                                         platform_component_token=component_text)
-
-def fill_row_content(rows, component_list, component_text):
-    for component_name in component_list:
-        token = "TEXT.{}".format(component_name)
-        rows = rows.replace(token, component_text[component_name])
-    return rows
-
-def generate_tools_version_table(tools_version):
-    """
-    Function to generate the tables to display the Tools Versions
-
-    :param tools_version: list (example: cm_tools_version)
-    """
-    tools_version_table = ""
-    for tool in tools_version:
-        last_row = "yes" if tool == tools_version[-1] else "no"
-        tools_version_table += tools_version_row.format(tool_versions_last_row=last_row,
-                                                       tool_name=tool[0],
-                                                       tool_version=tool[1])
-    return table_structure.format(top_row=tools_version_header,
-                                  content_rows=tools_version_table)
-
-def fill_row_content_framework(rows, component_text):
-    return  rows.replace("TEXT.OTP", component_text)
 
 def generate_sbl_info(sbl_link):
     sbl_code = ""
@@ -675,13 +442,13 @@ def generate_sw_config_app_row (component_name,compiler_name_version,compiler_ve
     compiler_name_version = html.escape(compiler_name_version)
     compiler_vendor = html.escape(compiler_vendor)
     return sw_config_app_row.format(sw_component_name=component_name,sw_compiler_name_version=compiler_name_version,
-                                    sw_compiler_vendor=compiler_vendor,sw_config_last_row=lastrow)
+           sw_compiler_vendor=compiler_vendor,sw_config_last_row=lastrow)
 
 def get_month(baseline):
     yearmonth = baseline.split("_")[-1]
     if len(yearmonth) != 4:
-        #year_month should be 4 characters: 2 for year and 2 for month
-        return None
+       #year_month should be 4 characters: 2 for year and 2 for month
+       return None
     month = yearmonth[-2:] #last 2 characters for month
     month_nbr = int(month)
     year = yearmonth[:2] #First 2 characters for year
@@ -689,12 +456,12 @@ def get_month(baseline):
     #Month is delayed by one, e.g. 12 is January
     #if (year_nbr < 17) and (month_nbr<12):
     if month_nbr<12:
-        month_nbr = month_nbr + 1
+       month_nbr = month_nbr + 1
     else:
-        month_nbr = 1
+       month_nbr = 1
 
     if (month_nbr > 12 ) or (month_nbr < 1):
-        month_nbr = 1 #If month out of range, default January
+       month_nbr = 1 #If month out of range, default January
     month =  calendar.month_name[month_nbr]
     return month
 
@@ -772,7 +539,7 @@ class tp_rn_doc:
         :param a_id: (string) ticket id, e.g. "TP-29114"
         :param a_head: (string) ticket summary, e.g.: "PLF : Domain Specific removal of system calls and execv usage for AIVC-8668 Epic"
         :param a_status: (string) ticket status, e.g. "New"
-        :param a_review: (string) hyperlinks for the reviews corresponding to that ticket, e.g. "<a href=3D'https://buic-scm-dpk.automotive-wan.com:8443/761826/'>761826</a>"
+        :param a_review: (string) hyperlinks for the reviews corresponding to that ticket, e.g. "<a href=3D'https://buic-scm-dpk.contiwan.com:8443/761826/'>761826</a>"
         :param a_baseline: (string) baseline(s) where that ticket has been implemented, e.g. "otp-mdm9x28-2.40.3.0"
         :param row_color: (string) color of the status cell e.g. "red"
         :param severity: (string) Severity of the ticket (used only for Defects, e.g. "A-Severe"
@@ -806,6 +573,28 @@ class tp_rn_doc:
             section_review_tag = "9.2.DEFECT_REVIEW"
             section_severity_tag = "9.2.DEFECT_SEVERITY"
             section_baseline_tag = "9.2.DEFECT_BASELINE"
+        elif section ==  "Story":
+            section_insert_point = "<!-- CM_INSERT_POINT_SECTION_9.3 -->"
+            section_template_start = "SECTION_9.3_TEMPLATE_START"
+            section_template_end = "SECTION_9.3_TEMPLATE_END"
+            section_status_color_tag = "9.3.STORY_STATUS_COLOR"
+            section_id_tag = "9.3.STORY_ID"
+            section_header_tag = "9.3.STORY_HEADER"
+            section_status_tag = "9.3.STORY_STATUS"
+            section_review_tag = "9.3.STORY_REVIEW"
+            section_severity_tag = None
+            section_baseline_tag = "9.3.STORY_BASELINE"
+        elif section ==  "Subtask":
+            section_insert_point = "<!-- CM_INSERT_POINT_SECTION_9.4 -->"
+            section_template_start = "SECTION_9.4_TEMPLATE_START"
+            section_template_end = "SECTION_9.4_TEMPLATE_END"
+            section_status_color_tag = "9.4.TASK_STATUS_COLOR"
+            section_id_tag = "9.4.TASK_ID"
+            section_header_tag = "9.4.TASK_HEADER"
+            section_status_tag = "9.4.TASK_STATUS"
+            section_review_tag = "9.4.TASK_REVIEW"
+            section_severity_tag = None
+            section_baseline_tag = "9.4.TASK_BASELINE"
         else:
             warning("Section {} not valid!".format(section), error=True)
             return section_txt
@@ -870,14 +659,14 @@ class tp_rn_doc:
         return defect_section_txt
 
 
-    def get_open_defect_txt(self, defect_id, defect_head, defect_status, defect_severity,
-                            defect_platform_module_version):
+    def get_open_defect_txt(self, defect_id, defect_head, defect_status, defect_severity, defect_planned_for_release, defect_platform_module_version):
         """returns a mht row for the pr
 
         :param defect_id:
         :param defect_head:
         :param defect_status:
         :param defect_severity:
+        :param defect_planned_for_release:
         :param defect_platform_module_version:
         :return:
         """
@@ -895,6 +684,7 @@ class tp_rn_doc:
             defect_section_txt = defect_section_txt.replace("11.REMAIN_HEADER", defect_head)
             defect_section_txt = defect_section_txt.replace("11.REMAIN_STATUS", defect_status)
             defect_section_txt = defect_section_txt.replace("11.REMAIN_SEVERITY", defect_severity)
+            defect_section_txt = defect_section_txt.replace("11.REMAIN_PLANNED", defect_planned_for_release)
             defect_section_txt = defect_section_txt.replace("11.REMAIN_PLATFORM_MODULE_VERSION", defect_platform_module_version)
         else:
             print("No such section")
@@ -1134,10 +924,6 @@ class tp_rn_doc:
 
     def remove_workarounds_text(self):
         limit_text = "<!-- REMOVE WORKAROUNDS INFO"
-        self.remove_section(limit_text)
-
-    def remove_workarounds_dash(self):
-        limit_text = "<!-- REMOVE WORKAROUNDS DASH"
         self.remove_section(limit_text)
 
     def remove_hw_usage_text(self):

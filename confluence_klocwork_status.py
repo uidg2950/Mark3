@@ -2,8 +2,7 @@
 """
 # ******************************************************************************
 # *
-# * (c) 2013-2025 Continental Automotive Systems, Inc., all rights reserved
-# * (c) 2025-2026 Aumovio, SE., all rights reserved
+# * (c) 2013-2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -21,7 +20,6 @@ import sys
 
 from datetime import datetime
 
-from urllib.error import HTTPError
 from cmlib.confluence.klockwork_status import PAGE_TEMPLATE, ROW_TEMPLATE, RIGHT_SPAN_TEMPLATE
 from cmlib.confluence.query import Query as Confluence_Query
 from cmlib.confluence.util import USER_MACRO, write_confluence
@@ -118,20 +116,11 @@ def main():
 
             # Update the global map
             if package_owner.username not in userkey_map:
-                try:
-                    confluence_user = query.get_user(username)
-                except HTTPError:
-                    print("Problems getting information for {username}".format(username=username))
-                    confluence_user = ''
-
-                if confluence_user:
-                    userkey_map.update({username: confluence_user.userKey})
+                confluence_user = query.get_user(username)
+                userkey_map.update({username: confluence_user.userKey})
 
             # All the owners tags
-            if username in userkey_map:
-                owners_list.append(USER_MACRO.format(userkey=userkey_map[username]))
-            else:
-                print("Skipping for {}...".format(username))
+            owners_list.append(USER_MACRO.format(userkey=userkey_map[username]))
         owners_str = '<br />'.join(owners_list)
 
         for filter_name, issues_list in sorted(filters.items()):
@@ -154,13 +143,11 @@ def main():
         issue_ids_row = ', '.join(issue_ids_row)
 
         if modules_issues_count:
-            rows += ROW_TEMPLATE.format(name=module_name, count=count_row,
-                                         issue_ids=issue_ids_row, owners=owners_str)
+            rows += ROW_TEMPLATE.format(name=module_name, count=count_row, issue_ids=issue_ids_row, owners=owners_str)
         else:
             print('No issues found for {}'.format(module_name))
 
-    html_content = PAGE_TEMPLATE.format(title=kw_project, style=css_style, td_rows=rows,
-                                        total_issues=total_issues)
+    html_content = PAGE_TEMPLATE.format(title=kw_project, style=css_style, td_rows=rows, total_issues=total_issues)
 
     util.header2('Writing to confluence')
     parent_page = 'Klocwork Status ({release})'.format(release=release_id)

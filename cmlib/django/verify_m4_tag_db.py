@@ -1,6 +1,6 @@
 """*******************************************************************************************
 # *
-# * (c) 2022 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2021 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -24,44 +24,35 @@
 """
 
 import sys
-import datetime
 import requests
 from cmlib.django import RELEASE_PLAN_DB_URL
-from cmlib.util.request import http_request
 
 
 class VerifyM4tag:
     """ VerifyM4tag class """
 
-    def __init__(self, line, tag_date, product_line):
-        """ param line: Release line
-            tag_date: Date for the baseline to request
-            product_line: to indicate whether IMXM4 or IMXEB
-         """
-        if tag_date == "":
-            tag_date = datetime.date.today()
+    def __init__(self, line, tag_date):
+        """ param line: Release line """
         self.baselines_date = tag_date
         self.line = line
-        self.product_line = product_line
 
     def get_tag(self):
         """ function that returns the tag corresponding to the Release line """
-        tag = ''
-        get_request = self.get_release_plan_db()
+        get_request = self.db_connection()
         baselines = get_request.json()
         for baseline in baselines:
             tvip_labels = baseline['tvip_labels']
             for tvip_label in tvip_labels:
-                if  self.product_line in tvip_label:
-                    tag = tvip_label
+                tag = tvip_label
         return tag
 
-    def get_release_plan_db(self):
+    def db_connection(self):
         """ function that connects to BD """
         url = '{}?build_date={}&line={}'.format(RELEASE_PLAN_DB_URL, self.baselines_date, self.line)
         print(url)
         try:
-            get_request = http_request(url, "GET")
+            get_request = requests.get(url)
+            get_request.raise_for_status()
         except requests.HTTPError as http_error:
             print(http_error)
             sys.exit(1)

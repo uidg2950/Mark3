@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2018-2020 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2018-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -27,23 +27,26 @@ export PROJECT=${2}                   # ford_tcu
 export BASELINE_NAME=${3}             # ${CAS_TARGET_HW}_ctp_${BUILD_NUMBER} / ${NEW_VERSION} = ford-na_ctp_1234
 export PRODUCT_VERSION=${4}           # - / ford-na-4.y / ford-na-4.6.3.4
 export CAS_TARGET_HW=${5}             # ford-na
-export UPDATE_BANNER=${6}             # 1
-export BUILD_RPM=${7}                 # 1
-export BUILD_CLOBBER=${8}             # 1
-export PUSH_RESULTS=${9}              # 1
-export BUILD_NUMBER=${10}             # 234##
-export OTP_PROJECT=${11}
-export OTP_VERSION=${12}              # - / otp-mdm9x28-2.37.3.0 / otp-mdm9x28-2.y
-export FORD_EXTERNAL_PROJECT=${13}    # ford_g3/manifest
-export FORD_EXTERNAL_BRANCH=${14}     # bundle4-int
-export FORD_TCU_BASELINE=${15}        # TCU_B4_07.00.012 (Golden Baseline)
+export FLAVOR=${6}                    # devel or prod
+export UPDATE_BANNER=${7}             # 1
+export BUILD_RPM=${8}                 # 1
+export BUILD_CLOBBER=${9}             # 1
+export PUSH_RESULTS=${10}              # 1
+export BUILD_NUMBER=${11}             # 234##
+export OTP_PROJECT=${12}
+export OTP_VERSION=${13}              # - / otp-mdm9x28-2.37.3.0 / otp-mdm9x28-2.y
+export FORD_EXTERNAL_PROJECT=${14}    # ford_g3/manifest
+export FORD_EXTERNAL_BRANCH=${15}     # bundle4-int
+export FORD_TCU_BASELINE=${16}        # TCU_B4_07.00.012 (Golden Baseline)
 
 echo "Import external libraries"
 source ${WORKSPACE}/.launchers/linux/base.lib
 source ${WORKSPACE}/.launchers/linux/common.lib
 source ${WORKSPACE}/.launchers/linux/modem.lib
 
-if [ "$#" -lt 6 ] || [ "$#" -gt 15 ]; then
+PROD_STR=$(check_and_get_prod_str ${FLAVOR})
+
+if [ "$#" -lt 7 ] || [ "$#" -gt 16 ]; then
     bail "Illegal number of parameters: $#"
 fi
 
@@ -98,6 +101,7 @@ echo "OTP_PROJECT:          ${OTP_PROJECT}"
 echo "OTP_VERSION:          ${OTP_VERSION}"
 echo "PRODUCT_VERSION:      ${PRODUCT_VERSION}"
 echo "CAS_TARGET_HW:        ${CAS_TARGET_HW}"
+echo "FLAVOR:               ${FLAVOR}"
 echo "UPDATE_BANNER:        ${UPDATE_BANNER}"
 echo "BUILD_RPM:            ${BUILD_RPM}"
 echo "BUILD_CLOBBER:        ${BUILD_CLOBBER}"
@@ -281,11 +285,11 @@ popd
 
 header2 "CLOBBER WORK AREA"
 if [ "${BUILD_CLOBBER}" == "false" ]; then
-    echo "make clean CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make clean CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make clean ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 else
-    echo "make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}"
-    make M=1 clobber CAS_TARGET_HW=${CAS_TARGET_HW}
+    echo "make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+    make M=1 clobber ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
     RET_CODE=$((${RET_CODE} + $?))
     [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to make clobber"
 fi
@@ -295,7 +299,7 @@ if [ -d "${LINUX_DIR}" ]; then
     pushd ${LINUX_DIR}
         LINUX_VERSION=$(git describe --tags --always --dirty 2>/dev/null)
         echo "LINUX_VERSION=${LINUX_VERSION}"
-        LINUX_KERNEL_VERSION=$(make -s kernelversion)
+        LINUX_KERNEL_VERSION=$(make ${PROD_STR} -s kernelversion)
         echo "LINUX_KERNEL_VERSION=${LINUX_KERNEL_VERSION}"
     popd
 fi
@@ -307,8 +311,8 @@ RET_CODE=$((${RET_CODE} + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to get a manifest file"
 
 header2 "make pull and compile latest"
-echo "make CAS_TARGET_HW=${CAS_TARGET_HW}"
-make CAS_TARGET_HW=${CAS_TARGET_HW}
+echo "make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}"
+make ${PROD_STR} CAS_TARGET_HW=${CAS_TARGET_HW}
 RET_CODE=$((${RET_CODE} + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to compile"
 
@@ -370,16 +374,16 @@ repo_status -j8 repo_audit
 # If conti-fs was nos built we won't have the correct timestamp
 if [ "${UPDATE_BANNER}" == "true" ]; then
     header2 "Update banner"
-    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false"
-    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false
+    echo "bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}"
+    bash ${WORKSPACE}/.launchers/linux/build_update_banner.sh ${WORKSPACE} ${BASELINE_NAME} DEVEL false ${PROD_STR}
     RET_CODE=$((${RET_CODE} + $?))
 fi
 
 # Create images
 if [[ ! "${PROJECT}" =~ otp-toolchain ]]; then
     header2 "MAKE image"
-    echo "make image"
-    make image
+    echo "make image ${PROD_STR}"
+    make image ${PROD_STR}
     RET_CODE=$((${RET_CODE} + $?))
 fi
 [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to 'make image'"
@@ -388,7 +392,7 @@ fi
 # version will be detected and cause warning during compilation and run
 # time.
 header2 "Check for multiple kernel presence"
-check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW}
+check_multiple_kernel ${WORKSPACE} ${CAS_TARGET_HW} ${FLAVOR}
 RET_CODE=$((${RET_CODE} + $?))
 [ ${RET_CODE} -ne 0 ] && bail "unable to commit results due to multiple kernel failure"
 

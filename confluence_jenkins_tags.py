@@ -17,7 +17,7 @@
 from functools import reduce
 
 from cmlib.confluence.jenkins_tags import HEADER, ROW_TEMPLATE, LABEL_TAG
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.jenkins.node_config import JenkinsLabelConfig, JenkinsNodeConfig
 from cmlib.jenkins.query import JenkinsAPI
 from cmlib.util.util import header, html_template, confluence_css_style
@@ -94,7 +94,7 @@ def main():
 
     # Write confluence
     html_content = html_template.format(header=HEADER, rows=tr_lines, style=confluence_css_style)
-    write_artifactory(page_name, html_content)
+    write_confluence(page_name, html_content)
 
 
 if __name__ == '__main__':

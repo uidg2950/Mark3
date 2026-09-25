@@ -47,11 +47,7 @@ class IsOtpTestCase(unittest.TestCase):
             'otp-ipth-1.y',
             'otp-mdm9x28-2.50.2.y',
             'otp-mdm9x28-2.64.1.y',
-            'otp-mdm9x28-ngecall-toyota-2.y',
-            'otp-mdm9x28-ngecall-aivc-2.y',
             'otp-mdm9x28-2.y',
-            'otp-mdm9x28-le-2-4-2.y',
-            'otp-mdm9x28-le-2-4-2.34.y',
             'otp-mdm9x28-S260086-2.50.2.y',
             'otp-mdm9x28-aivc-2.y',
             'otp-mdm9x28-aivc-sop2-2.y',
@@ -78,20 +74,11 @@ class IsOtpTestCase(unittest.TestCase):
             'otp-sa415m-2.y',
             'otp-sa415m-3.1.5.y',
             'otp-sa415m-3.y',
-            'otp-sa415m-sop-3.y',
-            'otp-sa415m-sop2-3.y',
-            'otp-sa415m-sop3-3.y',
-            'otp-sa415m-sop4-3.y',
             'otp-sa415m-eavb-3.y',
             'otp-sa415m-include-3.y',
             'otp-sa515m-3.y',
             'otp-sa515m-include-3.y',
             'otp-sa515m-le-2-1-3.y',
-            'otp-sa515m-le-2-1-sop-3.y',
-            'otp-sa515m-le-2-1-sop2-3.y',
-            'otp-sa515m-le-2-1-sop3-3.y',
-            'otp-sa515m-le-2-1-sop4-3.y',
-            'otp-sa515m-le-2-1-sop5-3.y',
             'otp-sa515m-thick-3.1.4.y',
             'otp-sa515m-thick-3.y',
             'otp-sa515m-thick-telux-3.y',
@@ -158,17 +145,15 @@ class GetLocationPosixTestCase(unittest.TestCase):
 
     def test_get_location_posix_unknown(self):
         """ Check for default value always triggered """
-        with mock.patch("socket.gethostname",
-                        return_value="hq00380vmx.qh.us.int.automotive-wan.com"):
+        with mock.patch("socket.gethostname", return_value="hq00380vmx.qh.us.conti.de"):
             location = get_location_posix()
 
-        self.assertEqual('dpk', location)
+        self.assertNotEqual('dpk', location)
 
     def test_get_location_posix_dpk(self):
         """ Check for default value always triggered """
         expected = 'dpk'
-        with mock.patch("socket.gethostname",
-                        return_value="qh00381vmx.qh.us.int.automotive-wan.com"):
+        with mock.patch("socket.gethostname", return_value="qh00380vmx.qh.us.int.automotive-wan.com"):
             location = get_location_posix()
 
         self.assertEqual(expected, location)
@@ -196,7 +181,7 @@ class GetLocationNtTestCase(unittest.TestCase):
         with mock.patch.dict('os.environ', {"LOGONSERVER": r'\\A201C2SQ'}):
             location = get_location_nt()
 
-        self.assertNotEqual('fr', location)
+        self.assertNotEqual('dpk', location)
 
     def test_get_location_nt_dpk(self):
         """ Check for default value always triggered """

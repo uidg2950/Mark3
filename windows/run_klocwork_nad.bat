@@ -11,8 +11,8 @@
  SET PROJECT=%KLOCWORK_PROJECT%
 
  SET DPASS_URL=http://%KLOCWORK_SERVER%
- SET KLOCWORK_USER_BIN=\\zufs01p2.automotive-wan.com\cax_data\scc\klocwork\User\11.3\bin
- SET KLOCWORK_BMGR_BIN=\\zufs01p2.automotive-wan.com\cax_data\scc\klocwork\BuildManager\11.3\bin
+ SET KLOCWORK_USER_BIN=\\zufs01p2.cw01.contiwan.com\cax_data\scc\klocwork\User\11.3\bin
+ SET KLOCWORK_BMGR_BIN=\\zufs01p2.cw01.contiwan.com\cax_data\scc\klocwork\BuildManager\11.3\bin
  SET NAD_WORKSPACE=%WORKSPACE%\NAD_APP_Framework\Open_AT\Workspace\NAD_APP_Framework_devapp\[Target]_ARM_EABI_GCC_Debug_PLF_FULL
 
  IF NOT EXIST %NAD_WORKSPACE% MKDIR %NAD_WORKSPACE%

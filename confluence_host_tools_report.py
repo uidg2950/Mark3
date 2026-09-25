@@ -20,7 +20,7 @@ import re
 import sys
 
 from cmlib.confluence.query import Query as Confluence_Query
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.documents.fs_report import *
 from cmlib.documents.qualcomm_baseline_report import HostBaselineReportDocument
 from cmlib.repo.util import filter_stable_refs
@@ -70,7 +70,7 @@ def main():
     #
     util.header2('Writing to confluence')
     confluence_page = 'otp-host baselines'
-    write_artifactory(confluence_page, html_content)
+    write_confluence(confluence_page, html_content, parent_page='Baselines')
 
 
 if __name__ == '__main__':

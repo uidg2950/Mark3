@@ -1,7 +1,7 @@
 #!/bin/bash
 # ******************************************************************************
 # *
-# *  (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -16,36 +16,40 @@
 
 make_bootstrap(){
     local cas_target_hw=${1?CAS_TARGET_HW is required}
+    local prod_str=${2}
     # The build system takes OTP_TOOLCHAIN_VERSION from env, adding here for debug
     local extra_args="${OTP_TOOLCHAIN_VERSION:+OTP_TOOLCHAIN_VERSION=${OTP_TOOLCHAIN_VERSION}}"
 
-    echo "make M=1 bootstrap CAS_TARGET_HW=${cas_target_hw} ${extra_args}"
-    make M=1 bootstrap CAS_TARGET_HW="${cas_target_hw}" ${extra_args}
+    echo "make M=1 bootstrap ${prod_str} CAS_TARGET_HW=${cas_target_hw} ${extra_args}"
+    make M=1 bootstrap ${prod_str} CAS_TARGET_HW="${cas_target_hw}" ${extra_args}
 }
 
 make_clobber(){
     # if cas_target_hw is present is triggers the bootstrapping
-    local cas_target_hw=${1}
+    local cas_target_hw=${1?CAS_TARGET_HW is required}
+    local prod_str=${2}
 
-    echo "make M=1 clobber CAS_TARGET_HW=${cas_target_hw}"
-    make M=1 clobber CAS_TARGET_HW="${cas_target_hw}"
-    [ -n "${cas_target_hw}" ] && make_bootstrap "${cas_target_hw}"
+    echo "make M=1 clobber ${prod_str} CAS_TARGET_HW=${cas_target_hw}"
+    make M=1 clobber ${prod_str} CAS_TARGET_HW="${cas_target_hw}"
+    [ -n "${cas_target_hw}" ] && make_bootstrap "${cas_target_hw}" ${prod_str}
 }
 
 make_purge(){
     # if cas_target_hw is present is triggers the bootstrapping
-    local cas_target_hw=${1}
+    local cas_target_hw=${1?CAS_TARGET_HW is required}
+    local prod_str=${2}
 
-    echo "make M=1 purge CAS_TARGET_HW=${cas_target_hw}"
-    make M=1 purge CAS_TARGET_HW="${cas_target_hw}"
-    [[ -n "${cas_target_hw}" ]] && make_bootstrap "${cas_target_hw}"
+    echo "make M=1 purge ${prod_str} CAS_TARGET_HW=${cas_target_hw}"
+    make M=1 purge ${prod_str} CAS_TARGET_HW="${cas_target_hw}"
+    [[ -n "${cas_target_hw}" ]] && make_bootstrap "${cas_target_hw}" ${prod_str}
 }
 
 make_clean(){
     local cas_target_hw=${1?CAS_TARGET_HW is required}
+    local prod_str=${2}
 
-    echo "make clean CAS_TARGET_HW=${cas_target_hw}"
-    make clean CAS_TARGET_HW="${cas_target_hw}"
+    echo "make clean ${prod_str} CAS_TARGET_HW=${cas_target_hw}"
+    make clean ${prod_str} CAS_TARGET_HW="${cas_target_hw}"
 }
 
 translate_targets(){

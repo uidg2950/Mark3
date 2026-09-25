@@ -1,6 +1,6 @@
 REM  ******************************************************************************
 REM  *
-REM  * (c) 2013 - 2025 Continental Automotive Systems, Inc., all rights reserved
+REM  * (c) 2013-2015 Continental Automotive Systems, Inc., all rights reserved
 REM  *
 REM  * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 REM  * Any reproduction of this material without written consent from
@@ -30,7 +30,7 @@ ECHO BASELINE_NAME: %BASELINE_NAME%
 
 D:
 FOR /F "DELIMS=/ TOKENS=1,2" %%i IN ("%RELEASE%") DO (SET RELEASE=%%i)
-SET STAGE_DIR=\\dpfs02p001.automotive-wan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\documents\%RELEASE%\%BASELINE_NAME%\
+SET STAGE_DIR=\\dpfs01p1.auto.contiwan.com\didt6639\TELEMATICS_PLATFORM\Jenkins\documents\%RELEASE%\%BASELINE_NAME%\
 
 cd %BUILD_DIR%
 

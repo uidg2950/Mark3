@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2013-2023 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2013-2019 Continental Automotive Systems, Inc., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -11,8 +11,7 @@
 # * Filename:
 # *           confluence_fs_tracking.py
 # *
-# * Description: The purpose of this script is to track the Filesystem size of
-# *              the different baselines into Confluence.
+# * Description:
 # *
 # *****************************************************************************
 """
@@ -22,9 +21,8 @@ import shutil
 import sys
 from datetime import datetime
 
-from shutil import rmtree
 from cmlib.util import util
-from cmlib.confluence.util import write_artifactory
+from cmlib.confluence.util import write_confluence
 from cmlib.documents.fs_report import FsSize, FsReportDocument
 from cmlib.repo.util import filter_stable_refs, filter_per_release, parse_git_cmd
 from cmlib.util import encoding
@@ -51,29 +49,12 @@ def main():
     fs_chipset_dict = dict()
     previous_fs_size = 0
     template_doc = util.find_path(util.cmlib_dir, 'generic_template.html')
-    previous_release_dir = ""
 
     # Main execution
-    #sorting by chipsets to reduce number of git clones
-    releases = sorted(util.release_to_chipset.items(), key=lambda x: x[1], reverse=False)
-
-    for release_id, chipset in releases:
+    for release_id, chipset in util.release_to_chipset.items():
         release_url = 'buic-scm:/p1/project/{}/release-{}'.format(project, chipset)
         release_dir = 'release-{}'.format(chipset)
-        if util.is_release_lfs(chipset):
-            release_url += "-lfs"
-            release_dir += "-lfs"
-            lfs = True
-        else:
-            lfs = False
         release_dir = '{}.git'.format(release_dir) if bare else os.path.join(release_dir, '.git')
-
-        if previous_release_dir and previous_release_dir != release_dir:
-            #Due to space constraints, delete used release area
-            try:
-                rmtree(previous_release_dir)
-            except: # pylint: disable=bare-except
-                util.warning("There was an error trying to remove {}. Skipping!".format(previous_release_dir))
 
         util.header2('Display remote references')
         baselines = util.execute_cmd("git ls-remote --heads {}".format(release_url), verbose=True)
@@ -88,12 +69,6 @@ def main():
             git_fetch_cmd = 'git fetch origin +refs/heads/*:refs/heads/* --prune'
             git_fetch_cmd = parse_git_cmd(git_fetch_cmd, release_dir)
             util.execute_cmd(git_fetch_cmd, verbose=True)
-        if lfs:
-            git_lfs_pull_cmd = 'cd {} && git lfs pull && cd ..'.format(release_dir)
-            try:
-                util.execute_cmd(git_lfs_pull_cmd, verbose=True)
-            except: # pylint: disable=bare-except
-                util.warning("git lfs could not pull contents")
 
         baselines = baselines.replace(r'refs/heads/', '')
         baselines = [(None, re.split(r'\s+', baseline)[-1]) for baseline in baselines.splitlines()]
@@ -113,15 +88,6 @@ def main():
             fs_branches_list.append([branch, fs_object])
 
         fs_chipset_dict[release_id] = fs_branches_list
-
-        previous_release_dir = release_dir
-
-
-    #Due to space constraints, delete used release area
-    try:
-        rmtree(previous_release_dir)
-    except: # pylint: disable=bare-except
-        util.warning("There was an error trying to remove {}. Skipping!".format(previous_release_dir))
 
     util.header("Generate graphs")
     try:
@@ -192,8 +158,9 @@ def main():
         # Confluence connection
         #
         util.header2('Writing to confluence')
+        parent_page = 'File System Size'
         confluence_page = 'File System Size ({})'.format(release)
-        write_artifactory(confluence_page, html_content)
+        write_confluence(confluence_page, html_content, parent_page)
 
 if __name__ == '__main__':
     main()

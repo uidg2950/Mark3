@@ -37,7 +37,6 @@ repo_map["9x07"]="codeaurora/caf-alsa-intf:qcom-opensource/mm-audio \
                 opensource/linux-3.18:kernel/msm-3.18 \
                 opensource/linux-mdm9x28:kernel/msm-3.18 \
                 opensource/mtd-utils:filesystems/mtd-utils \
-                opensource/safe-iop:external/safe-iop \
                 codeaurora/caf-shortcut-fe:shortcut-fe"
 
 repo_map["9x50"]="codeaurora/caf-alsa-intf:qcom-opensource/mm-audio \
@@ -165,6 +164,7 @@ repo_map["sa515m"]="codeaurora/manifest:.repo/manifests \
                 codeaurora/caf-wlan-fw-api:wlan/fw-api \
                 codeaurora/caf-wlan-qca-wifi-host-cmn:wlan/qca-wifi-host-cmn \
                 codeaurora/caf-wlan-qcacld-3.0:wlan/qcacld-3.0 \
+                codeaurora/caf-wlan-tools:disregard/vendor/opensource/wlan/tools \
                 codeaurora/caf-wlan-utils-sigma-dut:wlan/utils/sigma-dut \
                 opensource/hostap:external/wpa_supplicant_8 \
                 opensource/linux-4.14:kernel/msm-4.14 \
@@ -334,7 +334,9 @@ push_meta_recipes(){
     local apps_proc_dir=${1?apps_proc_dir is required}
     local metadir_basename=${2?metadir_basename is required}
     local provider_buildid=${3?provider_buildid is required}
-    local package_provider=${4:-codeaurora}
+    local package_provider=${4:-codelinaro}
+
+    local conti_package_remote="codeaurora"
 
     if [[ -d "${apps_proc_dir}/${metadir_basename}" ]]; then
         pushd "${apps_proc_dir}" >/dev/null
@@ -356,7 +358,7 @@ push_meta_recipes(){
                     continue
                 fi
 
-                conti_repo="${package_provider}/$(basename "${remote}")"
+                conti_repo="${conti_package_remote}/$(basename "${remote}")"
 
                 echo "> sync_repo $(pwd) ${conti_repo} ${provider_buildid}"
                 sync_repo "$(pwd)" "${conti_repo}" "${provider_buildid}"
@@ -519,7 +521,7 @@ calculate_base_directory(){
     # Not two sets of builds co-exists for the EAP, one for iMX6 and one for the iMX8 we rely on
     # the latter.
     base_directory=(
-        $(find "${workspace}" -maxdepth 2 -type d \( -name "imx8_sources" -o -name "apps_proc" \))
+        $(find "${workspace}" -maxdepth 2 -type d \( -name "imx8_sources" -o -name "apps_proc" \) | sort -r)
     )
 
     # Even if multiple token_value are declared, we always take the first one.

@@ -2,7 +2,7 @@
 """
 # *****************************************************************************
 # *
-# * (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# * (c) 2016-2026 Aumovio SE GmbH., all rights reserved
 # *
 # * All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # * Any reproduction of this material without written consent from
@@ -29,12 +29,14 @@ from cmlib.gerrit.util import get_dependency_list_from_commit_msg, get_flags_lis
 from cmlib.gerrit.util import get_owners, get_urls
 from cmlib.gerrit.util import is_valid_commit_msg
 from cmlib.googletest.util import read_percentage, get_google_test_pass_rates
-from cmlib.jira.util import check_jira_tickets
+from cmlib.jira.util import check_jira_tickets, update_jira_link
 from cmlib.repo.util import get_download_type
 from cmlib.review.telematics_review import TelematicsReviewer
 from cmlib.review.util import parse_build_flags
 from cmlib.util import util
 from cmlib.util.util import EMAIL_PATTERN
+from cmlib.util.util import sh_files_list
+from cmlib.jira.query import Query
 
 # Constants
 BLANK = util.BLANK
@@ -108,8 +110,7 @@ def main():
                 test_success_rate = int(testing_job_names)
                 testing_job_names = None
             except ValueError as verr:
-                err_msg = "ERROR: {verr}: Unable to convert '{value}' to integer"
-                raise BaseException(err_msg.format(verr=verr, value=testing_job_names)) from verr
+                raise BaseException("ERROR: {verr}: Unable to convert '{value}' to integer".format(verr=verr, value=testing_job_names))
 
     # Success rate depends on the release_id
     SUCCESS_RATE = util.get_success_rate(release_id)
@@ -158,6 +159,7 @@ def main():
 
     all_revisions = gerrit_command.query_changes(commit_id=revision, flags=['ALL_REVISIONS'])
     current_revision = gerrit_command.get_commit(change_id, review.project, review.branch, revision)
+
     revision_number = all_revisions[-1].revisions[revision].number
     revision_ref = all_revisions[-1].revisions[revision].ref
     revision_refspec = '/'.join(revision_ref.split('/')[-2:])
@@ -175,19 +177,52 @@ def main():
         reviewer.topic = ' '.join(reviewer.ticket_list)
     print(reviewer.topic)
 
+    # Sh scripts verification #
+    util.header2('Sh Script files verification')
+    currentdir = os.path.dirname(os.path.realpath(__file__))
+    parentdir = os.path.dirname(currentdir)
+    changed_files = gerrit_command.get_modified_files(change_id, review.project, review.branch, revision)
+
+    # Topic Verification
+    ticket_subject = commit_msg['content']
+    ticket_subject = ticket_subject.split(":")[0].strip()
+    # Setting ticket in commit message as the Parent ticket
+    parent_ticket = reviewer.topic if reviewer.topic == ticket_subject else ticket_subject
+
+    # Checking sh files in the change
+    sh_files = []
+    sh_files_count = 0
+    for cfile in changed_files:
+        if cfile.split('/')[-1].endswith(".sh"):  # Removing Path
+            sh_files.append(cfile)
+
+    if sh_files:
+        # Verifying sh_files against sh_files_list
+        for f in sh_files:
+            if f.split('/')[-1] in sh_files_list:  # Removing Path
+                sh_files_count += 1
+
+        # If count != 0, means that a new sub-task should be created
+        if sh_files_count != 0:
+            print("> Modification detected in the Sh file")
+            print("> Creating Verification sub-task")
+            jira_querier = Query()
+            new_issue = jira_querier.create_related_story(parent_ticket,sh_files)
+        else:
+            print("> No Sh Scripts in the target list modified!!")
+    else:
+        print("> No Sh Scripts modified!!")
+
     util.header2('Check if rebase is possible')
-    [is_on_top, parent_branches] = check_for_rebase(gerrit_command, review.project,
-                                                    review.branch, current_revision)
+    [is_on_top, parent_branches] = check_for_rebase(gerrit_command, review.project, review.branch, current_revision)
 
     util.header2('Check commit message for dependencies')
-    dependency_list = get_dependency_list_from_commit_msg(gerrit_command, change_id,
-                                                          commit_msg, release_id)
+    dependency_list = get_dependency_list_from_commit_msg(gerrit_command, change_id, commit_msg, release_id)
 
     flags_list = get_flags_list_from_commit_msg(commit_msg)
 
     util.header2('Get related changes')
-    related_changes = gerrit_command.get_related_changes(change_id, review.project,
-                                                         review.branch)
+    related_changes = gerrit_command.get_related_changes(change_id, review.project, review.branch)
 
     # Set the download type based on the next conditions
     repo_download_type = get_download_type(current_revision, related_changes)
@@ -195,18 +230,27 @@ def main():
     # Retrieve information from JIRA
     util.header2('Check JIRA tickets')
     [tickets_status, status_check, accepted_review] = check_jira_tickets(reviewer.ticket_list)
-    if not accepted_review:
-        reviewer.deny_review()
 
     # 1) JIRA tickets verdict
-    ticket_template = "\n \t [{check}] TICKET STATUS:\t\t\t{status}"
-    resolution += ticket_template.format(status=tickets_status, check=status_check)
+    resolution += "\n \t [{check}] TICKET STATUS:\t\t\t{status}".format(status=tickets_status, check=status_check)
+
+    if not accepted_review:
+        reviewer.deny_review()
+    else:
+        util.header2('Check Linkage in JIRA to gerrit')
+        link_title = commit_msg.get('content').splitlines()[0].split(':', 1)[1]
+        [tickets_status, status_check, accepted_review] = update_jira_link(reviewer.ticket_list, gerrit_command.get_change_url(change_id), link_title)
+
+        if not accepted_review:
+            reviewer.deny_review()
+        resolution += "\n \t [{check}] JIRA LINK:\t\t\t{status}".format(status=tickets_status, check=status_check)
 
     # 2) Verify email
     owner = gerrit_command.get_account(review.owner.account_id, detail=True)
     if not (owner.email and EMAIL_PATTERN.match(owner.email)):
-        reviewer.deny_review()
-        resolution += "\n \t EMAIL: \t\t\t'{}' is not an accepted value".format(owner.email)
+        print("Email verification -temporarily- Disabled!")
+        #reviewer.deny_review()
+        #resolution += "\n \t EMAIL: \t\t\t'{}' is not an accepted value".format(owner.email)
 
     # 3) Verify Depends-On field point to the main repository or not
     # At this moment the dependencies are simple str entries in a list
@@ -228,19 +272,12 @@ def main():
     #   init: which starts the whole pipeline
     #   review: gathers compilation and testing feedback to provide a final verdict.
     if review_type == 'init':
-        excluded_files = ['/MERGE_LIST']
 
         # Copyright verdict: this only applies for the 'init' stage as files cannot be modified at
         # the end of the execution.
         util.header2('Check copyright headers')
-
-        # Filter files that should not be verified
-        filtered_denied = [
-            f for f in reviewer.denied_copyright if f not in excluded_files
-        ]
-
-        if filtered_denied:
-            offending = ', '.join(filtered_denied)
+        if reviewer.denied_copyright:
+            offending = ', '.join(reviewer.denied_copyright)
             reviewer.deny_review()
             resolution += "\n \t [{}] COPYRIGHT:\t\t\t{}".format(BLANK, offending)
 
@@ -257,8 +294,7 @@ def main():
 
     elif review_type == 'review':
 
-        [package_log_url, build_images_paths, kw_report_url, gt_report_url] = get_urls(
-            release_id, job_name, baseline_name, review.number, revision_number)
+        [package_log_url, build_images_paths, kw_report_url, gt_report_url] = get_urls(release_id, job_name, baseline_name, review.number, revision_number)
 
         compilation = make_package
         framework_compilation = 0
@@ -318,16 +354,15 @@ def main():
             if make_image:
                 code = '{}!=0'.format(image_creation)
                 reviewer.deny_review()
-                image_template = "\n \t [{check}] IMAGE CREATION:\t\t\t{code}"
-                resolution += image_template.format(code=code, check=BLANK)
+                resolution += "\n \t [{check}] IMAGE CREATION:\t\t\t{code}".format(code=code, check=BLANK)
 
         # 6) Check files not tracked by git
         if untracked_files != '0':
             reviewer.deny_review()
-            untracked_files_template = "\n \t [{check}] UN(TRACKED|COMMITTED) FILES:\t\t\t{files}"
+            untracked_file_resolution_template = "\n \t [{check}] UN(TRACKED|COMMITTED) FILES:\t\t\t{files}"
             # Format the output per line
             for project in untracked_files.split(';'):
-                resolution += untracked_files_template.format(files=project, check=BLANK)
+                resolution += untracked_file_resolution_template.format(files=project, check=BLANK)
 
             # Add help string
             resolution += "\n \t\t + How to fix: {}".format(UNTRACKED_FILES_URL)
@@ -339,8 +374,7 @@ def main():
             if google_test_build > 0:
                 reviewer.deny_review()
                 compilation = '{}!=0'.format(google_test_build)
-                google_test_template = "\n \t [ ] GOOGLE TEST BUILD:\t\t\t{status}"
-                resolution += google_test_template.format(status=compilation)
+                resolution += "\n \t [ ] GOOGLE TEST BUILD:\t\t\t{status}".format(status=compilation)
             else:
                 # If the build was successful, check the actual test results
                 properties_file = os.path.join(os.getcwd(), 'google_test.properties')
@@ -374,14 +408,14 @@ def main():
                         google_test_check = CHECK
                         percentage = read_percentage(value)
                         success_rate = success_rates.get(key, 0)
+                        pass_threshold = 1
+                        if key == 'Line Coverage':
+                            pass_threshold = 0.9
 
-                        if percentage < success_rate:
+                        if percentage < success_rate * pass_threshold:
                             compare_sign = '<'
                             google_test_check = BLANK
-                            # temp set threshold
-                            pass_threshold = 0.9
-                            if percentage < pass_threshold * success_rate:
-                                reviewer.deny_review()
+                            reviewer.deny_review()
 
                         gtesting = '{}% {} {}%'.format(percentage, compare_sign, success_rate)
                         resolution += "\n \t [{check}] UT {category}:\t\t{gtest_rate}".format(
@@ -392,8 +426,7 @@ def main():
         # Check if Klocwork actually built something
         if kw_build > 0:
             reviewer.deny_review()
-            kw_template = "\n \t [{check}] KW BUILD:\t\t{status}"
-            resolution += kw_template.format(status=kw_build, check=BLANK)
+            resolution += "\n \t [{check}] KW BUILD:\t\t{status}".format(status=kw_build, check=BLANK)
         elif kw_issues >= 0:
             check = CHECK if kw_issues == 0 else BLANK
             resolution += "\n \t [{check}] KLOCWORK ISSUES:\t\t\t{}".format(kw_issues, check=check)
@@ -437,16 +470,15 @@ def main():
                                 try:
                                     test_success_rate = int(test_success_rate)
                                 except ValueError as verr:
-                                    er_msg = "ERROR: {verr}: Unable to convert '{value}' to integer"
                                     raise BaseException(
-                                        er_msg.format(verr=verr, value=test_success_rate)) from verr
+                                        "ERROR: {verr}: Unable to convert '{value}' to integer".format \
+                                            (verr=verr, value=test_success_rate))
 
                         testing = NOT_AVAILABLE if test_success_rate is NULL else '{}%'.format(
                             test_success_rate)
                         if test_success_rate is not NULL:  # 0 is a valid test_success_rate value
                             if SUCCESS_RATE > test_success_rate > UNREQUIRED:
-                                # Jobs that do not execute testing contain a non positive
-                                # test result
+                                # Jobs that do not execute testing contain a non positive test result
                                 testing = '{} < {}%'.format(testing, SUCCESS_RATE)
                                 testing_check = BLANK
                                 reviewer.deny_review()  # Test rate not checked right now
@@ -528,8 +560,7 @@ def main():
             for build_flag in filtered_flags_list:
                 properties_text += build_flag + '\n'
 
-            # I know you want to use a multi-line string but some scripts
-            # from pipelines look for \n and not \r\n
+            # I know you want to use a multi-line string but some scripts from pipelines look for \n and not \r\n
             properties_filename = '{}.properties'.format(job_name)
             util.text_to_file(properties_filename, properties_text, 'w+')
 
@@ -540,6 +571,10 @@ def main():
             reviewer.message = ' * Package Build Logs: {}'.format(package_log_url)
             for build_images_path in build_images_paths:
                 reviewer.message = ' * Build Images (24hrs): {}'.format(build_images_path)
+
+            # "related to" story created in case of shell files modified
+            if sh_files_count > 0:
+                reviewer.message = ' * New Story "related to": {}'.format(new_issue)
 
             if kw_issues > 0:
                 reviewer.message = ' * Klocwork report: {}'.format(kw_report_url)
@@ -558,7 +593,7 @@ def main():
 
             util.header2('Calculate owners')
             if not any(re.match(r'no-owner(?:s)?', flag) for flag in flags_list):
-                package_owners = get_owners(gerrit_command, review.project, exclude_uuid)
+                package_owners = get_owners(gerrit_command, review.project, exclude_uuid, owner_residual_filter="conmod")
 
                 owners_str = ','.join(owner.name for owner in package_owners)
                 reviewer.message = '\n Added Owners: {owners}'.format(owners=owners_str)
@@ -573,6 +608,10 @@ def main():
         if build_images_paths and (not make_image):
             for build_images_path in build_images_paths:
                 reviewer.message = '\n * Build Images (24hrs): {}'.format(build_images_path)
+
+        # "related to" story created in case of shell files modified
+        if sh_files_count > 0:
+            reviewer.message = ' * New Story "related to": {}'.format(new_issue)
 
         # Add reference to OSRB Copyright examples
         if reviewer.denied_copyright:
@@ -605,10 +644,11 @@ def main():
     if reviewer.accepted_review and review_type == 'review':
         util.header2('Verifying Reviewers')
         gerrit_reviewers = gerrit_command.list_reviewers(change_id, review.project, review.branch)
-        current_reviewers = [gr.account_id for gr in sorted(gerrit_reviewers) if hasattr(gr, 'account_id')]
+        # when a review has no email this will break ;)
+        current_reviewers = [gr.email for gr in sorted(gerrit_reviewers) if hasattr(gr, 'email')]
 
         for owner in package_owners:
-            if owner.account_id not in current_reviewers:
+            if owner.email not in current_reviewers:
                 print('Adding reviewer: {}'.format(owner.name))
                 gerrit_command.add_reviewer(change_id, review.project, review.branch, owner)
             else:

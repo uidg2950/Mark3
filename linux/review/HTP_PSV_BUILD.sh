@@ -1,7 +1,7 @@
 #!/bin/bash
 # *****************************************************************************
 # *
-# *  (c) 2016-2021 Continental Automotive Systems, Inc., all rights reserved
+# *  (c) 2016-2024 Continental Automotive Systems, Inc., all rights reserved
 # *
 # *  All material contained herein is CONTINENTAL CONFIDENTIAL and PROPRIETARY.
 # *  Any reproduction of this material without written consent from
@@ -22,17 +22,18 @@ RELEASE_ID=${2}
 PROJECT=${3}
 BASE_VERSION=${4}
 CAS_TARGET_HW=${5}
-BUILD_CLOBBER=${6}
-BUILD_NUMBER=${7}
-GERRIT_PROJECT=${8}
-GERRIT_BRANCH=${9}
-GERRIT_CHANGE_NUMBER=${10}
-GERRIT_PATCHSET_NUMBER=${11}
-GERRIT_REFSPEC=${12}
-REPO_DOWNLOAD_TYPE=${13}
-FRAMEWORK_ONLY=${14}
-DEPENDS_ON=${15}
-BUILD_OPTS=${16//null}
+FLAVOR=${6}
+BUILD_CLOBBER=${7}
+BUILD_NUMBER=${8}
+GERRIT_PROJECT=${9}
+GERRIT_BRANCH=${10}
+GERRIT_CHANGE_NUMBER=${11}
+GERRIT_PATCHSET_NUMBER=${12}
+GERRIT_REFSPEC=${13}
+REPO_DOWNLOAD_TYPE=${14}
+FRAMEWORK_ONLY=${15}
+DEPENDS_ON=${16}
+BUILD_OPTS=${17//null}
 
 echo "Import library ${WORKSPACE}/.launchers/linux/common.lib"
 source "${WORKSPACE}/.launchers/linux/common.lib"
@@ -44,6 +45,7 @@ echo "RELEASE_ID=${RELEASE_ID}"
 echo "PROJECT=${PROJECT}"
 echo "BASE_VERSION=${BASE_VERSION}"
 echo "CAS_TARGET_HW=${CAS_TARGET_HW}"
+echo "FLAVOR=${FLAVOR}"
 echo "BUILD_CLOBBER=${BUILD_CLOBBER}"
 echo "BUILD_NUMBER=${BUILD_NUMBER}"
 echo "GERRIT_PROJECT=${GERRIT_PROJECT}"
@@ -99,8 +101,8 @@ check_remote_availability localhost || bail "SSH connection is not available"
 
 header1 "START BUILD"
 RET_CODE=0
-echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${JOB_NAME} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${CAS_TARGET_HW} ${BUILD_CLOBBER} ${GERRIT_PROJECT} ${GERRIT_BRANCH} ${GERRIT_CHANGE_NUMBER} ${GERRIT_PATCHSET_NUMBER} ${GERRIT_REFSPEC} ${REPO_DOWNLOAD_TYPE} ${FRAMEWORK_ONLY} ${DEPENDS_ON} ${BUILD_OPTS}\""
-ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${JOB_NAME} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${CAS_TARGET_HW} ${BUILD_CLOBBER} ${GERRIT_PROJECT} ${GERRIT_BRANCH} ${GERRIT_CHANGE_NUMBER} ${GERRIT_PATCHSET_NUMBER} ${GERRIT_REFSPEC} ${REPO_DOWNLOAD_TYPE} ${FRAMEWORK_ONLY} ${DEPENDS_ON} ${BUILD_OPTS}"
+echo "ssh -tt localhost \"bash ${BUILD_SCRIPT} ${WORKSPACE} ${JOB_NAME} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${CAS_TARGET_HW} ${FLAVOR} ${BUILD_CLOBBER} ${GERRIT_PROJECT} ${GERRIT_BRANCH} ${GERRIT_CHANGE_NUMBER} ${GERRIT_PATCHSET_NUMBER} ${GERRIT_REFSPEC} ${REPO_DOWNLOAD_TYPE} ${FRAMEWORK_ONLY} ${DEPENDS_ON} ${BUILD_OPTS}\""
+ssh -tt localhost "bash ${BUILD_SCRIPT} ${WORKSPACE} ${JOB_NAME} ${PROJECT} ${BASE_VERSION} ${BASELINE_NAME} ${CAS_TARGET_HW} ${FLAVOR} ${BUILD_CLOBBER} ${GERRIT_PROJECT} ${GERRIT_BRANCH} ${GERRIT_CHANGE_NUMBER} ${GERRIT_PATCHSET_NUMBER} ${GERRIT_REFSPEC} ${REPO_DOWNLOAD_TYPE} ${FRAMEWORK_ONLY} ${DEPENDS_ON} ${BUILD_OPTS}"
 RET_CODE=$?
 
 # Terminate if framework compilation was not enabled by BUILD_SCRIPT
@@ -171,6 +173,10 @@ if [[ ! "${RELEASE_ID}" =~ .*host.* ]] && [[ "${CAS_TARGET_HW}" != "pc" ]] && [[
 
     header1 "copying vmlinux"
     copy_vmlinux "${WORKSPACE}" "${BUILD_SHARE}" "${DRY_RUN}"
+    RET_CODE=$((RET_CODE + $?))
+
+    header1 "copying debug symbols"
+    copy_debug_symbols "${WORKSPACE}" "${BUILD_SHARE}"
     RET_CODE=$((RET_CODE + $?))
 else
     echo "Skip ELF storage"

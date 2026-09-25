@@ -1,5 +1,5 @@
 Follow the instructions to mount the remote tools and licence directories:
-    http://buic-scm.auto.automotive-wan.com/wiki/index.php/Bullseye
+    http://buic-scm.auto.contiwan.com/wiki/index.php/Bullseye
 
 The 'BullseyeCoverageEnv.txt' file should be placed at:
     <proj-root>/package/conti/conti-fs/fsskel/etc/BullseyeCoverageEnv.txt
